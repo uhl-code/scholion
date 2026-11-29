@@ -49,8 +49,8 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 
 | Metric | Budget | How measured |
 |---|---|---|
-| Initial JavaScript (gzip), first-run page | ≤ 180 KB | Bundle analyzer in CI |
-| JavaScript incl. sketch editor (gzip) | ≤ 300 KB | Bundle analyzer |
+| Initial JavaScript (gzip), first-run page | ≤ 180 KB | `pnpm budgets:check` in `pnpm verify` and CI |
+| JavaScript incl. sketch editor (gzip) | ≤ 300 KB | `pnpm budgets:check`, once the sketch editor exists (M01-06) |
 | First keystroke possible, first visit, mid-range phone, 4G emulation | ≤ 1.5 s | Playwright with CPU 4× and network throttling |
 | Open last project (100 pages) to editable, warm | ≤ 1.0 s | Playwright timing marks |
 | Typing latency p95 (100,000-word project) | ≤ 16 ms | Event Timing API |
@@ -67,6 +67,8 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | Encrypt one update file, reference phone | ≤ 2 ms | Benchmark |
 | Open encrypted project (100 pages) to editable, warm | ≤ 1.2 s | Playwright timing marks |
 | Lighthouse (performance / accessibility / best practices) | ≥ 95 / 100 / 100 | Lighthouse CI |
+
+`pnpm budgets:check` reads the limit from this table and the chunks from the Vite manifest of the last production build (`apps/web/dist/.vite/manifest.json`): the first-run page's entry chunk and every chunk it imports statically, recursively; chunks loaded with `import()` and CSS do not count. Sizes are gzip at the default level, 1 KB = 1,000 bytes as Vite reports them.
 
 Lighthouse 12 and later have no PWA category; installability is a separate Playwright test in Chromium that expects no errors from the DevTools Protocol's `Page.getInstallabilityErrors` ([ADR-0014](../decisions/0014-toolchain-baseline-2026-11.md)).
 
@@ -88,7 +90,7 @@ A synthetic project generator (`packages/test-utils/src/generate.ts`) creates re
 ## Definition of done (every task)
 
 1. Acceptance criteria of the feature IDs pass, with tests named after them.
-2. `pnpm verify` is green: types, lint, dependency rules, licences, unit/property tests, build, budgets.
+2. `pnpm verify` is green: types, lint, dependency rules, licences, unit/property tests, build, budgets, formatting.
 3. Relevant e2e flows pass on phone, tablet and desktop viewports; keyboard-only path works; axe reports no violations.
 4. All UI strings localized (en + de complete); pseudo-locale screenshots show no truncation; RTL-safe CSS.
 5. No console errors or warnings; no new dependency without the justification line.

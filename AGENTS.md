@@ -40,7 +40,7 @@ fixtures/samples  e2e  scripts  docs  .claude
 
 ## Commands
 
-`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03, `lint` since M00-03a, `depcruise` since M00-03b, `licenses:check` since M00-03c; the others arrive with M00-04 and with their tools (e2e M00-13, Lingui M00-08).
+All root scripts exist since M00-04. Those whose tool arrives later — `test:prop` and `e2e` (M00-13), `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
 
 | Command | Purpose |
 |---|---|
@@ -52,9 +52,10 @@ fixtures/samples  e2e  scripts  docs  .claude
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |
+| `pnpm budgets:check` | Initial JavaScript of the web app (gzip) against its budget in quality.md; reads the last `pnpm build` |
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
-| `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s) |
-| `pnpm verify` | Types, lint, dependency rules, licences, unit + property tests, build, budgets — the commit gate |
+| `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s; the Stop hook runs it) |
+| `pnpm verify` | Types, lint, unit + property tests, build, dependency rules, licences, budgets, formatting — the commit gate |
 | `pnpm i18n:extract` / `pnpm i18n:compile` | Update and compile message catalogs |
 | `pnpm --filter @scholion/desktop tauri dev` | Desktop app |
 

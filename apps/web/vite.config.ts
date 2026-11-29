@@ -6,6 +6,10 @@ const fromHere = (relative: string): string => fileURLToPath(new URL(relative, i
 
 export default defineConfig({
   plugins: [appName()],
+  build: {
+    // dist/.vite/manifest.json tells `pnpm budgets:check` which chunks load with the first page.
+    manifest: true,
+  },
   server: {
     fs: {
       // `pnpm dev --host` opens the dev server to the local network. Serve only what the app can
