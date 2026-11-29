@@ -1,0 +1,51 @@
+id: drv-60qwg7xy
+title: Escape velocity from energy conservation
+mode: math
+assumptions:
+  - id: asm-4k1epn8f
+    exprKind: text
+    text: A spherically symmetric body of mass M and radius R; outside it, its field equals that of a point mass (shell theorem).
+  - id: asm-e9eb5adr
+    exprKind: text
+    text: After launch only the body's gravity acts — no atmosphere, no thrust, no other bodies — and M ≫ m, so the body stays at rest.
+  - id: asm-hqdygkxv
+    exprKind: text
+    text: The body does not rotate; the launch speed is measured in an inertial frame.
+steps:
+  - id: stp-jgh7vcer
+    exprKind: tex
+    expr: 'E = \tfrac{1}{2} m v^2 - \frac{G M m}{r}'
+    justification: Mechanical energy of the projectile, with the potential energy set to zero at infinity.
+    refs: [asm-4k1epn8f]
+    note: ''
+  - id: stp-r5x9wz6f
+    exprKind: tex
+    expr: '\frac{\mathrm{d}E}{\mathrm{d}t} = 0'
+    justification: Gravity is conservative and the only force acting.
+    refs: [asm-e9eb5adr]
+    note: ''
+  - id: stp-vz0k5jxk
+    exprKind: tex
+    expr: 'r \to \infty \;\Rightarrow\; E = \tfrac{1}{2} m v_\infty^2 \ge 0'
+    justification: The potential term vanishes at infinity and kinetic energy cannot be negative, so a body escapes exactly when E ≥ 0.
+    refs: [stp-jgh7vcer]
+    note: ''
+  - id: stp-qdh7aapc
+    exprKind: tex
+    expr: '\tfrac{1}{2} m v_0^2 - \frac{G M m}{R} \ge 0'
+    justification: The energy at launch (r = R) equals the energy at infinity.
+    refs: [stp-r5x9wz6f, stp-vz0k5jxk]
+    note: ''
+  - id: stp-kzr9kgcb
+    exprKind: tex
+    expr: 'v_0 \ge v_\mathrm{e} = \sqrt{\frac{2 G M}{R}}'
+    justification: Solve for v₀. The mass m cancels, and the launch direction never entered.
+    refs: [stp-qdh7aapc]
+    note: Independent of the projectile's mass and of the launch direction, as long as the path does not hit the body.
+  - id: stp-r60q24x0
+    exprKind: tex
+    expr: 'v_\mathrm{e} = \sqrt{\frac{2 \cdot 6.674 \times 10^{-11} \cdot 5.972 \times 10^{24}}{6.371 \times 10^{6}}}\ \mathrm{m\,s^{-1}} \approx 1.119 \times 10^{4}\ \mathrm{m\,s^{-1}}'
+    justification: Earth values for G, M and the mean radius R.
+    refs: [stp-kzr9kgcb, asm-hqdygkxv]
+    note: ''
+result: The Earth's escape velocity is about 11.2 km/s, independent of the projectile's mass.

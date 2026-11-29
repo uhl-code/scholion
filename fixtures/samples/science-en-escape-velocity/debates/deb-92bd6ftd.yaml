@@ -1,0 +1,74 @@
+id: deb-92bd6ftd
+title: Dark matter or modified gravity?
+question: Do the dynamics of galaxies and clusters require non-baryonic dark matter, or a change in the law of gravity at low accelerations?
+context: Section 4 uses rotation and escape speeds of galaxies; the article explains the energy argument, not the cosmology.
+status: drafted
+decision:
+  needed: not-required  # required | not-required | unknown
+  explanation: The derivation applies at accelerations far above a₀, where both positions agree; the article only reports where they diverge.
+positions:
+  - id: pos-c6srwb8e
+    name: ΛCDM (dark matter)
+    thesis: Galaxies and clusters sit in halos of cold, non-baryonic dark matter; standard gravity holds at all scales.
+    proponents: ['@planck2020parameters', '@clowe2006direct']
+    resultInCase: Escape speeds measure baryons plus dark matter under standard gravity.
+    arguments:
+      - id: arg-554x8t6k
+        stance: pro
+        kind: empirical
+        strength: 3
+        text: In the Bullet Cluster the lensing mass is offset from the X-ray gas that holds most of the baryons.
+        citations: ['@clowe2006direct [p. L109]']
+        rebuts: []
+      - id: arg-c763mj1x
+        stance: pro
+        kind: empirical
+        strength: 3
+        text: The acoustic peaks of the cosmic microwave background are fitted with a cold dark matter density of about Ω_c h² ≈ 0.12.
+        citations: ['@planck2020parameters']
+        rebuts: []
+      - id: arg-1477ka6t
+        stance: contra
+        kind: empirical
+        strength: 2
+        text: The baryonic Tully–Fisher relation is tight, which ΛCDM has to reproduce through the details of galaxy formation.
+        citations: ['@mcgaugh2000baryonic']
+        rebuts: []
+  - id: pos-04ncz2wd
+    name: MOND
+    thesis: Below an acceleration scale a₀ ≈ 1.2 × 10⁻¹⁰ m s⁻² the effective law of gravity changes; visible matter alone explains galaxy dynamics.
+    proponents: ['@milgrom1983modification', '@famaey2012modified']
+    resultInCase: Escape speeds measure baryons only; an isolated system has no finite escape speed without the external field effect.
+    arguments:
+      - id: arg-aasba5br
+        stance: pro
+        kind: predictive
+        strength: 3
+        text: MOND predicted in 1983 that the flat rotation speed depends on the baryonic mass alone (v⁴ = G M a₀); the baryonic Tully–Fisher relation later confirmed this.
+        citations: ['@milgrom1983modification', '@mcgaugh2000baryonic']
+        rebuts: [arg-1477ka6t]
+      - id: arg-etrgn5n1
+        stance: pro
+        kind: empirical
+        strength: 1
+        text: An analysis of wide binary stars in Gaia data reported a departure from Newtonian gravity at low accelerations.
+        citations: ['@chae2023breakdown']
+        rebuts: []
+      - id: arg-f0d85zyp
+        stance: contra
+        kind: empirical
+        strength: 3
+        text: Another analysis of Gaia DR3 wide binaries excludes MOND at high significance.
+        citations: ['@banik2024strong']
+        rebuts: [arg-etrgn5n1]
+      - id: arg-yqa2mhpt
+        stance: contra
+        kind: empirical
+        strength: 2
+        text: Galaxy clusters, including the Bullet Cluster, still need unseen mass in MOND.
+        citations: ['@clowe2006direct']
+        rebuts: []
+ownView:
+  positionId: null
+  custom: ''
+  reasons: ''

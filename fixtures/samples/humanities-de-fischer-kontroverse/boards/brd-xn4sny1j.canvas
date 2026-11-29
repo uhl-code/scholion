@@ -1,0 +1,70 @@
+{
+  "nodes": [
+    {
+      "id": "crd-ma32g1yd",
+      "type": "text",
+      "text": "**Art. 231 (1919)**\nAusgangspunkt der Kriegsschulddebatte",
+      "x": -380,
+      "y": 40,
+      "width": 260,
+      "height": 100
+    },
+    {
+      "id": "crd-wmc7kc1s",
+      "type": "text",
+      "text": "**Fischer 1961/1969**\nWeitreichende Kriegsziele, erhebliche deutsche Verantwortung",
+      "x": 0,
+      "y": 0,
+      "width": 280,
+      "height": 120
+    },
+    {
+      "id": "crd-3mx1ejvs",
+      "type": "text",
+      "text": "**Ritter 1962**\nKriegsziele sind keine Kriegsursachen; Politik im Kern defensiv",
+      "x": 380,
+      "y": -80,
+      "width": 280,
+      "height": 120
+    },
+    {
+      "id": "crd-bxgsd5y9",
+      "type": "text",
+      "text": "**Clark 2012**\nWie statt Warum; geteilte Verantwortung",
+      "x": 380,
+      "y": 120,
+      "width": 280,
+      "height": 120
+    }
+  ],
+  "edges": [
+    {
+      "id": "edg-q05gzmj7",
+      "fromNode": "crd-ma32g1yd",
+      "fromSide": "right",
+      "toNode": "crd-wmc7kc1s",
+      "toSide": "left",
+      "label": "Vorgeschichte",
+      "x-scholion": { "kind": "sequence" }
+    },
+    {
+      "id": "edg-fg3y8d8w",
+      "fromNode": "crd-3mx1ejvs",
+      "fromSide": "left",
+      "toNode": "crd-wmc7kc1s",
+      "toSide": "right",
+      "label": "widerspricht",
+      "x-scholion": { "kind": "attacks" }
+    },
+    {
+      "id": "edg-pq1rah5h",
+      "fromNode": "crd-bxgsd5y9",
+      "fromSide": "left",
+      "toNode": "crd-wmc7kc1s",
+      "toSide": "right",
+      "label": "relativiert",
+      "x-scholion": { "kind": "relates" }
+    }
+  ],
+  "x-scholion": { "id": "brd-xn4sny1j", "title": "Positionen im Überblick" }
+}

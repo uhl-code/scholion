@@ -1,0 +1,90 @@
+[
+  {
+    "id": "bghst7-252",
+    "type": "legal_case",
+    "authority": "BGH",
+    "container-title": "BGHSt",
+    "volume": "7",
+    "page": "252",
+    "issued": { "date-parts": [[1955]] },
+    "x-scholion-id": "src-ge9ythyf",
+    "x-scholion": {
+      "tags": ["Rspr.", "§ 253"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-20T09:12:00Z",
+      "verify": "Testdaten: Jahr und Seitenzahlen vor wissenschaftlicher Verwendung prüfen."
+    }
+  },
+  {
+    "id": "bghst14-386",
+    "type": "legal_case",
+    "authority": "BGH",
+    "container-title": "BGHSt",
+    "volume": "14",
+    "page": "386",
+    "issued": { "date-parts": [[1960]] },
+    "x-scholion-id": "src-jg1vwnzb",
+    "x-scholion": {
+      "tags": ["Rspr.", "§ 255", "Gebrauchsanmaßung"],
+      "readingStatus": "excerpted",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-20T09:15:00Z",
+      "verify": "Testdaten: Jahr, Leitsatz und Seitenzahlen vor wissenschaftlicher Verwendung prüfen."
+    }
+  },
+  {
+    "id": "musterfrau-bkstgb-242",
+    "type": "entry-encyclopedia",
+    "title": "§ 242",
+    "author": [{ "family": "Musterfrau", "given": "Erika" }],
+    "editor": [{ "family": "Beispiel", "given": "Max" }],
+    "container-title": "Beispielkommentar zum Strafgesetzbuch",
+    "container-title-short": "BeispielKomm-StGB",
+    "edition": "1",
+    "publisher": "Beispielverlag",
+    "publisher-place": "Musterstadt",
+    "issued": { "date-parts": [[2026]] },
+    "x-scholion-id": "src-aepvxrx1",
+    "x-scholion-legal": {
+      "citedAs": "BeispielKomm-StGB/Musterfrau",
+      "commentary": { "workShort": "BeispielKomm-StGB", "normCommented": "§ 242" }
+    },
+    "x-scholion": {
+      "tags": ["Kommentar"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-21T14:02:00Z",
+      "verify": "Fiktiver Kommentar für Testzwecke – nicht zitierfähig."
+    }
+  },
+  {
+    "id": "musterfrau-bkstgb-253",
+    "type": "entry-encyclopedia",
+    "title": "§ 253",
+    "author": [{ "family": "Musterfrau", "given": "Erika" }],
+    "editor": [{ "family": "Beispiel", "given": "Max" }],
+    "container-title": "Beispielkommentar zum Strafgesetzbuch",
+    "container-title-short": "BeispielKomm-StGB",
+    "edition": "1",
+    "publisher": "Beispielverlag",
+    "publisher-place": "Musterstadt",
+    "issued": { "date-parts": [[2026]] },
+    "x-scholion-id": "src-gcmwnh4b",
+    "x-scholion-legal": {
+      "citedAs": "BeispielKomm-StGB/Musterfrau",
+      "commentary": { "workShort": "BeispielKomm-StGB", "normCommented": "§ 253" }
+    },
+    "x-scholion": {
+      "tags": ["Kommentar"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-21T14:05:00Z",
+      "verify": "Fiktiver Kommentar für Testzwecke – nicht zitierfähig."
+    }
+  }
+]

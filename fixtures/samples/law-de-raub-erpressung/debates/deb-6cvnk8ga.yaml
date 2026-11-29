@@ -1,0 +1,74 @@
+id: deb-6cvnk8ga
+title: Vermögensverfügung bei der räuberischen Erpressung
+question: Setzt die räuberische Erpressung eine Vermögensverfügung des Opfers voraus?
+context: T nahm O unter Vorhalt einer Pistole Schlüssel und Wagen selbst weg; eine Zueignungsabsicht fehlte.
+status: decided
+decision:
+  needed: required  # required | not-required | unknown
+  explanation: Nach der Rechtsprechung ist T aus §§ 253, 255, 250 Abs. 2 Nr. 1 StGB strafbar, nach der herrschenden Lehre nicht.
+positions:
+  - id: pos-8qnh13sq
+    name: Rechtsprechung
+    thesis: Eine Vermögensverfügung ist nicht erforderlich; jedes abgenötigte Verhalten genügt, auch die Duldung der Wegnahme.
+    proponents: ['@bghst7-252 [254]', '@bghst14-386']
+    resultInCase: '§§ 253, 255, 250 Abs. 2 Nr. 1 StGB (+)'
+    arguments:
+      - id: arg-pre33rvg
+        stance: pro
+        kind: wording
+        strength: 2
+        text: § 253 Abs. 1 StGB nennt neben Handlung und Unterlassung ausdrücklich die Duldung.
+        citations: []
+        rebuts: []
+      - id: arg-wbzcqfp2
+        stance: pro
+        kind: system
+        strength: 2
+        text: Der Raub ist ein Spezialfall der räuberischen Erpressung; beide stehen im Verhältnis der Spezialität.
+        citations: ['@bghst7-252 [254]']
+        rebuts: [arg-vx1rvjc3]
+      - id: arg-fg6tgf0v
+        stance: pro
+        kind: purpose
+        strength: 1
+        text: Ohne diese Auslegung blieben gewaltsame Wegnahmen ohne Zueignungsabsicht, etwa die Gebrauchsanmaßung, weitgehend straflos.
+        citations: ['@bghst14-386']
+        rebuts: []
+  - id: pos-1magayvv
+    name: h. L.
+    thesis: Erforderlich ist eine Vermögensverfügung, also ein Verhalten des Opfers, das sein Vermögen unmittelbar mindert.
+    proponents: ['@musterfrau-bkstgb-253 [Rn. 12]']
+    resultInCase: '§§ 253, 255 StGB (−); es bleiben §§ 240, 248b StGB'
+    arguments:
+      - id: arg-7jcq44ex
+        stance: pro
+        kind: system
+        strength: 3
+        text: Erpressung und Betrug sind gleich gebaute Selbstschädigungsdelikte; beim Betrug ist die Vermögensverfügung unstreitig erforderlich.
+        citations: ['@musterfrau-bkstgb-253 [Rn. 13]']
+        rebuts: []
+      - id: arg-vx1rvjc3
+        stance: pro
+        kind: system
+        strength: 2
+        text: Raub und räuberische Erpressung schließen einander aus wie Diebstahl (Fremdschädigung) und Betrug (Selbstschädigung).
+        citations: []
+        rebuts: [arg-wbzcqfp2]
+      - id: arg-d6qkw4p9
+        stance: pro
+        kind: purpose
+        strength: 3
+        text: Sonst liefe die Zueignungsabsicht des § 249 StGB leer, und die Wertung des § 248b StGB für die Gebrauchsanmaßung würde unterlaufen.
+        citations: []
+        rebuts: [arg-fg6tgf0v]
+      - id: arg-vatf99jv
+        stance: contra
+        kind: wording
+        strength: 1
+        text: Das Merkmal „Vermögensverfügung“ steht nicht im Gesetz; es wird aus der Systematik ergänzt.
+        citations: []
+        rebuts: []
+ownView:
+  positionId: pos-1magayvv
+  custom: ''
+  reasons: Die Parallele zum Betrug und die Zueignungsabsicht des § 249 StGB sprechen für das Erfordernis einer Vermögensverfügung; die befürchtete Strafbarkeitslücke schließen §§ 240, 248b StGB.

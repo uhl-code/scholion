@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.turbo/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Tests
+playwright-report/
+test-results/
+blob-report/
+
+# Desktop (Tauri)
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/schemas/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Claude Code (personal, per machine)
+.claude/.verify-stamp
+.claude/settings.local.json
+CLAUDE.local.md

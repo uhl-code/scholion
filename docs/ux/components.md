@@ -1,0 +1,212 @@
+# Components
+
+Specifications for the building blocks of the interface. Foundations (tokens, type, motion): [design-system.md](design-system.md). Visual target: [reference screens](reference/index.html).
+
+All interactive components are built on React Aria Components and styled only with tokens. Each one exists in `/dev/gallery` with every state — default, hover, focus-visible, pressed, selected, disabled, loading, error — in light, dark and high contrast, LTR and RTL, at 100 % and 200 % text size. Sizes below are desktop (pointer) / touch.
+
+## App shell
+
+### Top bar
+
+- Height 48 / 52 px plus safe area; background `gesso`; no bottom border — the page surface below provides the edge.
+- Left: sidebar toggle (when collapsed) and the project title as a menu button (`ui-body`, 500; long titles truncate with ellipsis, full title in the menu).
+- Centre: the **view switcher** (segmented control, see Controls) — on phones replaced by the bottom navigation.
+- Right: **command field** — a quiet field "Search or run a command" with the keycap `Ctrl K` / `⌘ K` (width 240 px, collapses to an icon below 1100 px), the **appearance button** ("Aa"), the **save indicator**, and the inspector toggle.
+- Focus mode hides the top bar; moving the pointer to the top edge or pressing Esc reveals it.
+
+### Sidebar (outline)
+
+- Width 264 px, resizable (220–360), collapsible (Mod+Alt+B); overlay on tablets with a `scrim`.
+- Sections: project switcher row, outline tree, objects (disputes, derivations, boards), notes shortcut, inbox and parking lot with counts.
+- **Tree item**: 30 / 44 px; indentation 16 px per level; number in `ink-muted` tabular figures, title in `ink` `ui-body`; status glyph at the end (○ open, ◐ drafted, ● done; each with a text label for screen readers); word count on hover as `ui-caption`.
+- Current section: `selected` background, 4 px radius, number and title in `ink`. Drop target while dragging: `lapis-wash` and a 2 px `lapis` insertion line.
+- Keyboard: arrow keys navigate, Enter opens, F2 renames, Alt+↑/↓ moves, Tab leaves the tree.
+
+### Inspector
+
+- Width 340 px (300–480), on demand (Mod+Alt+I); on tablets a side sheet, on phones a bottom sheet.
+- Header: context title (e.g. "Satz in A. II. 1.") and close button. Tabs as an underline tab list (at most five, see [principles-and-layout.md](principles-and-layout.md#inspector)).
+- Content uses `ui-small` and `ui-body`; sentence versions and diffs use the writing font at 15 px so they read like the text they belong to.
+
+### Bottom navigation (phone)
+
+- Height 56 px plus safe area; five slots: Sketch, Text, **Capture** (centre, `lapis` glyph in a 44 px circle of `lapis-wash`), Sources, More.
+- Capture opens a one-line sheet that saves to the parking lot; the sheet's field is focused, Enter saves, the sheet stays open for the next thought until swiped down.
+- Hidden while the on-screen keyboard is open; the keyboard accessory bar takes its place.
+
+### Save indicator
+
+- A 16 px glyph with a hidden live label; states: saved (quiet dot in `ink-faint`), saving (dot pulses once, 240 ms), offline but saved (dot with a small slash), problem (`rubric` dot plus a short text button "Fix").
+- Click opens the data-safety popover: where data is stored, persistence, last backup, encryption state, "Export archive now".
+- Occupies a fixed 24 px slot, so state changes never move neighbours.
+
+## Writing surfaces
+
+### Brief header
+
+- The question in `write-question`, `text-wrap: balance`, max 26 ch per line on desktop (no limit on phones); below it the thesis in `write-body` `ink-muted` (if set) and a row of chips: deadline, length limit, citation style, template.
+- Chips are 28 / 36 px, `ui-small`, `line` border, 4 px radius; clicking opens an inline editor in a popover.
+- Empty state: the visually labelled field with placeholder "What question should this work answer?" in `ink-muted`.
+
+### Section heading
+
+- `write-h1` … `write-h4` by level; number in `ink-muted` tabular figures followed by an en space; status glyph and word count appear on hover or focus at the right edge (`ui-caption`).
+- The key statement sits directly below in `write-body` italic `ink-muted` with the label "Kernaussage" visually hidden; empty: placeholder "What should this section establish?".
+
+### Block row (sketch)
+
+- Anatomy: drag handle (appears on hover/focus, 16 px, left of the glyph) · type glyph column (24 px) · content (`write-sketch`) · trailing meta (citation count, todo state) in `ui-caption`.
+- Height ≥ 34 / 44 px; children indent 24 px with a 1 px `ink-faint` thread line at 30 % opacity, which darkens to `line-strong` for the focused block's ancestors.
+- Focus: the caret only — no box. Block selection: `selected` background with 4 px radius spanning the row; multi-selection shows a count chip in the top bar ("4 Bausteine").
+- Collapsed: a small chevron before the glyph rotates (120 ms); the hidden child count appears as `ui-caption`.
+- Formulated blocks (sent to text) show a thin `lapis` "derived" tick after the content; hover shows "In Text übernommen" with the link "Zum Absatz".
+
+### Paragraph and margin-rail marker
+
+- Prose paragraphs in `write-body`, measure 66 ch, `text-wrap: pretty`, hyphenation by language.
+- Rail markers per [design-system.md](design-system.md#signature-element-the-margin-rail). The expansion card is 280 px wide, `vellum-raised`, 8 px radius; it shows one fact per line ("3 frühere Fassungen", then "Zuletzt geändert heute, 14:02") and one action.
+- The current sentence (when history or variants exist) gets a 1 px dotted `ink-faint` underline only while the caret is in it.
+
+### Citation and footnote in prose
+
+- Author-date citation: rendered text in `ink`, 1 px dotted `iron` underline at 0.2 em offset; hover or focus shows the peek card; Enter or click opens the citation editor (picker prefilled).
+- Footnote marker: superscript numeral in `lapis` (`font-variant-position: super` where available), 24 × 24 px hit area; activating opens the footnote popover (360 px, writing font 15 px, editable in place).
+- Note styles: citations become footnotes automatically; the marker looks the same.
+
+### Peek card
+
+- For citations, cross-references, `[[links]]`, terms and footnotes: hover delay 400 ms (pointer), long press (touch), or Space on a focused reference.
+- 320–400 px wide, max 280 px tall, `vellum-raised`, 8 px radius, popover shadow; content in the writing font at 15 px; footer actions "Open" (Mod+Enter) and "Open beside" (Mod+Shift+Enter → split).
+- Closes on pointer leave after 200 ms, on Esc, or when the caret moves.
+
+### Selection toolbar
+
+- Appears 8 px above a non-empty text selection after the pointer is released (desktop) or above the native selection handles (touch); never while typing with Shift+arrows until 600 ms idle.
+- One row of 32 px icon buttons with tooltips: Bold, Italic, Link, Cite (`@`), Footnote, Comment, Turn into sketch block / send to text, Copy for AI, More. `vellum-raised`, 8 px radius.
+- Keyboard: Alt+F10 focuses it (WAI-ARIA toolbar pattern), arrows move, Esc returns to the text.
+
+### Slash menu and pickers
+
+- Anchored at the caret, 320 px wide, max 8 visible rows of 36 / 44 px: glyph, name (`ui-body`), one-line description (`ui-small` `ink-muted`), shortcut keycap right-aligned.
+- Filtering highlights matched characters with `orpiment-tint` (text stays `ink`); no matches → the line "Nothing found" and the action "Create note “…”".
+- Pickers (`@`, `[[`) share the layout; the `@` picker shows author, year and short title on two lines and a locator row after selection.
+
+## Overlays
+
+### Command palette
+
+- 640 px wide (phones: full-width sheet), 15 vh from the top, `vellum-raised`, 12 px radius, dialog shadow, `scrim` behind.
+- Input 52 px, `ui-title`, placeholder "Search or run a command"; prefixes `>` commands, `#` sections, `@` sources, `?` help are shown as quiet hints under the input when it is empty.
+- Results in groups with sentence-case group labels (`ui-small` `ink-muted`); rows 40 / 48 px: glyph, label, context (`ink-muted`), shortcut keycaps. At most 8 results per group, "Show all" below.
+- Keycaps: `ui-caption`, 20 px tall, `line` border, 4 px radius, `vellum` background — never monospace.
+
+### Dialog and sheet
+
+- Dialogs: 480 / 640 / 880 px widths (small, medium, large), 12 px radius, padding 24 px, title `ui-title`, actions right-aligned (primary last), Esc closes unless a change would be lost.
+- Phone sheets: from the bottom, 16 px top radius, grab handle 36 × 4 px, snap points 50 % and 92 %; swipe down closes; content scrolls inside.
+- Only for export, change review, settings, irreversible confirmations and onboarding choices.
+
+### Popover and menu
+
+- 8 px radius, `vellum-raised`, padding 4 px; items 32 / 44 px with 8 px horizontal padding and `hover` / `selected` states; separators 1 px `line` with 4 px space.
+- Menus show shortcuts right-aligned in `ink-muted`; destructive items in `rubric` at the end, separated.
+
+### Toast
+
+- Bottom centre (desktop) or above the bottom navigation (phone); 40 / 48 px; `ink` background with `vellum` text in light mode and the inverse in dark; 8 px radius; one message plus at most one action ("Undo").
+- Visible 8 s (paused on hover and focus); at most one at a time — a new toast replaces the old one; reachable with F6.
+
+### Tooltip
+
+- Only for icon buttons, keycaps and truncated text; 400 ms delay, 0 ms when moving between neighbours; `ink` background, `vellum` text, `ui-small`, 4 px radius; never contains interactive content.
+
+## Controls
+
+### Buttons
+
+| Kind | Look | Use |
+|---|---|---|
+| Primary | `lapis` background, `on-lapis` text | The one main action of a dialog or view |
+| Secondary | `vellum` background, `line-strong` border, `ink` text | Further actions |
+| Quiet | No background; `ink-muted` text, `hover` on hover | Toolbar and inline actions |
+| Danger | `rubric` text on secondary look; primary look only in irreversible confirmations | Delete, discard |
+
+Heights 32 / 36 / 44 px, horizontal padding 12 / 16 px, 6 px radius, `ui-body` 500. Pressed: `pressed` overlay and 1 px translate down (90 ms). Loading (only for network actions): label stays, a 12 px progress ring replaces the leading icon; the width does not change.
+
+### Inputs
+
+- Height 36 / 44 px, `vellum` background, 1 px `line-strong` border, 4 px radius, padding 8–12 px; label above in `ui-small` 500; help text below in `ui-small` `ink-muted`; error text in `rubric` with an icon, linked via `aria-describedby`.
+- Focus: border `lapis` plus the 2 px focus ring.
+
+### Chips
+
+- 24 / 32 px, `ui-small`, 4 px radius; neutral chips use `line` border; kind chips (pro, contra, evidence…) use the pigment wash with pigment text and the type glyph — never colour alone.
+
+### Segmented control and tabs
+
+- View switcher: 32 px tall, items with glyph + label (label hidden below 900 px, kept as accessible name), indicator `vellum` on `hover`-tinted track, slides 180 ms.
+- Tabs: underline style, 2 px `lapis` indicator, labels `ui-body` 500; overflow scrolls horizontally with fade edges.
+
+### Switches and checkboxes
+
+- Switch 32 × 20 px (touch hit area 44), track `line-strong` → `lapis` when on, thumb `vellum`; label left, state readable as text ("An"/"Aus") for screen readers.
+- Checkboxes 16 px with 4 px radius; the todo checkbox in the sketch is the block glyph itself.
+
+## Feature components
+
+### Dispute editor
+
+- Header: title, question (writing font), context; the **decision line** directly below, separated by a `line` rule and without a background: "Entscheidung nötig" with a `rubric` glyph (or "Keine Entscheidung nötig" with a `verdigris` glyph) and the one-sentence explanation.
+- Positions as columns on wide screens (≥ 1100 px: up to three side by side), as stacked sections below; each position: name, thesis, proponents (citations), result in the case (emphasised line), arguments as rows with stance glyph (pro/contra), kind chip (Wortlaut, Systematik …), strength as three small dots, rebuttal links.
+- Own view at the end, visually connected to the chosen position (2 px `lapis` rule on its left).
+- Actions: "Add argument" quiet buttons per position; "Write as prose" (primary) at the end.
+
+### Derivation editor
+
+- Steps as a numbered list: number (tabular), expression (rendered math, click to edit source), justification (`ui-body`), references as small chips ("aus (2), A1").
+- Assumptions above, as a short list with their own labels (A1, A2 …); the result emphasised below with a 2 px `ink` rule above it.
+
+### Change review (AI and external edits)
+
+- Dialog (large) or full-screen sheet on phones. Left: list of proposed changes grouped by section with counts and filters (all, clean, conflicts); right: the selected change in context.
+- Diff: insertions with `verdigris-wash` background and a `verdigris` underline; deletions with `rubric-wash` background and strikethrough; both announced as "inserted"/"deleted" for screen readers.
+- Each change: Accept (A), Edit (E), Reject (R) as buttons with keycaps; "Accept all clean" in the footer; the summary line "7 Änderungsvorschläge. Noch nichts übernommen." stays visible.
+
+### History timeline and diff
+
+- Vertical timeline in the inspector: one row per version with relative time, origin glyph (typed, pasted, AI, restored), and a two-line preview; the current version on top with a `lapis` dot.
+- Selecting a version shows a word-level diff against the current one; actions "Restore" (primary) and "Copy".
+
+### Lock screen
+
+- Centred column 360 px on `gesso`: lock glyph (32 px, `ink-muted`), "Gesperrt" (`ui-title`), project title only if allowed, passphrase field (44 px, reveal toggle), primary "Entsperren", quiet links "Mit Passkey" and "Wiederherstellungsschlüssel verwenden".
+- Unlock progress: the button label becomes "Entsperren …" with the ring; the field stays editable; wrong passphrase: calm `rubric` text below the field, field keeps its content.
+
+### Find and replace bar
+
+- Docks below the top bar of the current pane: Mod+F opens it; the replace row opens with its toggle, on Windows and Linux also with Ctrl+H (Cmd+H is reserved by macOS); 44 px; fields for find and replace, toggles (case, whole word, regular expression, scope: section / project), counter "3 von 12", previous/next, Replace, Replace all.
+- Matches highlighted with `orpiment-tint`, the current one with an additional 2 px `orpiment` outline; "Replace all" is one undo step and shows the toast "12 ersetzt" with the action "Rückgängig".
+
+### Appearance panel ("Aa")
+
+- Popover (desktop) or sheet (phone) with live preview: theme (Auto, Light, Dark, Reading room, High contrast), text size slider (14–28 px with steps), line spacing, line length, writing font, density (comfortable, compact), "Reduce motion" (follows the system by default).
+- Stored per device; "Reset" per group.
+
+### Empty state
+
+- Centred in the pane at 40 % height: one sentence in `ui-title`, one sentence of explanation in `ink-muted`, one primary or quiet action. No illustration.
+
+### Keyboard accessory bar
+
+- Above the on-screen keyboard, 44 px, horizontally scrollable icon buttons (44 × 44): sketch — indent, outdent, `/`, `@`, undo, redo, move up, move down, hide keyboard; text — bold, italic, footnote, `@`, formula, undo, redo, hide keyboard.
+
+### Drag and drop
+
+- Lifted item: `vellum-raised`, popover shadow, 2 % scale, 90 % opacity, follows the pointer; the origin leaves a `lapis-wash` placeholder of the same height.
+- Insertion indicator: 2 px `lapis` line with a 6 px circle at its start, indented to the target level; auto-scroll near edges.
+- Universal drop: files dropped anywhere show one full-window target ("PDF als Quelle hinzufügen", "Bild als Abbildung einfügen", "Projekt öffnen") depending on the file type.
+
+## Gallery and visual regression
+
+- `/dev/gallery` renders every component in every state and theme; Playwright captures it at 1× for visual regression in CI.
+- Reference screens in [reference/](reference/index.html) render the main screens with the real tokens; the implemented screens are compared with them in `/ux-review`.

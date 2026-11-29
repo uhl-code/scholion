@@ -1,0 +1,30 @@
+terms:
+  - id: trm-h0s97gyr
+    term: escape velocity
+    definition: Minimum launch speed at which a body reaches infinity in a gravitational field without further propulsion.
+    synonyms: [escape speed]
+    firstUseExpand: false
+  - id: trm-fm4wbpp3
+    term: Modified Newtonian Dynamics
+    abbreviation: MOND
+    definition: Hypothesis that the effective law of gravity changes below an acceleration scale a₀.
+    synonyms: []
+    firstUseExpand: true
+  - id: trm-njn7yqg9
+    term: Lambda cold dark matter
+    abbreviation: ΛCDM
+    definition: Standard cosmological model with a cosmological constant and cold dark matter.
+    synonyms: [standard model of cosmology]
+    firstUseExpand: true
+  - id: trm-hdkay2mf
+    term: baryonic Tully–Fisher relation
+    abbreviation: BTFR
+    definition: Relation between the baryonic mass of a disc galaxy and its flat rotation speed, M_b ∝ v⁴.
+    synonyms: []
+    firstUseExpand: true
+  - id: trm-a5mh3zdn
+    term: cosmic microwave background
+    abbreviation: CMB
+    definition: Thermal radiation left over from the early universe.
+    synonyms: []
+    firstUseExpand: true

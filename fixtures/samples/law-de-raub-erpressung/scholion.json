@@ -1,0 +1,11 @@
+{
+  "format": "scholion-vault",
+  "formatVersion": 1,
+  "projectId": "prj-jyt2jxfs",
+  "title": "Hausarbeit Strafrecht BT: Raub oder räuberische Erpressung?",
+  "contentLang": "de-DE",
+  "packIds": ["law-de"],
+  "createdWith": "hand-made sample",
+  "mirror": { "enabled": true, "layout": 1 },
+  "encryption": null
+}

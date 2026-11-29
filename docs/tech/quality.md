@@ -1,0 +1,93 @@
+# Quality: tests, performance, definition of done
+
+## Test levels
+
+| Level | Tool | Scope | Location |
+|---|---|---|---|
+| Unit | Vitest | Pure logic in packages | `packages/*/src/**/*.test.ts` |
+| Property | Vitest + fast-check | CRDT invariants, ledger, merge, segmentation, Markdown round trips, sync convergence | `packages/*/src/**/*.prop.test.ts` |
+| Component | Vitest + Testing Library (happy-dom) | UI components and hooks | `packages/ui`, `apps/web/src/**` |
+| End-to-end | Playwright (Chromium, Firefox, WebKit; phone, tablet, desktop viewports) | User flows | `e2e/` |
+| Accessibility | @axe-core/playwright + keyboard-only flows | Every view and dialog, `/dev/gallery` | `e2e/a11y/` |
+| Visual regression | Playwright screenshots | `/dev/gallery` and key screens × light/dark/high contrast × LTR/RTL pseudo-locale | `e2e/visual/` |
+| Export validation | LibreOffice headless, Tectonic, Typst CLI, Pandoc | Golden exports of the samples | `e2e/export/` (nightly) |
+| Performance | Playwright + Chrome DevTools Protocol, Event Timing API | Budgets below | `e2e/perf/` (nightly) |
+
+- Test names start with the feature ID: `test('SKZ-01 indents with Tab', …)`.
+- Coverage targets: `packages/core`, `vault`, `markdown`, `ai-interop` ≥ 90 % lines and branches; other packages ≥ 75 %; coverage is a signal, not a goal — property tests matter more.
+- No live network in tests: lookups, AI answers and Zotero responses are recorded fixtures.
+
+## Required property tests
+
+1. Document invariants after random command sequences ([data-model.md](data-model.md#invariants-tested-with-property-tests)).
+2. Sentence ledger invariants ([versioning.md](versioning.md#tests)).
+3. Sync convergence with the multi-device simulator ([storage-sync.md](storage-sync.md#tests)).
+4. Markdown mirror: `parse(generate(doc))` reproduces the document; generation is deterministic.
+5. Three-way merge of change sets: applying accepted ops never touches non-targeted content; conflicts are detected when base ≠ current.
+6. Segmentation: corpus accuracy thresholds per language.
+7. Archive round trip: export → import yields an identical document.
+8. Encryption: round trips at all segment boundaries; every tampering, swap, truncation, replay and wrong key is rejected; weakened Argon2id parameters and unauthenticated key changes are refused ([encryption.md](encryption.md#tests)).
+
+## Core end-to-end scenarios
+
+Each runs on phone, tablet and desktop viewports, offline, in en and de:
+
+1. First run → question → five blocks → reload → everything there (APP-01, SKZ-06, VER-01).
+2. Outline editing by keyboard and by touch; move a section with children; undo (SKZ-01, SKZ-05, APP-09).
+3. Formulate a section; split view stays in sync (SKZ-10, TXT-02).
+4. Footnote, inline and display math, table, figure with alt text (TXT-03…06).
+5. Add source by DOI (recorded), cite with Rn., switch style, footnotes appear (SRC-02, SRC-06, SRC-07).
+6. Edit a sentence five times, restore version 2, create and switch a variant (VER-03, VER-04).
+7. Dispute with two positions, decision check, render to prose (DEB-01, DEB-02, DEB-04).
+8. Export to Word, LaTeX, PDF, Markdown; files valid (EXP-02…05).
+9. Copy an AI pack, paste a recorded answer, accept two changes, reject one; provenance shown (AI-02…04, VER-08).
+10. Archive export and import on a "second device" profile (EXP-13).
+11. Safari-tab notice on WebKit emulation (STO-04).
+12. Encrypted project: set up with recovery key, write marker text everywhere, close, scan all stored bytes (no marker found), lock, auto-lock, unlock with passphrase and recovery key (ENC-01…ENC-04).
+
+## Performance budgets
+
+| Metric | Budget | How measured |
+|---|---|---|
+| Initial JavaScript (gzip), first-run page | ≤ 180 KB | Bundle analyzer in CI |
+| JavaScript incl. sketch editor (gzip) | ≤ 300 KB | Bundle analyzer |
+| First keystroke possible, first visit, mid-range phone, 4G emulation | ≤ 1.5 s | Playwright with CPU 4× and network throttling |
+| Open last project (100 pages) to editable, warm | ≤ 1.0 s | Playwright timing marks |
+| Typing latency p95 (100,000-word project) | ≤ 16 ms | Event Timing API |
+| Interaction to next paint (any interaction), p75 on the reference phone | ≤ 100 ms | Event Timing API in e2e |
+| Cumulative layout shift (start, font load, save state changes) | 0 | Layout Instability API in e2e |
+| Scrolling a 300-page text, frames over 16 ms | < 1 % | Performance trace |
+| Structural command (move a section with 500 blocks) | ≤ 100 ms | Timing marks |
+| Search across 300 pages | ≤ 100 ms | Worker timing |
+| Sentence ledger commit (1,000-sentence section) | ≤ 5 ms | Benchmark |
+| Word export, 100 pages | ≤ 5 s laptop | Benchmark |
+| PDF via Typst, 100 pages | ≤ 10 s laptop | Benchmark |
+| Memory with 300-page project open | ≤ 400 MB per tab | CDP heap snapshot |
+| Unlock an encrypted project (Argon2id), reference phone | ≤ 1.5 s | Timing marks on the device |
+| Encrypt one update file, reference phone | ≤ 2 ms | Benchmark |
+| Open encrypted project (100 pages) to editable, warm | ≤ 1.2 s | Playwright timing marks |
+| Lighthouse (performance / accessibility / best practices) | ≥ 95 / 100 / 100 | Lighthouse CI |
+
+A synthetic project generator (`packages/test-utils/src/generate.ts`) creates realistic projects of 10, 100 and 300 pages with sources, footnotes, formulas and history. Nightly runs compare against the stored baseline; a regression > 10 % fails the job.
+
+## Data-integrity tests
+
+- Kill-during-write simulation in the memory adapter; partial temp files; corrupted payloads; missing update files; duplicated files from sync tools.
+- Load must always succeed with a report, never lose acknowledged edits (edits older than the persistence window).
+
+## Devices
+
+- Automated: Playwright engines and device emulation.
+- Real devices need a secure context (HTTPS or `localhost`) for OPFS, the service worker, Web Locks and Web Crypto. Use the HTTPS preview deployment of each push; `pnpm dev --host` over plain HTTP is for layout checks only. When the app runs in an insecure context it says so plainly and keeps data in memory only, with export still available.
+- Manual each milestone: an Android phone (Chrome), an iPad (Safari tab and installed web app), a Linux laptop (Chromium and Firefox), Windows (Edge or Firefox), macOS (Safari) when available, plus one screen-reader pass ([../ux/accessibility.md](../ux/accessibility.md#testing)).
+
+## Definition of done (every task)
+
+1. Acceptance criteria of the feature IDs pass, with tests named after them.
+2. `pnpm verify` is green: types, lint, dependency rules, unit/property tests, build, budgets.
+3. Relevant e2e flows pass on phone, tablet and desktop viewports; keyboard-only path works; axe reports no violations.
+4. All UI strings localized (en + de complete); pseudo-locale screenshots show no truncation; RTL-safe CSS.
+5. No console errors or warnings; no new dependency without the justification line.
+6. Offline still works; no new network request without opt-in and network-log entry.
+7. Docs updated: spec deviations recorded as an ADR or spec edit; `PROGRESS.md` updated.
+8. Changed screens pass the craft checklist ([design-system.md](../ux/design-system.md#craft-checklist)) and match their reference screens, in light and dark (skill `ux-review` for UI work).

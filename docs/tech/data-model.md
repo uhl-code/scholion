@@ -1,0 +1,246 @@
+# Data model
+
+The canonical state of a project is **one Loro document** (CRDT). Everything a user creates lives in it, except binary attachments (PDFs, images), which are files referenced by hash. Human- and AI-readable files are a *mirror* of this document ([vault-format.md](vault-format.md)); they are never the source of truth.
+
+## Identifiers
+
+- Format: `<prefix>-<8 characters>` using lowercase Crockford base32 (`0123456789abcdefghjkmnpqrstvwxyz`), e.g. `blk-7hk2mn9q`. Generated with `crypto.getRandomValues`; uniqueness checked within the project.
+- IDs are stable forever: moving, renaming, splitting or exporting never changes an ID.
+- Prefixes:
+
+| Prefix | Kind | Prefix | Kind |
+|---|---|---|---|
+| `prj` | project | `deb` | debate |
+| `sec` | section | `pos` | position |
+| `blk` | sketch block | `arg` | argument |
+| `par` | prose block (paragraph, list item, quote …) | `drv` | derivation |
+| `snt` | sentence (ledger) | `stp` | derivation step |
+| `fnt` | footnote | `asm` | assumption |
+| `src` | source | `rec` | argument reconstruction |
+| `exc` | excerpt | `brd` | board |
+| `nte` | note | `crd` | board card |
+| `trm` | term | `edg` | board edge |
+| `cmt` | comment | `fig` / `tbl` / `eqn` / `thm` | figure / table / equation / theorem |
+| `snp` | snapshot | `var` | variant |
+| `chg` | change set | `atc` | attachment |
+| `tsn` | text snippet | | |
+
+## Peers, devices and tabs
+
+- Each installation has a `deviceId` (random, persistent) and a user-editable device label.
+- Each editing session gets a fresh random Loro peer ID (never reused), as Loro requires unique peers for concurrent editors.
+- Only one tab per device writes a given project: the Web Locks API grants the write lock; other tabs follow through BroadcastChannel and show "Open in another tab — switch here?".
+
+## Document layout
+
+```
+LoroDoc
+├── meta            LoroMap   formatVersion, projectId, title, createdAt, contentLang,
+│                             packIds[], settings (LoroMap), trashRootId
+├── brief           LoroMap   question (LoroText), thesis (LoroText), audience, scope (LoroText),
+│                             deadline, wordLimit, wordLimitCountsFootnotes, pageLimit,
+│                             citationStyleId, templateId, numberingScheme
+├── outline         LoroTree  nodes = sections (see below); a hidden trash node holds deleted sections
+├── sketch:<secId>  LoroMap   ProseMirror document (sketch schema) — one root container per section;
+│                             "sketch:root" holds blocks not yet placed in a section
+├── prose:<secId>   LoroMap   ProseMirror document (prose schema) — one per section
+├── notes           LoroMap   noteId → { id, title (LoroText), kind, tags (LoroList), createdAt }
+├── note:<nteId>    LoroMap   ProseMirror document (note schema)
+├── sources         LoroMap   srcId → Source
+├── excerpts        LoroMap   excId → Excerpt
+├── debates         LoroMap   debId → Debate
+├── derivations     LoroMap   drvId → Derivation
+├── reconstructions LoroMap   recId → ArgumentReconstruction
+├── boards          LoroMap   brdId → Board
+├── terms           LoroMap   trmId → Term
+├── inbox           LoroMovableList  InboxItem (kind: inbox | parking)
+├── ledger          LoroMap   sntId → SentenceRecord
+├── ledgerIndex     LoroMap   blockId → LoroList<sntId> (current order)
+├── comments        LoroMap   cmtId → Comment
+├── snapshots       LoroMap   snpId → Snapshot
+├── changeSets      LoroMap   chgId → ChangeSet
+├── sessions        LoroList  FocusSession
+├── aiLog           LoroList  AiInteraction
+├── snippets        LoroMap   tsnId → { id, name, body (with {placeholders}), lang, origin: own | pack }
+└── attachments     LoroMap   sha256 → { path, mime, size, addedAt }
+```
+
+**Device-local state** never enters the document and is never synced: interface preferences (theme, text size, density, shortcuts), workspace memory per project (view, panes, scroll and caret, collapsed sections, inspector tab), navigation history, recent projects and the personal snippet library (snippets the user made available in all projects; exportable as a file). It lives in IndexedDB of the origin or the desktop app's settings file and can be reset in settings.
+
+Rich text that users edit inside structured objects (debate theses, derivation steps, excerpts) is stored as `LoroText` with marks; longer structured text (notes, sketch, prose) uses ProseMirror documents bound through `loro-prosemirror`.
+
+## Entities
+
+Types below are the contract; the implementation defines them with zod in `packages/core/src/schema/` and derives TypeScript types from the schemas.
+
+```ts
+type SectionStatus = 'idea' | 'sketched' | 'drafted' | 'revised' | 'final';
+
+interface Section {               // data of an outline tree node
+  id: `sec-${string}`;
+  title: LoroText;
+  kind: 'section' | 'frontmatter' | 'appendix';
+  status: SectionStatus;
+  targetWords: number | null;
+  keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
+  numberingOverride?: string;     // rarely used, e.g. "Exkurs"
+  collapsed: boolean;
+  deletedAt?: string;             // set when moved to the trash node
+}
+
+interface CitationRef {
+  sourceId: `src-${string}`;
+  locator?: { label: LocatorLabel; value: string };  // see references.md
+  prefix?: string;                 // e.g. "vgl."
+  suffix?: string;
+  suppressAuthor?: boolean;
+}
+
+interface Source {
+  id: `src-${string}`;
+  citekey: string;                 // unique, human-readable, e.g. "kellogg1988"
+  csl: CslItem;                    // CSL-JSON item (+ x-scholion extension fields)
+  tags: string[];
+  readingStatus: 'unread' | 'reading' | 'read' | 'excerpted';
+  rating?: 1 | 2 | 3;
+  attachments: { sha256: string; name: string; mime: string }[];
+  origin: { kind: 'doi' | 'isbn' | 'pmid' | 'arxiv' | 'url' | 'import' | 'zotero' | 'manual'; ref?: string };
+  addedAt: string;
+}
+
+interface Excerpt {
+  id: `exc-${string}`;
+  sourceId: `src-${string}`;
+  kind: 'quote' | 'paraphrase' | 'note';
+  text: LoroText;
+  locator?: { label: LocatorLabel; value: string };
+  pdfAnchor?: { page: number; rects: number[][]; textQuote: { exact: string; prefix: string; suffix: string } };
+  comment: LoroText;
+  tags: string[];
+  createdAt: string;
+}
+
+interface Debate {
+  id: `deb-${string}`;
+  title: LoroText;
+  question: LoroText;
+  context: LoroText;
+  status: 'open' | 'drafted' | 'decided';
+  positions: LoroMovableList<Position>;
+  ownView: { positionId: `pos-${string}` | null; custom: LoroText; reasons: LoroText };
+  decision: { needed: 'required' | 'not-required' | 'unknown'; explanation: LoroText }; // computed suggestion + user override
+}
+interface Position {
+  id: `pos-${string}`;
+  name: LoroText;                 // e.g. "Rechtsprechung", "h. L.", "ΛCDM"
+  thesis: LoroText;
+  proponents: CitationRef[];
+  resultInCase: LoroText;         // what this position leads to in the user's case/question
+  arguments: LoroMovableList<Argument>;
+}
+interface Argument {
+  id: `arg-${string}`;
+  stance: 'pro' | 'contra';       // relative to its position
+  kind: ArgumentKind;             // pack-defined, e.g. wording | system | history | purpose | empirical | theoretical | methodological | practical
+  text: LoroText;
+  strength: 1 | 2 | 3;
+  citations: CitationRef[];
+  rebuts: `arg-${string}`[];      // arguments this one answers
+}
+
+interface Derivation {
+  id: `drv-${string}`;
+  title: LoroText;
+  mode: 'math' | 'interpretation' | 'deduction' | 'free';
+  assumptions: LoroMovableList<{ id: `asm-${string}`; text: LoroText; exprKind: 'tex' | 'text' }>;
+  steps: LoroMovableList<{
+    id: `stp-${string}`;
+    expr: LoroText; exprKind: 'tex' | 'text';
+    justification: LoroText;       // required for status "complete"
+    refs: string[];                // asm-/stp- ids
+    rule?: string;                 // deduction rule name (∧E, →I …)
+    depth?: number;                // subproof depth for deduction mode
+    note: LoroText;
+  }>;
+  result: LoroText;
+}
+
+interface Board {
+  id: `brd-${string}`;
+  title: LoroText;
+  nodes: Map<`crd-${string}`, {
+    id: `crd-${string}`;
+    kind: 'text' | 'ref' | 'group' | 'ink' | 'file';
+    x: number; y: number; w: number; h: number;
+    ref?: { type: 'block' | 'par' | 'section' | 'note' | 'source' | 'excerpt' | 'debate' | 'derivation'; id: string };
+    text?: LoroText;
+    color?: PigmentToken;
+    ink?: { paths: string[] };     // SVG path data from perfect-freehand
+  }>;
+  edges: Map<`edg-${string}`, { id: `edg-${string}`; from: string; to: string; label?: string; kind: 'supports' | 'attacks' | 'relates' | 'sequence' }>;
+}
+
+interface Term {
+  id: `trm-${string}`;
+  term: string;
+  abbreviation?: string;
+  definition: LoroText;
+  synonyms: string[];              // also used by the consistency check
+  firstUseExpand: boolean;         // "Bundesgerichtshof (BGH)" on first use in exports
+  lang?: string;
+}
+
+interface InboxItem {               // inbox (captures, share targets) and parking lot (Mod+J)
+  id: `blk-${string}`;              // kept when the item is dragged into a section as a sketch block
+  kind: 'inbox' | 'parking';
+  text: LoroText;
+  capturedFrom?: { url?: string; title?: string; app?: string };   // share target metadata
+  createdAt: string;
+}
+
+interface SentenceRecord {          // see versioning.md
+  id: `snt-${string}`;
+  blockId: `par-${string}`;
+  status: 'active' | 'deleted' | 'merged';
+  anchor: Uint8Array;               // encoded Loro cursor at sentence start
+  versions: LoroList<{ t: string; text: string; content?: unknown /* PM slice JSON */; src: Provenance; dev: string; ref?: string }>;
+  variants: LoroMovableList<{ id: `var-${string}`; text: string; content?: unknown; label?: string; t: string }>;
+  splitFrom?: `snt-${string}`;
+  mergedInto?: `snt-${string}`;
+  createdAt: string;
+}
+type Provenance = 'typed' | 'pasted' | 'imported' | 'ai' | 'restored' | 'variant' | 'external' | 'template';
+
+interface Snapshot { id: `snp-${string}`; name: string; note: string; auto: boolean; reason?: 'daily' | 'before-import' | 'before-ai-apply' | 'before-migration' | 'manual'; frontiers: Uint8Array; createdAt: string; device: string }
+
+interface ChangeSet {               // see ai-interop.md
+  id: `chg-${string}`;
+  origin: 'ai-paste' | 'mcp' | 'external-file' | 'import' | 'review-package';
+  createdAt: string;
+  base: Uint8Array;                 // frontiers the proposal was made against
+  ops: ChangeOp[];
+  decisions: Record<number, 'pending' | 'accepted' | 'rejected' | 'edited'>;
+  status: 'pending' | 'applied' | 'rejected' | 'partial';
+  summary?: string;
+}
+```
+
+## Invariants (tested with property tests)
+
+1. Every outline node has exactly one `sketch:` and one `prose:` container.
+2. IDs are unique per project and their prefix matches their kind.
+3. Section numbers are derived from the tree and the numbering scheme; they are never stored (except `numberingOverride`).
+4. Every sentence of every prose block maps to exactly one `active` ledger record, and the record's latest version equals the current sentence text.
+5. A citation whose source no longer exists is shown as dangling and reported by a check; it is never silently dropped.
+6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash".
+7. Attachments are referenced by SHA-256; a missing file is reported, never auto-removed from the data.
+
+## Commands
+
+All mutations go through named commands in `packages/core/src/commands/` (`outline.moveSection`, `sketch.setBlockType`, `prose.sendToText`, `source.addByIdentifier`, `debate.addArgument`, `changeSet.apply` …). A command:
+
+- has a zod argument schema and a pure implementation `(doc, args, ctx) => result`;
+- runs inside one Loro transaction (`doc.commit` with origin and message);
+- is undoable through Loro's `UndoManager` (local peer only, merge interval 500 ms, explicit grouping for multi-step commands);
+- records `ctx.origin` (`ui`, `ai`, `mcp`, `external`, `sync`, `import`, `template`) so that provenance and permissions are uniform;
+- declares who may call it (`ui`, `mcp-propose`, `mcp-apply`) — the MCP server can only call what is declared safe for it.

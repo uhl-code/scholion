@@ -1,0 +1,167 @@
+# Architecture
+
+## Constraints that shape everything
+
+- **Local-first, no backend.** All logic runs on the user's device. The only network traffic is loading/updating the static app, and features the user explicitly enables (metadata lookup, sync providers, optional AI providers).
+- **Every platform from one codebase.** A web app (PWA) is the product; desktop and mobile apps are shells around the same build.
+- **Data safety above all.** Conflict-free merging across devices and sync tools, full history, crash-safe writes, open formats.
+- **Production quality.** Strict types, tests at every level, measurable budgets, documented decisions ([../decisions](../decisions)).
+
+## Layers
+
+```
+┌───────────────────────────── UI (apps/web, React 19) ───────────────────────────────┐
+│ Views: Sketch · Text · Split · Canvas · Sources · Notes · Objects · Checks · History │
+│ Editors: ProseMirror (Tiptap) node views · Canvas (xyflow) · PDF.js reader            │
+└────────────────▲─────────────────────────────────────────────────▲───────────────────┘
+                 │ commands, subscriptions                         │
+┌────────────────┴────────────────── Application layer ────────────┴───────────────────┐
+│ Command bus (named, undoable commands) · undo grouping · view & selection state       │
+│ (Zustand) · services (export, lookup, AI packs) · feature flags                       │
+└────────────────▲──────────────────────────────────────────────────────────────────────┘
+                 │ pure functions over a LoroDoc
+┌────────────────┴────────────────── Domain core (packages/core) ──────────────────────┐
+│ Schema + invariants · operations · numbering · sentence ledger · provenance           │
+│ checks engine · change sets + three-way merge · discipline packs (data)               │
+└──────▲─────────────▲──────────────▲───────────────▲──────────────▲───────────────────┘
+       │             │              │               │              │
+  packages/vault packages/sync packages/markdown packages/citations packages/export
+  storage, logs, providers      dialect parse/   CSL, citeproc,    document model,
+  mirror,                       serialize        lookups, legal    writers, workers
+  archives                                       packages/ai-interop: packs, change protocol
+       │
+  packages/crypto: file envelope, key hierarchy, Argon2id — used by vault, sync and apps/mcp
+       │
+  Adapters: OPFS (browser worker) · File System Access (Chromium) · Tauri FS · memory (tests)
+  Apps: apps/web (PWA) · apps/desktop (Tauri 2) · apps/mcp (MCP server) · apps/mobile (M11)
+```
+
+## Repository layout
+
+```
+scholion/
+├── apps/
+│   ├── web/          the app (React PWA)
+│   ├── desktop/      Tauri 2 shell (src-tauri/) around the web build
+│   ├── mcp/          MCP server CLI (Node) on top of core + vault
+│   └── mobile/       created in M11 according to ADR-005
+├── packages/
+│   ├── core/         domain model, operations, ledger, checks, packs, change sets — no DOM, no I/O
+│   ├── vault/        storage adapters, update logs, snapshots, Markdown/YAML mirror, archives
+│   ├── sync/         folder sync, cloud providers
+│   ├── crypto/       encryption envelope, key hierarchy, Argon2id worker (Web Crypto only)
+│   ├── markdown/     "Scholion Markdown" dialect (micromark/remark extensions)
+│   ├── editor/       ProseMirror schema, Tiptap extensions, node views, Loro binding
+│   ├── citations/    CSL data, citeproc wrapper, importers, identifier lookups, legal parsers
+│   ├── export/       scholarly document model, writers, templates, WASM workers
+│   ├── ai-interop/   context packs, change protocol, role presets
+│   ├── ui/           design tokens and components (React Aria Components)
+│   ├── i18n/         Lingui setup, catalogs, per-language typography and segmentation rules
+│   └── test-utils/   fixture loader, generators, fake clock, multi-device simulator
+├── fixtures/samples/ example projects (also tutorial content and test data)
+├── e2e/              Playwright tests
+├── docs/             specifications
+└── .claude/          Claude Code configuration
+```
+
+### Dependency rules (enforced with dependency-cruiser in CI)
+
+| Package | May depend on |
+|---|---|
+| `core` | `loro-crdt`, `zod`, small pure utilities — nothing else |
+| `markdown` | `core` (types), micromark/remark |
+| `crypto` | Web Crypto and one Argon2id WASM build — nothing else |
+| `vault` | `core`, `markdown`, `crypto` |
+| `sync` | `core`, `vault`, `crypto` |
+| `editor` | `core`, `markdown`, ProseMirror/Tiptap |
+| `citations` | `core`, citeproc-js, citation-js |
+| `export` | `core`, `markdown`, `citations` |
+| `ai-interop` | `core`, `markdown`, `vault` (types only) |
+| `ui` | React, React Aria, tokens — no domain packages |
+| `i18n` | Lingui — no domain packages |
+| `apps/web` | all packages |
+| `apps/mcp` | `core`, `vault`, `crypto`, `markdown`, `citations`, `ai-interop` — never React |
+
+No package imports from an app. UI components never touch storage directly; they call commands.
+
+## Technology stack
+
+Versions are the state of November 2026. Milestone M00 verifies the latest stable releases and licences before pinning.
+
+| Concern | Choice | Decision |
+|---|---|---|
+| Language | TypeScript (strict), Rust only inside the Tauri shell | ADR-002 |
+| Workspace | pnpm workspaces + Turborepo | ADR-002 |
+| Build | Vite | ADR-002 |
+| UI | React 19 | ADR-002 |
+| Accessible primitives | React Aria Components | ADR-002 |
+| Styling | Tailwind CSS 4 with CSS custom-property tokens | ADR-002 |
+| Routing | TanStack Router | ADR-002 |
+| View state | Zustand | ADR-002 |
+| Document state | Loro (`loro-crdt`) | ADR-003 |
+| Editor | ProseMirror via Tiptap 3 (open-source extensions only) + `loro-prosemirror` | ADR-004 |
+| Mathematics | KaTeX (render), MathLive (visual input), mhchem; LaTeX → MathML → OMML for Word | ADR-007 |
+| Citations | citeproc-js (rendering), citation-js (parsing, identifiers) | ADR-007 |
+| PDF reading | PDF.js | — |
+| Canvas | @xyflow/react, perfect-freehand (ink) | — |
+| Search | MiniSearch in a worker | — |
+| Export | `docx` library, own LaTeX/Typst/Markdown/HTML writers, typst.ts (WASM) for PDF, optional pandoc.wasm | ADR-007 |
+| Archives | fflate | — |
+| Text diff | diff-match-patch | — |
+| Validation | zod | — |
+| Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM | ADR-0012 |
+| Internationalisation | Lingui 5 (ICU MessageFormat, PO catalogs) | ADR-009 |
+| Offline/PWA | vite-plugin-pwa (Workbox) | ADR-005 |
+| Desktop/mobile shell | Tauri 2.x (stay on 2.x until 3.0 is stable and its migration is documented) | ADR-005 |
+| MCP | `@modelcontextprotocol/sdk` (TypeScript), stdio transport | ADR-008 |
+| Tests | Vitest, Playwright, axe-core, fast-check | [quality.md](quality.md) |
+| Lint/format | ESLint 9 (flat config: typescript-eslint, react-hooks, jsx-a11y, lingui), Prettier | ADR-002 |
+
+## Threads and workers
+
+| Thread | Responsibilities |
+|---|---|
+| Main | React, ProseMirror, the live `LoroDoc`, command bus, sentence ledger (in idle time slices ≤ 8 ms) |
+| Storage worker | OPFS access with synchronous access handles, append-only update files, snapshots, archives, checksums; encryption and decryption of encrypted projects with non-extractable keys |
+| Index worker | Full-text index (MiniSearch), backlinks, citation usage |
+| Export worker | Building the document model, citeproc runs for long documents, docx/LaTeX/Typst generation, Typst and Pandoc WASM |
+
+Workers communicate through a small typed RPC layer (Comlink or equivalent); binary data is transferred, not copied.
+
+## Data flow of an edit
+
+1. The user types; ProseMirror applies the transaction; `loro-prosemirror` writes it into the `LoroDoc`.
+2. `doc.subscribe` notifies subscribers:
+   - **Persistence** (debounced 300 ms, max wait 1 s): exports the delta since the last persisted version and sends it to the storage worker, which appends it as a new update file ([storage-sync.md](storage-sync.md)).
+   - **Ledger** (on sentence commit, see [versioning.md](versioning.md)): updates sentence identities and versions.
+   - **Mirror** (folder projects only, debounced 2 s): regenerates the affected Markdown/YAML files ([vault-format.md](vault-format.md)).
+   - **Index** (debounced 1 s): sends changed objects to the index worker.
+   - **Derived UI state**: numbering, counts, checks (lazy).
+3. Commands from other sources (AI change sets, MCP proposals, external file edits, sync imports) go through the same doc and therefore the same subscribers, tagged with their origin.
+
+## Instant start
+
+The first keystroke must not wait for WebAssembly or storage.
+
+- The app shell (≤ 180 KB gzip JavaScript, critical CSS inline) renders the last-known screen from a tiny cache (project titles, last view) or the first-run page.
+- On first run, the question line is a plain controlled input; keystrokes are buffered in memory. Loro WASM loads with `WebAssembly.instantiateStreaming` in parallel; when ready, the project is created and the buffer is committed as the question.
+- For returning users the last project's newest snapshot loads first, then remaining update files; the editor becomes editable as soon as the snapshot is imported.
+- Heavy modules load lazily: Typst, Pandoc, MathLive, PDF.js, citeproc styles, canvas, Mermaid.
+
+## Resilience
+
+- **Error boundaries** per view; the document is never lost when a view crashes.
+- **Write safety**: update files are written to a temporary name, flushed, then renamed; each file carries a checksum; corrupted files are skipped on load and reported, never deleted.
+- **Integrity check** on load: version vectors of snapshots and update files are verified; gaps are reported.
+- **Recovery mode** (start with `?recovery=1` or from the error screen): opens projects read-only and exports everything as an archive, bypassing views.
+- **Migrations**: `formatVersion` in the manifest and the document root; migrations are pure, tested functions; an automatic snapshot and archive backup is taken before migrating; older formats remain readable forever.
+
+## Feature flags
+
+Local, per installation, stored in settings. Experimental features ship behind "Labs" in settings and are off by default. Flags are typed constants; removing a flag is a tracked task.
+
+## Dependency policy
+
+- Allowed licences: MIT, BSD, ISC, Apache-2.0, MPL-2.0, Zlib; fonts under SIL OFL; CSL styles and locales under CC BY-SA (attributed). GPL code only as the optional, separately downloaded Pandoc module (ADR-007). A licence checker runs in CI.
+- Each new runtime dependency needs a line in the PR/commit message: purpose, size impact, licence, maintenance status. Dependencies over 50 KB gzip in the initial bundle need an ADR.
+- No analytics or telemetry SDKs, no third-party CDNs, no remote fonts, no runtime code from the network.

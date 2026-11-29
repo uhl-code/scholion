@@ -1,0 +1,107 @@
+# Editor
+
+ProseMirror is the editing engine, used through Tiptap 3 for its extension system. Only MIT-licensed `@tiptap/*` packages are allowed; nothing from Tiptap's paid cloud or Pro offering is used (comments, snapshots and AI are built in-house). Each editor instance is bound to one root container of the Loro document with `loro-prosemirror` (`LoroSyncPlugin`, `LoroUndoPlugin`, container ID per instance).
+
+The binding and outliner approach are validated in the M00 editor spike (ADR-004), including `prosemirror-flat-list` as the basis for the outliner.
+
+## Editor instances
+
+| Instance | Loro container | Schema |
+|---|---|---|
+| Sketch of a section | `sketch:<secId>` | sketch |
+| Sketch of unsorted root blocks | `sketch:root` | sketch |
+| Prose of a section | `prose:<secId>` | prose |
+| Note | `note:<nteId>` | note (prose without footnotes and figures) |
+| Small rich fields (debate thesis, step justification, excerpt) | `LoroText` inside the object | inline-only |
+
+The sketch view and text view render one instance per section, stacked; sections far from the viewport are rendered as static HTML and become live editors when they approach the viewport (IntersectionObserver), keeping memory bounded for 300-page works.
+
+## Sketch schema
+
+- `doc` → `item*`
+- `item` — attrs: `id` (`blk-…`), `type` (thought | question | claim | pro | contra | evidence | definition | example | quote | formula | todo | note | embed | ink), `checked` (todo), `collapsed`, `derivedTo` (prose ids created from it); content: `line item*`
+- `line` — inline content
+- `embed` items carry `ref: { type, id }` and render the object summary (debate, derivation, board) read-only with an "Open" action
+- `ink` items carry SVG path data from the pen
+
+Typing `# ` … `###### ` at the start of an empty item converts it into a section at that level (a command on the outline, not a node in this document).
+
+Typed markers (SKZ-13): `[?]`, `[!]`, `[+]`, `[-]`, `[>]`, `[=]`, `[e]`, `["]`, `[$]`, `[ ]`, `[~]` followed by Space at the start of an item set its type, using the same mapping as the [vault format](vault-format.md#scholion-markdown); `? ` sets question. Each conversion is its own undo step, so Mod+Z brings back the typed characters.
+
+## Prose schema
+
+Blocks (each with `id`, optional `lang`, optional `derivedFrom: blk-id[]`):
+
+| Node | Notes |
+|---|---|
+| `paragraph` | main unit; sentences inside are tracked by the ledger |
+| `bulletList` / `orderedList` / `listItem` | list items carry IDs |
+| `blockquote` | for long quotes; can carry a citation |
+| `displayMath` | TeX source, optional label (`eqn-…`), numbered |
+| `figure` | image attachment (sha256), alt text (required), caption (inline content), label |
+| `table` | Tiptap table nodes, caption, label |
+| `theorem` | `kind` (definition, theorem, lemma, proposition, corollary, proof, example, remark), optional title, label; contains paragraphs |
+| `codeBlock` | language attr; highlighted with Shiki (lazy) |
+| `minorHeading` | unnumbered run-in heading inside a section (e.g. "Zwischenergebnis") |
+
+Inline nodes:
+
+| Node | Attrs | Rendering |
+|---|---|---|
+| `citation` | `refs: CitationRef[]`, `mode: 'normal' \| 'in-text'` | Formatted short citation from citeproc; in note styles a superscript footnote number |
+| `footnote` | `id` (`fnt-…`); content `inline*` | Superscript number; popover editor (ProseMirror footnote pattern with nested view) |
+| `mathInline` | `tex` | KaTeX; edit popover with source and MathLive |
+| `crossRef` | `targetId`, `form: 'number' \| 'number+page' \| 'title'` | Live label ("Abschnitt B.II.1", "Gl. (3)") |
+| `noteLink` | `targetId`, `label` | Link chip |
+| `termRef` | `termId` | Renders the term; used for first-use expansion in exports |
+| `hardBreak` | — | — |
+
+Marks: `bold`, `italic`, `underline`, `strike`, `code`, `link` (href), `highlight`, `sub`, `sup`, `smallCaps`, `lang` (attrs `lang` — for foreign-language spans, drives spellcheck, hyphenation and quotes).
+
+## Input rules (language-aware, never during IME composition)
+
+| Input | Result |
+|---|---|
+| `$x^2$` | inline math |
+| `$$` + Enter (empty paragraph) | display math |
+| `> ` at paragraph start | block quote |
+| `- `, `* `, `1. ` at paragraph start | lists |
+| `"…"`, `'…'` | language-correct quotes ([i18n.md](i18n.md#typography-per-language)) |
+| `--` | en dash (setting: off, en dash, em dash) |
+| `...` | ellipsis |
+| `§ 242`, `Art. 3`, `z. B.`, number + unit | non-breaking spaces inserted |
+
+Every automatic replacement is a separate undo step: Mod+Z right after it restores the typed characters.
+
+## Paste
+
+1. **Own clipboard format** (`application/x-scholion+json`): exact nodes. Within the same project, cut-and-paste keeps IDs and sentence history (it is a move); copy-and-paste creates new IDs with provenance `pasted` and a link to the original.
+2. **HTML** (Word, Google Docs, LibreOffice, web): sanitized with DOMPurify, then mapped: paragraphs, lists, emphasis, links, tables, footnotes (Word footnote markup) → footnote nodes. Headings pasted into the text view trigger an inline offer "Create sections from 4 headings?".
+3. **Markdown** text (detected by syntax density or Scholion markers): parsed with the Scholion Markdown parser.
+4. **Plain text**: paragraphs split on blank lines; in the sketch, lines become items and indentation (tabs, 2–4 spaces, `-`, `*`, `•`, `1.`) becomes nesting.
+5. **Identifiers** (DOI, ISBN, arXiv ID, PMID, URL alone on the clipboard): pasted as text plus an inline offer "Add as source".
+6. **Images**: stored as attachments, inserted as figure with an alt-text prompt.
+
+## Copy
+
+Writes `text/plain` (clean text, citations rendered), `text/html` (semantic HTML, citations rendered) and `application/x-scholion+json`.
+
+## Node views and interaction details
+
+- Citation chips are atomic for the caret; Backspace selects first, second Backspace deletes. Editing opens the source picker pre-filled.
+- Footnote popovers keep focus inside; Esc returns to the marker.
+- Math edits in place: the source field (monospace) and the visual editor (MathLive) are both available; the preview updates on every keystroke; invalid TeX shows the error inline without losing the source.
+- Figures require alt text; the export check reports missing ones.
+- The current sentence can be revealed (subtle underline) when history or variants exist; computed only for the focused paragraph.
+
+## Spellcheck, language and accessibility
+
+- `lang` and `spellcheck` set on the editor root (project content language) and on blocks/marks with overrides.
+- No custom spellchecker in the core; optional LanguageTool integration after opt-in (P1).
+- Editors expose proper roles and labels (see [../ux/accessibility.md](../ux/accessibility.md)).
+
+## Serialization and tests
+
+- `packages/markdown` converts ProseMirror JSON ↔ Scholion Markdown. Golden tests: every node and mark round-trips byte-identically for generated files; tolerant parsing for hand-written files.
+- `packages/export` converts ProseMirror JSON → scholarly document model ([export-import.md](export-import.md)).
+- Editor tests: Vitest with a headless ProseMirror for commands and input rules; Playwright for typing, IME (Chromium `Input.imeSetComposition`), paste fixtures (Word, Google Docs, LibreOffice HTML captured into `fixtures/paste/`), touch selection on mobile emulation.

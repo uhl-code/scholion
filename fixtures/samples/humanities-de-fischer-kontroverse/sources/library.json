@@ -1,0 +1,110 @@
+[
+  {
+    "id": "fischer1961griff",
+    "type": "book",
+    "title": "Griff nach der Weltmacht. Die Kriegszielpolitik des kaiserlichen Deutschland 1914/18",
+    "author": [{ "family": "Fischer", "given": "Fritz" }],
+    "publisher": "Droste",
+    "publisher-place": "Düsseldorf",
+    "issued": { "date-parts": [[1961]] },
+    "x-scholion-id": "src-krc6ee4k",
+    "x-scholion": {
+      "tags": ["Fischer-Kontroverse", "Quelle der Debatte"],
+      "readingStatus": "excerpted",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-15T11:00:00Z",
+      "verify": "Testdaten: Angaben vor wissenschaftlicher Verwendung am Katalog prüfen."
+    }
+  },
+  {
+    "id": "fischer1969krieg",
+    "type": "book",
+    "title": "Krieg der Illusionen. Die deutsche Politik von 1911 bis 1914",
+    "author": [{ "family": "Fischer", "given": "Fritz" }],
+    "publisher": "Droste",
+    "publisher-place": "Düsseldorf",
+    "issued": { "date-parts": [[1969]] },
+    "x-scholion-id": "src-gqwyz6dj",
+    "x-scholion": {
+      "tags": ["Fischer-Kontroverse"],
+      "readingStatus": "unread",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-15T11:04:00Z",
+      "verify": "Testdaten: Angaben vor wissenschaftlicher Verwendung am Katalog prüfen."
+    }
+  },
+  {
+    "id": "ritter1962neue",
+    "type": "article-journal",
+    "title": "Eine neue Kriegsschuldthese? Zu Fritz Fischers Buch „Griff nach der Weltmacht“",
+    "author": [{ "family": "Ritter", "given": "Gerhard" }],
+    "container-title": "Historische Zeitschrift",
+    "volume": "194",
+    "page": "646-668",
+    "issued": { "date-parts": [[1962]] },
+    "x-scholion-id": "src-a8gxwxag",
+    "x-scholion": {
+      "tags": ["Fischer-Kontroverse", "Kritik"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-15T11:10:00Z",
+      "verify": "Testdaten: Band, Jahrgang und Seiten vor wissenschaftlicher Verwendung prüfen."
+    }
+  },
+  {
+    "id": "clark2012sleepwalkers",
+    "type": "book",
+    "title": "The Sleepwalkers. How Europe Went to War in 1914",
+    "author": [{ "family": "Clark", "given": "Christopher" }],
+    "publisher": "Allen Lane",
+    "publisher-place": "London",
+    "issued": { "date-parts": [[2012]] },
+    "language": "en",
+    "x-scholion-id": "src-s5yhsmjh",
+    "x-scholion": {
+      "tags": ["Julikrise"],
+      "readingStatus": "reading",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-16T09:30:00Z",
+      "verify": "Testdaten: Angaben vor wissenschaftlicher Verwendung am Katalog prüfen."
+    }
+  },
+  {
+    "id": "clark2013schlafwandler",
+    "type": "book",
+    "title": "Die Schlafwandler. Wie Europa in den Ersten Weltkrieg zog",
+    "author": [{ "family": "Clark", "given": "Christopher" }],
+    "translator": [{ "family": "Juraschitz", "given": "Norbert" }],
+    "publisher": "Deutsche Verlags-Anstalt",
+    "publisher-place": "München",
+    "issued": { "date-parts": [[2013]] },
+    "x-scholion-id": "src-86690bd2",
+    "x-scholion": {
+      "tags": ["Julikrise", "Übersetzung"],
+      "readingStatus": "unread",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-16T09:34:00Z",
+      "verify": "Testdaten: Angaben, insbesondere die Übersetzung, vor wissenschaftlicher Verwendung prüfen."
+    }
+  },
+  {
+    "id": "versailles1919",
+    "type": "treaty",
+    "title": "Friedensvertrag von Versailles",
+    "issued": { "date-parts": [[1919, 6, 28]] },
+    "x-scholion-id": "src-ecsrbhv5",
+    "x-scholion": {
+      "tags": ["Quelle", "Art. 231"],
+      "readingStatus": "excerpted",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-15T10:45:00Z",
+      "verify": "Testdaten: amtliche Fundstelle ergänzen und den Wortlaut von Art. 231 prüfen."
+    }
+  }
+]

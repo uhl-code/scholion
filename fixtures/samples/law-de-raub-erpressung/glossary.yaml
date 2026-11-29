@@ -1,0 +1,35 @@
+terms:
+  - id: trm-6kj8jnxr
+    term: Bundesgerichtshof
+    abbreviation: BGH
+    definition: Oberstes Gericht der ordentlichen Gerichtsbarkeit in Deutschland.
+    synonyms: []
+    firstUseExpand: true
+  - id: trm-jschbrtf
+    term: Strafgesetzbuch
+    abbreviation: StGB
+    definition: ''
+    synonyms: []
+    firstUseExpand: true
+  - id: trm-etk0jx4q
+    term: Rechtsprechung
+    abbreviation: Rspr.
+    definition: Die Gerichte, hier vor allem der Bundesgerichtshof.
+    synonyms: []
+    firstUseExpand: false
+  - id: trm-pk3paj2t
+    term: herrschende Lehre
+    abbreviation: h. L.
+    definition: Die überwiegende Auffassung im rechtswissenschaftlichen Schrifttum.
+    synonyms: [Literatur, Schrifttum]
+    firstUseExpand: true
+  - id: trm-nnyfb0hp
+    term: Vermögensverfügung
+    definition: Jedes Handeln, Dulden oder Unterlassen, das unmittelbar zu einer Vermögensminderung führt; bei der Erpressung nach der h. L. ein vom Opfer selbst gesteuertes Verhalten.
+    synonyms: []
+    firstUseExpand: false
+  - id: trm-t45w2am2
+    term: Gebrauchsanmaßung
+    definition: Vorübergehende Nutzung einer fremden Sache ohne Enteignungsvorsatz.
+    synonyms: [furtum usus]
+    firstUseExpand: false

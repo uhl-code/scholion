@@ -1,0 +1,171 @@
+[
+  {
+    "id": "milgrom1983modification",
+    "type": "article-journal",
+    "title": "A modification of the Newtonian dynamics as a possible alternative to the hidden mass hypothesis",
+    "author": [{ "family": "Milgrom", "given": "M." }],
+    "container-title": "The Astrophysical Journal",
+    "volume": "270",
+    "page": "365-370",
+    "issued": { "date-parts": [[1983]] },
+    "DOI": "10.1086/161130",
+    "x-scholion-id": "src-c8f012kf",
+    "x-scholion": {
+      "tags": ["MOND"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-18T16:40:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "mcgaugh2000baryonic",
+    "type": "article-journal",
+    "title": "The baryonic Tully-Fisher relation",
+    "author": [
+      { "family": "McGaugh", "given": "S. S." },
+      { "family": "Schombert", "given": "J. M." },
+      { "family": "Bothun", "given": "G. D." },
+      { "family": "Blok", "given": "W. J. G.", "non-dropping-particle": "de" }
+    ],
+    "container-title": "The Astrophysical Journal",
+    "volume": "533",
+    "issue": "2",
+    "page": "L99-L102",
+    "issued": { "date-parts": [[2000]] },
+    "DOI": "10.1086/312628",
+    "x-scholion-id": "src-cz0xhxde",
+    "x-scholion": {
+      "tags": ["MOND", "galaxies"],
+      "readingStatus": "read",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-18T16:44:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "clowe2006direct",
+    "type": "article-journal",
+    "title": "A direct empirical proof of the existence of dark matter",
+    "author": [
+      { "family": "Clowe", "given": "Douglas" },
+      { "family": "Bradač", "given": "Maruša" },
+      { "family": "Gonzalez", "given": "Anthony H." },
+      { "family": "Markevitch", "given": "Maxim" },
+      { "family": "Randall", "given": "Scott W." },
+      { "family": "Jones", "given": "Christine" },
+      { "family": "Zaritsky", "given": "Dennis" }
+    ],
+    "container-title": "The Astrophysical Journal",
+    "volume": "648",
+    "issue": "2",
+    "page": "L109-L113",
+    "issued": { "date-parts": [[2006]] },
+    "DOI": "10.1086/508162",
+    "x-scholion-id": "src-8zccyexk",
+    "x-scholion": {
+      "tags": ["dark matter", "clusters"],
+      "readingStatus": "excerpted",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-18T16:50:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "planck2020parameters",
+    "type": "article-journal",
+    "title": "Planck 2018 results. VI. Cosmological parameters",
+    "author": [{ "literal": "Planck Collaboration" }],
+    "container-title": "Astronomy & Astrophysics",
+    "volume": "641",
+    "page": "A6",
+    "issued": { "date-parts": [[2020]] },
+    "DOI": "10.1051/0004-6361/201833910",
+    "x-scholion-id": "src-eqhesmyw",
+    "x-scholion": {
+      "tags": ["dark matter", "CMB"],
+      "readingStatus": "reading",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-18T17:02:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "chae2023breakdown",
+    "type": "article-journal",
+    "title": "Breakdown of the Newton–Einstein standard gravity at low acceleration in internal dynamics of wide binary stars",
+    "author": [{ "family": "Chae", "given": "Kyu-Hyun" }],
+    "container-title": "The Astrophysical Journal",
+    "volume": "952",
+    "issue": "2",
+    "page": "128",
+    "issued": { "date-parts": [[2023]] },
+    "DOI": "10.3847/1538-4357/ace101",
+    "x-scholion-id": "src-da9fa7z2",
+    "x-scholion": {
+      "tags": ["MOND", "wide binaries"],
+      "readingStatus": "unread",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-19T10:05:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "banik2024strong",
+    "type": "article-journal",
+    "title": "Strong constraints on the gravitational law from Gaia DR3 wide binaries",
+    "author": [
+      { "family": "Banik", "given": "Indranil" },
+      { "family": "Pittordis", "given": "Charalambos" },
+      { "family": "Sutherland", "given": "Will" },
+      { "family": "Famaey", "given": "Benoit" },
+      { "family": "Ibata", "given": "Rodrigo" },
+      { "family": "Mieske", "given": "Steffen" },
+      { "family": "Zhao", "given": "Hongsheng" }
+    ],
+    "container-title": "Monthly Notices of the Royal Astronomical Society",
+    "volume": "527",
+    "issue": "3",
+    "page": "4573-4615",
+    "issued": { "date-parts": [[2024]] },
+    "DOI": "10.1093/mnras/stad3393",
+    "x-scholion-id": "src-zx76yzc7",
+    "x-scholion": {
+      "tags": ["MOND", "wide binaries"],
+      "readingStatus": "unread",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-19T10:09:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  },
+  {
+    "id": "famaey2012modified",
+    "type": "article-journal",
+    "title": "Modified Newtonian Dynamics (MOND): Observational phenomenology and relativistic extensions",
+    "author": [
+      { "family": "Famaey", "given": "Benoît" },
+      { "family": "McGaugh", "given": "Stacy S." }
+    ],
+    "container-title": "Living Reviews in Relativity",
+    "volume": "15",
+    "issue": "1",
+    "page": "10",
+    "issued": { "date-parts": [[2012]] },
+    "DOI": "10.12942/lrr-2012-10",
+    "x-scholion-id": "src-58wdp08d",
+    "x-scholion": {
+      "tags": ["MOND", "review"],
+      "readingStatus": "reading",
+      "origin": { "kind": "manual" },
+      "attachments": [],
+      "addedAt": "2026-11-19T10:20:00Z",
+      "verify": "Test data entered by hand: check the metadata with a DOI lookup before scholarly use."
+    }
+  }
+]

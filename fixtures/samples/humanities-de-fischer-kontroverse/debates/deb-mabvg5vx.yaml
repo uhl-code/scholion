@@ -1,0 +1,59 @@
+id: deb-mabvg5vx
+title: Deutsche Verantwortung für den Ersten Weltkrieg
+question: Trug das Deutsche Reich die Hauptverantwortung für den Ausbruch des Ersten Weltkriegs?
+context: Kern der Fischer-Kontroverse; der Essay vergleicht die Deutungen von 1961, 1962 und 2012.
+status: open
+decision:
+  needed: unknown  # required | not-required | unknown
+  explanation: Ob der Essay Stellung beziehen muss, hängt von der endgültigen Fragestellung ab.
+positions:
+  - id: pos-br7t47sf
+    name: Fischer
+    thesis: Die Reichsleitung verfolgte weitreichende Kriegsziele und trug einen erheblichen Teil der Verantwortung für den Kriegsausbruch.
+    proponents: ['@fischer1961griff', '@fischer1969krieg']
+    resultInCase: Hauptverantwortung beim Deutschen Reich
+    arguments:
+      - id: arg-g1mvj4m0
+        stance: pro
+        kind: source-based
+        strength: 3
+        text: Das Septemberprogramm von 1914 belegt weitreichende Kriegsziele der Reichsleitung.
+        citations: ['@fischer1961griff']
+        rebuts: []
+      - id: arg-ndaqmeg0
+        stance: contra
+        kind: methodological
+        strength: 2
+        text: Kriegsziele, die erst nach Kriegsbeginn formuliert wurden, erklären nicht ohne Weiteres, warum der Krieg begann.
+        citations: ['@ritter1962neue']
+        rebuts: []
+  - id: pos-xkwf22sd
+    name: Ritter
+    thesis: Die deutsche Politik war im Kern defensiv; Fischers neue Kriegsschuldthese überdehne die Quellen.
+    proponents: ['@ritter1962neue']
+    resultInCase: Keine Hauptverantwortung des Deutschen Reiches
+    arguments:
+      - id: arg-rk4p2cvz
+        stance: pro
+        kind: methodological
+        strength: 2
+        text: Fischer verwechsle Kriegsziele mit Kriegsursachen.
+        citations: ['@ritter1962neue']
+        rebuts: [arg-g1mvj4m0]
+  - id: pos-r7hhysmg
+    name: Clark
+    thesis: Die Krise von 1914 war das Ergebnis von Entscheidungen vieler Akteure; eine Hauptschuld lässt sich keinem Staat allein zuweisen.
+    proponents: ['@clark2012sleepwalkers']
+    resultInCase: Geteilte Verantwortung aller Großmächte
+    arguments:
+      - id: arg-a09scrhm
+        stance: pro
+        kind: interpretive
+        strength: 2
+        text: Wer nach dem Wie der Entscheidungen fragt statt nach dem Warum, sieht die Wechselwirkungen zwischen allen Hauptstädten.
+        citations: ['@clark2012sleepwalkers']
+        rebuts: []
+ownView:
+  positionId: null
+  custom: ''
+  reasons: ''

@@ -1,0 +1,11 @@
+{
+  "format": "scholion-vault",
+  "formatVersion": 1,
+  "projectId": "prj-t0c12w5x",
+  "title": "Escape velocity: from the Earth to galaxies",
+  "contentLang": "en-US",
+  "packIds": ["natural-sciences"],
+  "createdWith": "hand-made sample",
+  "mirror": { "enabled": true, "layout": 1 },
+  "encryption": null
+}

@@ -1,0 +1,15 @@
+# Specifications keep their hand-made layout.
+docs/
+# Sample projects must stay byte-identical to what the app generates.
+fixtures/
+# Claude Code configuration.
+.claude/
+
+pnpm-lock.yaml
+**/dist/
+**/target/
+**/.scholion/
+**/__screenshots__/
+coverage/
+playwright-report/
+test-results/

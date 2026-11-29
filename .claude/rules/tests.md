@@ -1,0 +1,23 @@
+---
+paths:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.prop.test.ts"
+  - "e2e/**"
+  - "packages/test-utils/**"
+---
+
+# Test rules
+
+Spec: [quality.md](../../docs/tech/quality.md).
+
+- Test names start with the feature ID they prove: `it('SKZ-07: Mod+J parks the selection without moving focus', …)`.
+- Property tests (fast-check) for invariants: CRDT commands, ledger identity, merges, segmentation, round trips, numbering, sync convergence. Print the seed on failure; keep shrinking enabled. Local runs use the default `numRuns`; nightly runs raise it through an environment variable.
+- Generators and fixtures live in `packages/test-utils` and `fixtures/`; never copy a sample project into a test — load it.
+- No network: lookups, AI answers and sync providers use recorded fixtures.
+- No sleeps: fake clock in unit tests; Playwright auto-waiting and web-first assertions in e2e.
+- e2e selectors use roles and accessible names (`getByRole`, `getByLabel`), never CSS classes. Core flows also run keyboard-only. Every e2e test runs on the phone, tablet and desktop projects unless it is device-specific.
+- Each view and dialog has an axe check in `e2e/a11y/`.
+- Screenshot baselines change only on purpose: look at the old and new image before updating, and say why in the commit body.
+- A bug fix starts with a failing regression test.
+- Never weaken an assertion or skip a test to get green; `.only` and `.skip` never reach a commit.

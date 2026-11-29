@@ -1,0 +1,36 @@
+# Decisions
+
+Architecture Decision Records (ADRs) document important choices: context, decision, alternatives, consequences. A decision marked **Proposed** must be confirmed by the spike named in it; **Open** decisions need the maintainer.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-local-first-no-backend.md) | Local-first, no backend, no telemetry | Accepted |
+| [0002](0002-web-stack.md) | Web stack: TypeScript, React, Vite, React Aria, Tailwind | Accepted |
+| [0003](0003-crdt-loro.md) | CRDT engine: Loro | Proposed — M00 spike |
+| [0004](0004-editor-prosemirror.md) | Editor: ProseMirror via Tiptap, outliner approach | Proposed — M00 spike |
+| [0005](0005-platform-shells.md) | Platforms: PWA first, Tauri 2 desktop, mobile decided in M11 | Accepted (mobile shell: M11 spike) |
+| [0006](0006-canonical-crdt-and-mirror.md) | CRDT as source of truth, Markdown/YAML mirror | Accepted |
+| [0007](0007-export-engines.md) | Export: own document model, one citation engine, Typst WASM, optional Pandoc | Accepted |
+| [0008](0008-ai-interop.md) | AI interop without paid integration | Accepted |
+| [0009](0009-i18n-lingui.md) | Internationalisation with Lingui and PO catalogs | Accepted |
+| [0010](0010-license.md) | Licence: MPL-2.0 for code, CC BY 4.0 for documentation | Accepted (D-02) |
+| [0011](0011-hosting-and-repository.md) | Hosting and repository: GitHub and Cloudflare | Accepted (D-03, D-04) |
+| [0012](0012-encryption.md) | Encryption at rest and in transit | Accepted (Argon2id build: M00 spike) |
+
+## Maintainer decisions
+
+Taken with the maintainer on 2026-11-25.
+
+| ID | Question | Decision |
+|---|---|---|
+| D-01 | Final product name | **Deferred** until before the public beta (task M07-13); "Scholion" stays the working title. A distinct name is preferred: "Scholia" (the plural of "scholion") is already used by an iPad reading-notebook app with highlights and a connection graph (2026) and by the Wikidata tool for scholarly profiles. Before choosing, check trademarks (DPMA, EUIPO), app stores and domains. |
+| D-02 | Licence | **MPL-2.0** for code, **CC BY 4.0** for documentation ([ADR-0010](0010-license.md)). |
+| D-03 | Repository host | **GitHub** with GitHub Actions ([ADR-0011](0011-hosting-and-repository.md)). |
+| D-04 | Domain and static hosting | **Cloudflare**. A free subdomain for development and previews; the own domain right after D-01 and before the public beta, because browser storage is bound to the address ([ADR-0011](0011-hosting-and-repository.md)). |
+| D-05 | Apple Developer Program | **Not for now.** iPad and iPhone use the PWA; macOS desktop builds ship unsigned with documented install steps. Re-evaluated in M11 after the device tests. |
+| D-06 | Android distribution | **Google Play and F-Droid**, set up in M11. The native shell must therefore build from source with free-software dependencies only (F-Droid). Check then: Play requirements for new personal developer accounts, and Google's developer verification for apps outside Play (announced for September 2026; F-Droid opposes it). |
+| D-07 | German form of address | **Impersonal phrasing** ("Projekt anlegen"); "du" only where direct address is unavoidable. |
+
+## Writing an ADR
+
+Copy [0000-template.md](0000-template.md), number it next, keep it short, link it from this table. Never rewrite an accepted ADR; supersede it with a new one.

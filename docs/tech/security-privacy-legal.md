@@ -1,0 +1,90 @@
+# Security, privacy and legal
+
+## Threat model
+
+| Asset | Threat | Main controls |
+|---|---|---|
+| Unpublished work, notes, sources | Script injection through pasted HTML, imported files, PDFs, SVGs, CSL styles | Strict CSP, DOMPurify, no raw HTML rendering, PDF.js without eval, safe XML parsing, sanitized SVG |
+| Same | Malicious archives | Zip-slip and zip-bomb limits, checksum verification |
+| Same | Prompt injection via material sent to AI; manipulative AI answers | Material fenced as data, review of every change, parse-only handling, no auto-open links ([ai-interop.md](ai-interop.md#prompt-injection-safeguards)) |
+| Same | Over-reaching MCP clients or file agents | Folder scoping, read/propose default, opt-in apply per project, no `.scholion/` writes by agents |
+| Same | Sync provider compromise, curious cloud, leaked backups or archives | Encrypted projects: only ciphertext leaves the device ([encryption.md](encryption.md)) |
+| Same | Theft, loss or forensic copy of a device | Encrypted projects with lock and auto-lock; keys only in memory ([encryption.md](encryption.md#unlocking-and-locking-enc-03)) |
+| Same | Eavesdropping on the network, also recording for later decryption | HTTPS only, HSTS, hybrid post-quantum key exchange where browsers support it; content of encrypted projects encrypted before transfer ([encryption.md](encryption.md#in-transit-enc-09)) |
+| Same | Loss through browser eviction or crashes | Persistence request, Safari guidance, atomic writes, backups, recovery mode |
+| App integrity | Compromised dependency or build | Lockfile, script allowlist, pinned CI actions, Renovate delay, licence and audit checks, SBOM, reproducible builds as goal |
+| App integrity | Tampered desktop updates | Signed updater artifacts; keys offline |
+| Privacy | Tracking, accidental data flows | No telemetry, opt-in per external service, network log |
+
+## Headers and Content Security Policy
+
+Web (served via `_headers`) and desktop use the same policy:
+
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' 'wasm-unsafe-eval';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' blob: data:;
+  font-src 'self';
+  connect-src 'self' https://doi.org https://api.crossref.org https://openlibrary.org
+              https://eutils.ncbi.nlm.nih.gov https://api.openalex.org https://api.zotero.org
+              https://raw.githubusercontent.com;
+  worker-src 'self' blob:;
+  frame-src 'none'; frame-ancestors 'none'; object-src 'none';
+  base-uri 'none'; form-action 'none'; manifest-src 'self';
+  upgrade-insecure-requests;
+  require-trusted-types-for 'script'
+Referrer-Policy: no-referrer
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+X-Content-Type-Options: nosniff
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+```
+
+- `style-src 'unsafe-inline'` is needed for KaTeX and editor inline styles; scripts stay strict.
+- Trusted Types are enforced with named policies for DOMPurify output and math rendering (hardening in M12; report-only earlier).
+- `connect-src` lists only fixed opt-in services. Features that talk to user-chosen hosts (WebDAV, own AI endpoints) run in the desktop app through the Tauri HTTP plugin, because a static web CSP cannot allow arbitrary hosts.
+- HTML previews (review packages, HTML export preview) render in sandboxed iframes without `allow-scripts`, from `blob:` URLs.
+
+## Input handling
+
+- All HTML (paste, docx via mammoth, imports) goes through DOMPurify with an allowlist; then mapped to schema nodes — never inserted as HTML.
+- Markdown never renders raw HTML except recognized `<!-- comment: … -->` and generator signatures.
+- SVG images are sanitized; scripts and external references removed.
+- PDF.js runs with `isEvalSupported: false` and without scripting.
+- CSL and other XML is parsed without external entity resolution.
+- JSON from AI answers is parsed (optionally repaired), validated with zod, never evaluated.
+
+## Desktop specifics
+
+- Tauri capabilities: least privilege; file access only within user-chosen folders; opener limited to `http`, `https`, `mailto`; no shell execution; devtools off in release; IPC inputs validated.
+- MCP sidecar starts only when the user enables it and lists exactly which folders it can see.
+
+## Supply chain
+
+- pnpm with frozen lockfile in CI; dependency lifecycle scripts blocked except an explicit allowlist.
+- Renovate with a minimum release age of three days; security updates prioritized.
+- CI actions pinned to commit SHAs; minimal token permissions.
+- Licence checker and `pnpm audit` in CI; SBOM (CycloneDX) attached to releases.
+- No runtime code, fonts or styles loaded from third-party origins.
+
+## Privacy
+
+- **No telemetry, analytics, cookies or advertising IDs.** Not in the app, not on the website.
+- External requests only after opt-in per service; each request is logged locally (APP-11).
+- Error reports are user-initiated: "Report a problem" composes a local text (versions, settings, error message — no content) to copy; nothing is sent automatically.
+- The static host necessarily sees IP addresses when the app is loaded; this is disclosed in the privacy policy.
+- Student data in title-page templates (name, matriculation number) stays in the project and is only written into exports.
+
+## Legal checklist (to be verified by the maintainer; this is not legal advice)
+
+- **Licence of the project** — MPL-2.0 for code, CC BY 4.0 for documentation ([ADR-0010](../decisions/0010-license.md)).
+- **Third-party notices** generated at build time and shown in Settings → About; CSL styles and locales (CC BY-SA 3.0, attribution), fonts (SIL OFL), optional Pandoc module (GPL; source link and licence shown before download).
+- **Website obligations** — check whether an Impressum under § 5 DDG is required for the project website; privacy policy under GDPR Art. 13 covering hosting logs, opt-in services and app stores.
+- **Name** — trademark search (DPMA, EUIPO, USPTO) and domain before the first public release.
+- **App stores** — Digital Services Act trader-status declaration (non-trader if there is no commercial activity), privacy labels, encryption export questions, age ratings.
+- **Accessibility law** — the German BFSG/European Accessibility Act target commercial products and services; the app follows WCAG 2.2 AA regardless.
+- **Cyber Resilience Act** — obligations attach to products made available in the course of a commercial activity; a free, non-monetized open-source app by an individual is generally outside its scope. Re-check before any monetization or organisational change.
+- **Security contact** — `SECURITY.md` with a contact address and coordinated disclosure policy.
