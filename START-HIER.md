@@ -16,7 +16,7 @@ Dieses Paket bereitet alles vor, damit Claude Code die App **Scholion** (Arbeits
 | `docs/ux/reference/` | Referenzscreens: so sollen die wichtigsten Bildschirme aussehen – im Browser öffnen |
 | `docs/tech/` | Architektur, Datenmodell, Dateiformat, Editor, Versionen, Quellen, Denkwerkzeuge, Export, KI, Speicher und Sync, Verschlüsselung, Sprachen, Plattformen, Sicherheit, Qualität |
 | `docs/decisions/` | Architekturentscheidungen und deine offenen Entscheidungen |
-| `docs/roadmap/` | 13 Meilensteine mit 198 Aufgaben, Abnahmekriterien und Demo-Skripten |
+| `docs/roadmap/` | 13 Meilensteine mit rund 200 Aufgaben (sie werden pro Meilenstein verfeinert), Abnahmekriterien und Demo-Skripten |
 | `fixtures/samples/` | Drei Beispielprojekte: Strafrecht (Raub oder räuberische Erpressung), Physik (Fluchtgeschwindigkeit), Geschichte (Fischer-Kontroverse) |
 
 ## Das Konzept in Kürze

@@ -68,6 +68,8 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | Open encrypted project (100 pages) to editable, warm | ≤ 1.2 s | Playwright timing marks |
 | Lighthouse (performance / accessibility / best practices) | ≥ 95 / 100 / 100 | Lighthouse CI |
 
+The **reference phone** is a Samsung Galaxy S21 FE with Chrome, the maintainer's test device (decided 2026-11-29). Its chip was a 2021 flagship and is about as fast as a 2026 mid-range phone; phone budgets are measured on it directly, without extra throttling. Tablet checks use the maintainer's iPad on iPadOS 27 (Safari 27).
+
 A synthetic project generator (`packages/test-utils/src/generate.ts`) creates realistic projects of 10, 100 and 300 pages with sources, footnotes, formulas and history. Nightly runs compare against the stored baseline; a regression > 10 % fails the job.
 
 ## Data-integrity tests

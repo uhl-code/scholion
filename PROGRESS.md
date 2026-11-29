@@ -4,9 +4,26 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
 
 ## Jetzt
 
-- **Meilenstein:** M00 — Fundament und Spikes, noch nicht geplant (nächster Schritt: `/milestone-plan M00`)
-- **Aufgabe:** —
-- **Wartet auf den Maintainer:** nichts. D-01 (endgültiger Name) folgt vor der Public Beta in M07-13.
+- **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 28 Aufgaben (17 ursprüngliche, große davon geteilt), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
+- **Ziel:** eine leere, aber echte App im Netz, die offline startet und Design, Sprachen, Verschlüsselung und Speicher als Fundament hat – plus Messungen, ob Loro (Datenkern) und ProseMirror (Editor) halten, was die Specs versprechen.
+- **Reihenfolge:**
+  1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0013), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13)
+  2. Früh online, damit alles Weitere auf Handy und iPad testbar ist: CI auf GitHub, Hosting auf Cloudflare, Spike-Labor (M00-14, 15, 15a)
+  3. Spikes, riskanteste zuerst: Loro, Editor, Argon2id, Satztrennung (M00-10 … 11b, 09a, 12)
+  4. Verschlüsselungskern (M00-09b … 09d)
+  5. Sichtbare App: Design-Tokens und Schriften, Sprachen, App-Rahmen, Bauteil-Galerie, PWA (M00-05, 08, 05a, 06, 06a, 07)
+  6. Speicher-Fundament (M00-09, 09e)
+  7. Abschluss (M00-16)
+- **Risiken:**
+  - Loro oder `loro-prosemirror` zu langsam oder unreif → Rückfall auf Yjs mit neuem ADR; das würde M01 stark verändern.
+  - Argon2id mit 64 MiB ist auf Handy oder iPad zu langsam oder stürzt ab → Parameter oder Bibliothek neu bewerten.
+  - Browser trennen Sätze unterschiedlich → die Satzgeschichte könnte zwischen Geräten auseinanderlaufen; M00-12 misst das.
+  - Playwright-WebKit läuft unter CachyOS vielleicht nicht → Safari-Engine-Tests dann nur in der CI.
+  - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen in ADR-0013.
+- **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
+- **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
+- **Aufgabe:** als Nächstes M00-01 (Lizenzdateien)
+- **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
 ## Entscheidungen
@@ -25,10 +42,46 @@ Details und Begründungen: [docs/decisions/README.md](docs/decisions/README.md).
 
 ## Werkzeugversionen
 
-Wird in M00-02 ausgefüllt.
+Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren werden genau diese Versionen festgeschrieben, danach hält Renovate sie aktuell. Abweichungen von den Specs hält ADR-0013 fest (M00-02).
 
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
+| Node.js | 26.13.1 (LTS „Lithium“, lokal installiert) | MIT | 2026-11-29 |
+| pnpm | 12.23.0 | MIT | 2026-11-29 |
+| Turborepo | 2.11.13 | MIT | 2026-11-29 |
+| TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
+| Vite | 8.4.0 (mit `@vitejs/plugin-react` 6.3.0) | MIT | 2026-11-29 |
+| React, React DOM | 19.3.1 | MIT | 2026-11-29 |
+| React Aria Components | 1.22.1 | Apache-2.0 | 2026-11-29 |
+| Tailwind CSS, `@tailwindcss/vite` | 4.3.5 | MIT | 2026-11-29 |
+| TanStack Router | 1.170.46 | MIT | 2026-11-29 |
+| Zustand | 5.1.0 | MIT | 2026-11-29 |
+| Loro (`loro-crdt`) | 1.19.1 | MIT | 2026-11-29 |
+| `loro-prosemirror` | 0.4.4 | MIT | 2026-11-29 |
+| Tiptap (`@tiptap/core`, `/pm`, `/react`) | 3.35.1 | MIT | 2026-11-29 |
+| `prosemirror-flat-list` | 0.7.4 | MIT | 2026-11-29 |
+| Lingui (`@lingui/core`, `/react`, `/cli`, `/vite-plugin`) | 6.12.0 – die Specs nennen noch 5 | MIT | 2026-11-29 |
+| `eslint-plugin-lingui` | 0.16.0 | MIT | 2026-11-29 |
+| `vite-plugin-pwa` (Workbox 7.4.1) | 2.0.0 | MIT | 2026-11-29 |
+| Vitest | 5.1.2 | MIT | 2026-11-29 |
+| fast-check | 4.11.0 | MIT | 2026-11-29 |
+| happy-dom | 21.0.4 | MIT | 2026-11-29 |
+| Playwright | 1.65.1 | Apache-2.0 | 2026-11-29 |
+| `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
+| ESLint | 10.16.0 – die Specs nennen noch 9 | MIT | 2026-11-29 |
+| typescript-eslint | 8.74.0 | MIT | 2026-11-29 |
+| `eslint-plugin-react-hooks` | 7.1.1 | MIT | 2026-11-29 |
+| `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT | 2026-11-29 |
+| Prettier | 3.10.1 | MIT | 2026-11-29 |
+| dependency-cruiser | 18.9.0 | MIT | 2026-11-29 |
+| zod | 4.6.7 | MIT | 2026-11-29 |
+| Comlink | 4.4.2 | Apache-2.0 | 2026-11-29 |
+| Argon2id-Kandidaten | hash-wasm 4.13.0, `@noble/hashes` 2.4.0 – Wahl in M00-09a | MIT | 2026-11-29 |
+| wrangler (Cloudflare-Deploy) | 4.169.1 | MIT oder Apache-2.0 | 2026-11-29 |
+| Lighthouse CI (`@lhci/cli`) | 0.16.1 | Apache-2.0 | 2026-11-29 |
+| Yjs (nur Vergleich im Spike) | 13.6.33 | MIT | 2026-11-29 |
+| Tauri (CLI, API; ab M08) | 2.13.0 | Apache-2.0 oder MIT | 2026-11-29 |
+| Rust (lokal) | 1.91.1 – vor M08 `rustup update` | MIT oder Apache-2.0 | 2026-11-29 |
 
 ## Spike-Ergebnisse
 
@@ -56,6 +109,9 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00 geplant · Für Nutzer noch nichts Neues. 28 Aufgaben in Arbeitsreihenfolge, Werkzeugversionen geprüft (TypeScript 6 statt 7, ESLint 10, Lingui 6), Referenzgeräte festgelegt · `docs(roadmap): plan M00`
+- 2026-11-29 · — · Git-Repository angelegt, Ausgangsstand gesichert · 1bea744
+
 - 2026-11-25 · — · Konzept überarbeitet: Designsystem vertieft (Tokens mit geprüften Kontrasten, Typografie, Bewegung, Handwerks-Checkliste), neue Bauteil-Spezifikation components.md, Referenzscreens, elf Komfort-Features (APP-14 bis APP-21, SKZ-13, TXT-20, TXT-21), Design-Feinschliff vor Beta und 1.0 · —
 - 2026-11-25 · — · Anforderung Verschlüsselung aufgenommen: ENC-01 bis ENC-10, ADR-0012, docs/tech/encryption.md, Aufgaben in M00, M01, M06–M09, M11, M12 · —
 - 2026-11-25 · M00-01 (teilweise) · Entscheidungen D-02 bis D-07 getroffen, D-01 vertagt; offen bleibt die Lizenzdatei · —
@@ -63,4 +119,4 @@ Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer ne
 
 ## Bekannte Probleme und offene Punkte
 
-Keine.
+- Rust ist lokal auf 1.91.1 (November 2025); vor der Desktop-App in M08 `rustup update` ausführen.
