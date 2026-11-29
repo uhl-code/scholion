@@ -22,7 +22,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-03b erledigt (Abhängigkeitsregeln); als Nächstes M00-03c (Lizenzprüfung aller Abhängigkeiten), danach M00-04 (Skripte und Budgets, u. a. `pnpm verify`)
+- **Aufgabe:** M00-03c erledigt (Lizenzprüfung); als Nächstes M00-04 (Skripte und Budgets, u. a. `pnpm verify` mit allen Prüfungen), danach M00-13 (Testwerkzeuge)
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -40,6 +40,7 @@ Details und Begründungen: [docs/decisions/README.md](docs/decisions/README.md).
 | D-06 | Android-Stores | Google Play und F-Droid, Einrichtung in M11 | 2026-11-25 |
 | D-07 | Anrede im Deutschen | unpersönlich, „du“ nur wo unvermeidbar | 2026-11-25 |
 | D-08 | Lizenz der Beispielprojekte und Vorlagen | CC0 – frei ohne Bedingungen, damit Nutzer eigene Arbeiten darauf aufbauen können (ADR-0013) | 2026-11-29 |
+| D-09 | Lizenzen, die Entwicklungswerkzeuge mitbringen | BlueOak-1.0.0, CC0-1.0 und CC-BY-4.0 nur in Werkzeugen erlaubt; in der App braucht jede eine neue Entscheidung (architecture.md, Dependency policy) | 2026-11-29 |
 
 ## Werkzeugversionen
 
@@ -79,7 +80,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | `@eslint-community/eslint-plugin-eslint-comments` (verlangt eine Begründung bei jeder abgeschalteten Regel) | 4.8.1 | MIT | 2026-11-29 |
 | Prettier | 3.10.1 | MIT | 2026-11-29 |
 | dependency-cruiser | 18.9.0 | MIT | 2026-11-29 |
-| zod | 4.6.7 | MIT | 2026-11-29 |
+| zod (prüft Eingaben; seit M00-03c in den Repo-Prüfungen, später in `core` und `crypto`) | 4.6.7 | MIT | 2026-11-29 |
 | Comlink | 4.4.2 | Apache-2.0 | 2026-11-29 |
 | Argon2id-Kandidaten | hash-wasm 4.13.0, `@noble/hashes` 2.4.0 – Wahl in M00-09a | MIT | 2026-11-29 |
 | wrangler (Cloudflare-Deploy) | 4.169.1 | MIT oder Apache-2.0 | 2026-11-29 |
@@ -114,6 +115,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00-03c · Für Nutzer nichts Sichtbares. `pnpm licenses:check` prüft die Lizenz jedes der 383 Pakete im Lockfile gegen die Erlaubnisliste und nennt bei einem Verstoß den Weg, über den das Paket ins Projekt kommt. Die 55 Programmdateien für andere Systeme (macOS, Windows, Android …), die Linux nicht installiert, liest es aus der npm-Registry – einmal pro neuer Version mit Netz, danach offline aus dem Cache. BlueOak-1.0.0, CC0-1.0 und CC-BY-4.0 sind nur in Entwicklungswerkzeugen erlaubt (D-09). Das Sicherheits-Review fand zwei Lücken (Paketvarianten, Lizenz-Zusätze nach `WITH` wie die „Commons Clause“), beide geschlossen und mit Tests belegt; zod prüft jetzt auch in `scripts` alle Eingaben · `build(licences): licence check of every lockfile entry (M00-03c)`
 - 2026-11-29 · M00-03b · Für Nutzer nichts Sichtbares. `pnpm depcruise` prüft, welches Paket welches importieren darf (Tabelle in architecture.md), dazu Import-Zyklen, nicht deklarierte Pakete, Test- und Build-Code im Produktcode und React im MCP-Server. 25 neue Tests beweisen, dass jede Regel anschlägt, und halten Regeln und Spec-Tabelle gleich. Die Tabelle hat jetzt eine Zeile für `test-utils` (nur Tests dürfen es nutzen), und `crypto` darf zod für das Schlüssel-Schema nutzen · `build(deps): dependency rules with dependency-cruiser (M00-03b)`
 - 2026-11-29 · M00-03a · Für Nutzer nichts Sichtbares. `pnpm lint` prüft jetzt jedes Paket (ESLint 10 mit Typinformationen, React-, Barrierefreiheits- und Lingui-Regeln) und verbietet u. a. Uhr und Zufall im Datenkern, `any`, `@ts-ignore`, Importe ohne `.ts`-Endung, `.only` in Tests und abgeschaltete Regeln ohne Begründung; 23 neue Tests beweisen, dass jede Regel anschlägt. Ein zweiter Lauf kommt in unter einer Sekunde aus dem Cache · `build(lint): ESLint 10 rules with fixture tests (M00-03a)`
 - 2026-11-29 · M00-03 · Für Nutzer fast nichts: `pnpm dev` zeigt eine Platzhalterseite mit dem Arbeitstitel. Darunter steht das Gerüst: 12 Pakete und 2 Apps mit je einem Test, alle Versionen an einer Stelle (pnpm-Katalog), pnpm installiert nichts, was jünger als drei Tage ist oder Installationsskripte ausführen will; Turborepo-Telemetrie aus · `build(repo): monorepo scaffold (M00-03)`
@@ -130,7 +132,7 @@ Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer ne
 
 ## Bekannte Probleme und offene Punkte
 
-- Für M00-03c (dort Teil der Abnahme): Die neuen Lint-Werkzeuge (und seit M00-03b dependency-cruiser über `graceful-fs`) bringen drei Lizenzen mit, die nicht wörtlich auf der Erlaubnisliste stehen – BlueOak-1.0.0 (`minimatch`, `@isaacs/nonrecursive-glob-match`; freizügig wie MIT), CC0-1.0 (Sprachcode-Liste für jsx-a11y, gemeinfrei) und CC-BY-4.0 (Browser-Daten `caniuse-lite`, Namensnennung). Alle nur in Entwicklungswerkzeugen, nichts davon landet in der App. Vorschlag: als „ähnlich“ (AGENTS.md) in die Erlaubnisliste aufnehmen.
+- Für M00-14 (CI): Der Registry-Cache der Lizenzprüfung (`node_modules/.cache/licences/`) darf nicht zwischen Branches geteilt werden, sonst könnte ein Pull Request eine falsche Lizenzangabe für `main` hinterlegen (architecture.md, Dependency policy; Hinweis aus dem Sicherheits-Review von M00-03c).
 - Für die ersten React-Bauteile (M00-05a, M00-06): eine eigene Lint-Regel `scholion/no-raw-html` gegen ungeprüftes HTML (`dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`), mit einer Ausnahme nur für das spätere DOMPurify-Modul (Vorschlag aus dem Sicherheits-Review von M00-03a).
 - Für M00-12 und M04 (Satzgeschichte): Die Satztrennungs-Regeln liegen laut versioning.md in `packages/i18n`, die Satzgeschichte aber in `packages/core`, und `core` darf `i18n` nicht importieren (seit M00-03b geprüft). Vorschlag: `core` bekommt die Satztrennung als Funktion übergeben, die App setzt die aus `i18n` ein.
 - Für M00-13 (Testwerkzeuge): Wenn Tests von `core` Generatoren aus `test-utils` nutzen und `test-utils` selbst `core` importiert, entsteht ein Kreis zwischen den beiden Paketen; Turborepo lehnt solche Kreise vermutlich ab. Dort klären, z. B. Generatoren für den Kern im Kern selbst oder `test-utils` nur mit Typ-Importen aus `core`.

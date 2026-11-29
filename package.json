@@ -15,7 +15,8 @@
     "test": "TURBO_TELEMETRY_DISABLED=1 turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "node scripts/src/deps/cli.ts"
+    "depcruise": "node scripts/src/deps/cli.ts",
+    "licenses:check": "node scripts/src/licences/cli.ts"
   },
   "devDependencies": {
     "prettier": "catalog:",

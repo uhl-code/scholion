@@ -1,19 +1,5 @@
+import { sectionLines, tableRows } from '../markdown.ts';
 import type { PackageRow } from './rules.ts';
-
-const HEADING = '### Dependency rules';
-
-/** The rows of a Markdown table: one array of trimmed cells per line, header and separator dropped. */
-function tableRows(lines: readonly string[]): string[][] {
-  return lines
-    .filter((line) => line.startsWith('|'))
-    .map((line) =>
-      line
-        .slice(1, line.endsWith('|') ? -1 : undefined)
-        .split('|')
-        .map((cell) => cell.trim()),
-    )
-    .slice(2);
-}
 
 function dirOf(name: string): string {
   return name.includes('/') || name === 'scripts' ? name : `packages/${name}`;
@@ -26,11 +12,7 @@ function dirOf(name: string): string {
  * "nothing else" and "never React" carry the rest. Anything else in a row is description.
  */
 export function parseDependencyTable(markdown: string): PackageRow[] {
-  const lines = markdown.split('\n');
-  const start = lines.findIndex((line) => line.startsWith(HEADING));
-  if (start === -1) throw new Error(`architecture.md has no heading "${HEADING}"`);
-  const end = lines.findIndex((line, index) => index > start && line.startsWith('#'));
-  const rows = tableRows(lines.slice(start + 1, end === -1 ? undefined : end));
+  const rows = tableRows(sectionLines(markdown, '### Dependency rules', 'architecture.md'));
 
   const names = rows.map(([first]) => /^`([^`]+)`$/.exec(first ?? '')?.[1]);
   const libraries = new Set(names.filter((name) => name !== undefined && !name.includes('/')));

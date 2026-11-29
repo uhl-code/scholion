@@ -88,7 +88,7 @@ A synthetic project generator (`packages/test-utils/src/generate.ts`) creates re
 ## Definition of done (every task)
 
 1. Acceptance criteria of the feature IDs pass, with tests named after them.
-2. `pnpm verify` is green: types, lint, dependency rules, unit/property tests, build, budgets.
+2. `pnpm verify` is green: types, lint, dependency rules, licences, unit/property tests, build, budgets.
 3. Relevant e2e flows pass on phone, tablet and desktop viewports; keyboard-only path works; axe reports no violations.
 4. All UI strings localized (en + de complete); pseudo-locale screenshots show no truncation; RTL-safe CSS.
 5. No console errors or warnings; no new dependency without the justification line.
