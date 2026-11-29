@@ -102,6 +102,18 @@ describe('the workspace of this repository', () => {
     expect(missing).toEqual([]);
   });
 
+  it('M00-03a every app, package and the scripts lint with warnings as failures', () => {
+    const offenders = packages
+      .filter(({ dir }) => dir !== '.')
+      .filter(({ manifest }) => {
+        const scripts = manifest['scripts'];
+        const lint = typeof scripts === 'object' && scripts !== null && 'lint' in scripts;
+        return !lint || scripts.lint !== 'eslint --max-warnings 0 .';
+      })
+      .map(({ dir }) => dir);
+    expect(offenders).toEqual([]);
+  });
+
   it('M00-03 every library package exports its TypeScript entry point', () => {
     const offenders = appsAndPackages
       .filter(({ dir }) => dir.startsWith('packages/'))

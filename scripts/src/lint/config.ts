@@ -1,0 +1,157 @@
+// The ESLint rules of the repository (docs/tech/architecture.md, AGENTS.md "Code conventions").
+// `eslint.config.js` in the root applies them to the repository; the tests in this folder apply
+// them to small fixture projects, so that each guard is proven to fail when it should.
+import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
+import { fixupPluginRules } from '@eslint/compat';
+import js from '@eslint/js';
+import type { Linter } from 'eslint';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import lingui from 'eslint-plugin-lingui';
+import reactHooks from 'eslint-plugin-react-hooks';
+import tseslint from 'typescript-eslint';
+import { scholionPlugin } from './import-extension.ts';
+
+const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'];
+
+const DETERMINISM =
+  'packages/core is deterministic: take the clock or the random source as an argument (AGENTS.md, Code conventions).';
+
+/** Reads of the global clock and randomness, which packages/core must receive as arguments. */
+const CORE_PROPERTIES = [
+  { object: 'Date', property: 'now', message: DETERMINISM },
+  { object: 'Math', property: 'random', message: DETERMINISM },
+  { object: 'performance', property: 'now', message: DETERMINISM },
+  { object: 'crypto', property: 'getRandomValues', message: DETERMINISM },
+  { object: 'crypto', property: 'randomUUID', message: DETERMINISM },
+  ...['Date', 'Math', 'performance', 'crypto'].map((property) => ({
+    object: 'globalThis',
+    property,
+    message: `Use ${property} directly, so that the determinism guards of packages/core see it.`,
+  })),
+];
+
+const CORE_SYNTAX = [
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: DETERMINISM },
+  // `Date()` without `new` returns the current time as a string.
+  { selector: "CallExpression[callee.name='Date']", message: DETERMINISM },
+];
+
+const FOCUSED = '`.only`, `.skip` and `.fixme` never reach a commit (.claude/rules/tests.md).';
+
+/** `it.only`, `describe.skip`, `test.fixme`, `test.describe.only` … in Vitest and Playwright. */
+const TEST_SYNTAX = [
+  {
+    selector:
+      'MemberExpression[object.name=/^(it|test|describe|suite|bench)$/][property.name=/^(only|skip|fixme)$/]',
+    message: FOCUSED,
+  },
+  {
+    selector:
+      'MemberExpression[object.property.name=/^(describe|concurrent|sequential|serial|parallel)$/][property.name=/^(only|skip|fixme)$/]',
+    message: FOCUSED,
+  },
+];
+
+/** Rules that no `eslint-disable` comment may switch off, whatever reason it gives. */
+const UNSWITCHABLE_RULES = [
+  'no-eval',
+  'no-new-func',
+  'no-implied-eval',
+  '@typescript-eslint/no-implied-eval',
+  'no-restricted-properties',
+  'no-restricted-syntax',
+  'scholion/*',
+  '@eslint-community/eslint-comments/*',
+];
+
+/**
+ * The flat config for a repository rooted at `root`. Packages run `eslint .` and ESLint finds the
+ * root `eslint.config.js` by looking upwards; `--config` is not used, because it would resolve the
+ * `files` patterns against the package folder and silently drop the guards of `packages/core`.
+ * A test keeps this the only ESLint config in the repository.
+ */
+export function createLintConfig(root: string): Linter.Config[] {
+  return defineConfig(
+    globalIgnores([
+      '**/dist/',
+      '**/coverage/',
+      '**/.turbo/',
+      'docs/',
+      'fixtures/',
+      '.claude/',
+      'apps/desktop/src-tauri/target/',
+    ]),
+    {
+      linterOptions: {
+        reportUnusedDisableDirectives: 'error',
+        reportUnusedInlineConfigs: 'error',
+      },
+    },
+    {
+      files: ['**/*.ts', '**/*.tsx'],
+      extends: [
+        js.configs.recommended,
+        tseslint.configs.strictTypeChecked,
+        tseslint.configs.stylisticTypeChecked,
+        comments.recommended,
+        reactHooks.configs.flat.recommended,
+        lingui.configs['flat/recommended'],
+      ],
+      languageOptions: {
+        parserOptions: { projectService: true, tsconfigRootDir: root },
+      },
+      plugins: { scholion: scholionPlugin },
+      rules: {
+        // Every disabled rule states its reason (AGENTS.md, Code conventions).
+        '@eslint-community/eslint-comments/require-description': 'error',
+        // These guards have no legitimate exception, so no reason can switch them off.
+        '@eslint-community/eslint-comments/no-restricted-disable': ['error', ...UNSWITCHABLE_RULES],
+        // Rules are configured here, never in a comment (`/* eslint no-eval: "off" */`).
+        '@eslint-community/eslint-comments/no-use': [
+          'error',
+          {
+            allow: [
+              'eslint-disable',
+              'eslint-disable-line',
+              'eslint-disable-next-line',
+              'eslint-enable',
+            ],
+          },
+        ],
+        'no-eval': 'error',
+        'no-new-func': 'error',
+        'scholion/import-extension': 'error',
+      },
+    },
+    {
+      // eslint-plugin-jsx-a11y declares ESLint <= 9; @eslint/compat supplies the context methods
+      // that ESLint 10 removed (ADR-0014).
+      files: ['**/*.tsx'],
+      plugins: { 'jsx-a11y': fixupPluginRules(jsxA11y) },
+      rules: jsxA11y.flatConfigs.recommended.rules,
+    },
+    {
+      // apps/mcp speaks MCP over stdout, where a stray console.log corrupts the protocol.
+      files: ['apps/**', 'packages/**'],
+      rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
+    },
+    // Flat config replaces a rule's options instead of merging them, so the tests of
+    // packages/core get both lists in a block of their own.
+    {
+      files: ['packages/core/**'],
+      rules: {
+        'no-restricted-properties': ['error', ...CORE_PROPERTIES],
+        'no-restricted-syntax': ['error', ...CORE_SYNTAX],
+      },
+    },
+    {
+      files: TEST_FILES,
+      rules: { 'no-restricted-syntax': ['error', ...TEST_SYNTAX] },
+    },
+    {
+      files: TEST_FILES.map((pattern) => `packages/core/${pattern}`),
+      rules: { 'no-restricted-syntax': ['error', ...CORE_SYNTAX, ...TEST_SYNTAX] },
+    },
+  );
+}

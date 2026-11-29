@@ -40,7 +40,7 @@ fixtures/samples  e2e  scripts  docs  .claude
 
 ## Commands
 
-`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03; the others arrive with M00-04 and with their tools (lint M00-03a, e2e M00-13, Lingui M00-08).
+`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03, `lint` since M00-03a; the others arrive with M00-04 and with their tools (dependency rules M00-03b, licence check M00-03c, e2e M00-13, Lingui M00-08).
 
 | Command | Purpose |
 |---|---|

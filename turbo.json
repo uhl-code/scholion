@@ -15,6 +15,17 @@
       "dependsOn": ["transit"],
       "outputs": []
     },
+    "lint": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.config.js",
+        "$TURBO_ROOT$/scripts/src/lint/**",
+        "!$TURBO_ROOT$/scripts/src/lint/**/*.test.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
+      "outputs": []
+    },
     "test": {
       "dependsOn": ["transit"],
       "outputs": []

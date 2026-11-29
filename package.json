@@ -11,6 +11,7 @@
     "build": "TURBO_TELEMETRY_DISABLED=1 turbo run build",
     "dev": "TURBO_TELEMETRY_DISABLED=1 turbo run dev --filter @scholion/web --",
     "typecheck": "TURBO_TELEMETRY_DISABLED=1 turbo run typecheck",
+    "lint": "TURBO_TELEMETRY_DISABLED=1 turbo run lint",
     "test": "TURBO_TELEMETRY_DISABLED=1 turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

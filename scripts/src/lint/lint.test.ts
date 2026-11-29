@@ -1,0 +1,330 @@
+import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { ESLint, type Linter } from 'eslint';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { REPO_ROOT } from '../workspace.ts';
+import { createLintConfig } from './config.ts';
+import { importEndingProblem } from './import-extension.ts';
+
+// A small project in a temporary folder, linted once with the real rules. Each file holds one
+// kind of violation, so every test can check its guard without starting ESLint again.
+const FIXTURES: Readonly<Record<string, string>> = {
+  'packages/core/src/clock.ts': [
+    'export const stamp = Date.now();',
+    'export const { now } = Date;',
+    'export const created = new Date();',
+    'export const epoch = new Date(0);',
+    'export const text = Date();',
+    'export const roll = Math.random();',
+    'export const tick = performance.now();',
+    'export const id = crypto.randomUUID();',
+    'export const bytes = crypto.getRandomValues(new Uint8Array(1));',
+    'export const hidden = globalThis.Date.now();',
+    'export const hiddenRoll = globalThis.Math.random();',
+  ].join('\n'),
+  'packages/core/src/clock.test.ts': [
+    'declare const it: { only: (name: string, run: () => void) => void };',
+    "it.only('keeps the seed', () => undefined);",
+    'export const created = new Date();',
+  ].join('\n'),
+  'packages/vault/src/clock.ts': [
+    'export const stamp = Date.now();',
+    'export const created = new Date();',
+    'export const roll = Math.random();',
+  ].join('\n'),
+  'packages/ui/src/target.ts': 'export const target = 1;',
+  'packages/ui/src/imports.ts': [
+    "import { target } from './target';",
+    "import { target as again } from './target.js';",
+    "import { target as same } from './target.ts';",
+    "import './style.css';",
+    "import icon from './icon.svg?url';",
+    "export * from '../src/target';",
+    "export type Target = typeof import('./target');",
+    'export const all = [target, again, same, icon];',
+    "export const later = import('./target');",
+    "export { target as named } from './target';",
+  ].join('\n'),
+  'packages/ui/src/ts-ignore.ts': ['// @ts-ignore', 'export const value = 1;'].join('\n'),
+  'packages/ui/src/ts-expect-error.ts': [
+    '// @ts-expect-error',
+    "export const value: number = 'text';",
+    '// @ts-expect-error -- this fixture assigns the wrong type on purpose',
+    "export const other: number = 'text';",
+  ].join('\n'),
+  'packages/ui/src/any.ts': 'export const value: any = 1;',
+  'packages/ui/src/disable.ts': [
+    'export function first(values: string[]): string {',
+    '  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion',
+    '  return values[0]!;',
+    '}',
+    'export function second(values: string[]): string {',
+    '  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- the caller passes two values',
+    '  return values[1]!;',
+    '}',
+  ].join('\n'),
+  'packages/ui/src/non-null.ts': [
+    'export function first(values: string[]): string {',
+    '  return values[0]!;',
+    '}',
+  ].join('\n'),
+  'packages/ui/src/promise.ts': [
+    'async function save(): Promise<void> {',
+    '  await Promise.resolve();',
+    '}',
+    'export function run(): void {',
+    '  save();',
+    '}',
+  ].join('\n'),
+  'packages/ui/src/eval.ts': [
+    "export const a: unknown = eval('1');",
+    "export const b = new Function('return 1');",
+  ].join('\n'),
+  'packages/ui/src/switched-off.ts': [
+    '// eslint-disable-next-line no-eval -- the parser needs it',
+    "export const a: unknown = eval('1');",
+    '/* eslint no-new-func: "off" -- generated code */',
+    'export const b = 1;',
+  ].join('\n'),
+  'apps/web/src/image.tsx': 'export const Logo = () => <img src="logo.png" />;',
+  'apps/web/src/hooks.tsx': [
+    'declare function useState(initial: number): [number, (next: number) => void];',
+    'export function Counter({ show }: { show: boolean }) {',
+    '  if (show) {',
+    '    const [count] = useState(0);',
+    '    return <output>{count}</output>;',
+    '  }',
+    '  return null;',
+    '}',
+  ].join('\n'),
+  'apps/web/src/message.ts': [
+    'declare function t(strings: TemplateStringsArray): string;',
+    'export const greeting = t`Hello`;',
+  ].join('\n'),
+  'apps/web/src/focus.test.ts': [
+    'declare const describe: { skip: (name: string, run: () => void) => void };',
+    'declare const test: {',
+    '  describe: { only: (name: string, run: () => void) => void };',
+    '  fixme: (name: string, run: () => void) => void;',
+    '};',
+    "describe.skip('later', () => undefined);",
+    "test.describe.only('now', () => undefined);",
+    "test.fixme('broken', () => undefined);",
+  ].join('\n'),
+  'apps/mcp/src/log.ts': ["console.log('started');", "console.error('failed');"].join('\n'),
+  'scripts/src/log.ts': "console.log('report');",
+};
+
+const TSCONFIG = {
+  extends: path.join(REPO_ROOT, 'tsconfig.base.json'),
+  compilerOptions: { jsx: 'react-jsx' },
+  include: ['**/*.ts', '**/*.tsx'],
+};
+
+let root = '';
+const results = new Map<string, Linter.LintMessage[]>();
+
+beforeAll(async () => {
+  root = mkdtempSync(path.join(tmpdir(), 'scholion-lint-'));
+  writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify(TSCONFIG));
+  for (const [file, text] of Object.entries(FIXTURES)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), `${text}\n`);
+  }
+  const eslint = new ESLint({
+    cwd: root,
+    overrideConfigFile: true,
+    overrideConfig: createLintConfig(root),
+  });
+  for (const result of await eslint.lintFiles(Object.keys(FIXTURES))) {
+    results.set(path.relative(root, result.filePath).split(path.sep).join('/'), result.messages);
+  }
+}, 60_000);
+
+afterAll(() => {
+  if (root !== '') rmSync(root, { recursive: true, force: true });
+});
+
+/** `line:rule` for every message of `rule` (or of every rule) in a fixture file. */
+function reported(file: string, rule?: string): string[] {
+  const messages = results.get(file);
+  if (messages === undefined) throw new Error(`${file} was not linted`);
+  return messages
+    .filter((message) => rule === undefined || message.ruleId === rule)
+    .map((message) => `${String(message.line)}:${message.ruleId ?? message.message}`);
+}
+
+describe('the guards of packages/core', () => {
+  it('M00-03a rejects Date.now in core', () => {
+    expect(reported('packages/core/src/clock.ts', 'no-restricted-properties')).toEqual([
+      '1:no-restricted-properties',
+      '2:no-restricted-properties',
+      '6:no-restricted-properties',
+      '7:no-restricted-properties',
+      '8:no-restricted-properties',
+      '9:no-restricted-properties',
+      '10:no-restricted-properties',
+      '11:no-restricted-properties',
+    ]);
+  });
+
+  it('M00-03a rejects reading the current date in core', () => {
+    expect(reported('packages/core/src/clock.ts', 'no-restricted-syntax')).toEqual([
+      '3:no-restricted-syntax',
+      '5:no-restricted-syntax',
+    ]);
+  });
+
+  it('M00-03a keeps the core guards in the tests of core', () => {
+    expect(reported('packages/core/src/clock.test.ts', 'no-restricted-syntax')).toEqual([
+      '2:no-restricted-syntax',
+      '3:no-restricted-syntax',
+    ]);
+  });
+
+  it('M00-03a allows the clock and randomness outside core', () => {
+    expect(reported('packages/vault/src/clock.ts')).toEqual([]);
+  });
+});
+
+describe('the TypeScript guards', () => {
+  it('M00-03a rejects a relative import without its .ts ending', () => {
+    expect(reported('packages/ui/src/imports.ts', 'scholion/import-extension')).toEqual([
+      '1:scholion/import-extension',
+      '2:scholion/import-extension',
+      '6:scholion/import-extension',
+      '7:scholion/import-extension',
+      '9:scholion/import-extension',
+      '10:scholion/import-extension',
+    ]);
+  });
+
+  it('M00-03a classifies import endings', () => {
+    expect(importEndingProblem('./a')).toBe('missingEnding');
+    expect(importEndingProblem('..')).toBe('missingEnding');
+    expect(importEndingProblem('./tokens.generated')).toBe('missingEnding');
+    expect(importEndingProblem('./a.js')).toBe('scriptEnding');
+    expect(importEndingProblem('./a.mjs?raw')).toBe('scriptEnding');
+    expect(importEndingProblem('./a.ts')).toBeUndefined();
+    expect(importEndingProblem('../ui/Button.tsx')).toBeUndefined();
+    expect(importEndingProblem('./worker.ts?worker')).toBeUndefined();
+    expect(importEndingProblem('./font.woff2?url')).toBeUndefined();
+    expect(importEndingProblem('@scholion/core')).toBeUndefined();
+    expect(importEndingProblem('node:fs')).toBeUndefined();
+  });
+
+  it('M00-03a rejects @ts-ignore', () => {
+    expect(reported('packages/ui/src/ts-ignore.ts')).toEqual([
+      '1:@typescript-eslint/ban-ts-comment',
+    ]);
+  });
+
+  it('M00-03a rejects @ts-expect-error without a reason', () => {
+    expect(reported('packages/ui/src/ts-expect-error.ts')).toEqual([
+      '1:@typescript-eslint/ban-ts-comment',
+    ]);
+  });
+
+  it('M00-03a rejects an explicit any', () => {
+    expect(reported('packages/ui/src/any.ts')).toEqual(['1:@typescript-eslint/no-explicit-any']);
+  });
+
+  it('M00-03a rejects a non-null assertion', () => {
+    expect(reported('packages/ui/src/non-null.ts')).toEqual([
+      '2:@typescript-eslint/no-non-null-assertion',
+    ]);
+  });
+
+  it('M00-03a rejects a disabled rule without a reason', () => {
+    expect(reported('packages/ui/src/disable.ts')).toEqual([
+      '2:@eslint-community/eslint-comments/require-description',
+    ]);
+  });
+
+  it('M00-03a lints with type information: rejects a floating promise', () => {
+    expect(reported('packages/ui/src/promise.ts')).toEqual([
+      '5:@typescript-eslint/no-floating-promises',
+    ]);
+  });
+
+  it('M00-03a rejects eval and new Function', () => {
+    expect(reported('packages/ui/src/eval.ts', 'no-eval')).toEqual(['1:no-eval']);
+    expect(reported('packages/ui/src/eval.ts', 'no-new-func')).toEqual(['2:no-new-func']);
+  });
+
+  it('M00-03a rejects switching off a guard that has no exception', () => {
+    expect(reported('packages/ui/src/switched-off.ts')).toEqual([
+      '1:@eslint-community/eslint-comments/no-restricted-disable',
+      '3:@eslint-community/eslint-comments/no-use',
+    ]);
+  });
+});
+
+describe('the React, accessibility and localization guards', () => {
+  it('M00-03a jsx-a11y reports an image without alt text under ESLint 10', () => {
+    expect(reported('apps/web/src/image.tsx', 'jsx-a11y/alt-text')).toEqual([
+      '1:jsx-a11y/alt-text',
+    ]);
+  });
+
+  it('M00-03a react-hooks reports a conditional hook', () => {
+    expect(reported('apps/web/src/hooks.tsx', 'react-hooks/rules-of-hooks')).toEqual([
+      '4:react-hooks/rules-of-hooks',
+    ]);
+  });
+
+  it('M00-03a lingui reports a message outside a function', () => {
+    expect(reported('apps/web/src/message.ts', 'lingui/t-call-in-function')).toEqual([
+      '2:lingui/t-call-in-function',
+    ]);
+  });
+});
+
+describe('the guards of tests and output', () => {
+  it('M00-03a rejects .only, .skip and .fixme in tests', () => {
+    expect(reported('apps/web/src/focus.test.ts', 'no-restricted-syntax')).toEqual([
+      '6:no-restricted-syntax',
+      '7:no-restricted-syntax',
+      '8:no-restricted-syntax',
+    ]);
+  });
+
+  it('M00-03a rejects console.log in apps and packages, not in scripts', () => {
+    expect(reported('apps/mcp/src/log.ts')).toEqual(['1:no-console']);
+    expect(reported('scripts/src/log.ts')).toEqual([]);
+  });
+});
+
+describe('the configuration of this repository', () => {
+  const eslint = new ESLint({ cwd: REPO_ROOT });
+
+  it('M00-03a applies the core guards to packages/core and ignores docs and fixtures', async () => {
+    const config: unknown = await eslint.calculateConfigForFile('packages/core/src/index.ts');
+    const rules = (config as { rules?: Record<string, unknown> }).rules ?? {};
+    expect(rules['scholion/import-extension']).toEqual([2]);
+    // The severity followed by five reads of clock and randomness and four ways around them.
+    expect(rules['no-restricted-properties']).toHaveLength(10);
+    expect(await eslint.isPathIgnored('docs/example.ts')).toBe(true);
+    expect(await eslint.isPathIgnored('fixtures/samples/example.ts')).toBe(true);
+  });
+
+  // ESLint looks for the config next to each file first, so a second config file in any folder
+  // would replace every guard there without a single disable comment in the diff.
+  it('M00-03a the root eslint.config.js is the only ESLint config', () => {
+    const configs = globSync(['**/eslint.config.*', '**/.eslintrc*'], {
+      cwd: REPO_ROOT,
+      exclude: ['**/node_modules/**', '.git/**'],
+    });
+    expect(configs).toEqual(['eslint.config.js']);
+  });
+
+  // The rules cover TypeScript only; JavaScript in the product would pass without them.
+  it('M00-03a apps and packages hold no JavaScript sources', () => {
+    const scripts = globSync(['{apps,packages}/**/*.{js,jsx,mjs,cjs}'], {
+      cwd: REPO_ROOT,
+      exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/target/**'],
+    });
+    expect(scripts).toEqual([]);
+  });
+});

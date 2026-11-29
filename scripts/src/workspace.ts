@@ -59,10 +59,7 @@ export function listWorkspacePackages(root: string = REPO_ROOT): WorkspacePackag
 }
 
 /** Directories of workspace packages whose `license` field is not `expected`. */
-export function packagesWithoutLicense(
-  root: string = REPO_ROOT,
-  expected: string = 'MPL-2.0',
-): string[] {
+export function packagesWithoutLicense(root: string = REPO_ROOT, expected = 'MPL-2.0'): string[] {
   return listWorkspacePackages(root)
     .filter(({ manifest }) => manifest['license'] !== expected)
     .map(({ dir }) => dir);

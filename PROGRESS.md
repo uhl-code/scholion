@@ -4,7 +4,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
 
 ## Jetzt
 
-- **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 28 Aufgaben (17 ursprüngliche, große davon geteilt), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
+- **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 30 Aufgaben (17 ursprüngliche, große davon geteilt; M00-03a am selben Tag in 03a, 03b, 03c), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
 - **Ziel:** eine leere, aber echte App im Netz, die offline startet und Design, Sprachen, Verschlüsselung und Speicher als Fundament hat – plus Messungen, ob Loro (Datenkern) und ProseMirror (Editor) halten, was die Specs versprechen.
 - **Reihenfolge:**
   1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0014), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13)
@@ -22,7 +22,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-03 erledigt; als Nächstes M00-03a (Prüfregeln: ESLint 10, Abhängigkeitsregeln mit dependency-cruiser, Lizenzprüfung aller Abhängigkeiten)
+- **Aufgabe:** M00-03a erledigt (ESLint); als Nächstes M00-03b (Abhängigkeitsregeln mit dependency-cruiser), danach M00-03c (Lizenzprüfung aller Abhängigkeiten). Die frühere Sammelaufgabe M00-03a ist in diese drei geteilt, weil jedes Werkzeug für sich prüfbar ist
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -72,10 +72,11 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | happy-dom | 21.0.4 | MIT | 2026-11-29 |
 | Playwright | 1.65.1 | Apache-2.0 | 2026-11-29 |
 | `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
-| ESLint | 10.16.0 | MIT | 2026-11-29 |
+| ESLint, `@eslint/js` | 10.15.0, 10.0.1 – nicht 10.16.0, das am 2026-11-27 erschien und noch unter die Drei-Tage-Regel fällt | MIT | 2026-11-29 |
 | typescript-eslint | 8.74.0 | MIT | 2026-11-29 |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT | 2026-11-29 |
-| `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT | 2026-11-29 |
+| `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT, Compat Apache-2.0 | 2026-11-29 |
+| `@eslint-community/eslint-plugin-eslint-comments` (verlangt eine Begründung bei jeder abgeschalteten Regel) | 4.8.1 | MIT | 2026-11-29 |
 | Prettier | 3.10.1 | MIT | 2026-11-29 |
 | dependency-cruiser | 18.9.0 | MIT | 2026-11-29 |
 | zod | 4.6.7 | MIT | 2026-11-29 |
@@ -113,6 +114,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00-03a · Für Nutzer nichts Sichtbares. `pnpm lint` prüft jetzt jedes Paket (ESLint 10 mit Typinformationen, React-, Barrierefreiheits- und Lingui-Regeln) und verbietet u. a. Uhr und Zufall im Datenkern, `any`, `@ts-ignore`, Importe ohne `.ts`-Endung, `.only` in Tests und abgeschaltete Regeln ohne Begründung; 23 neue Tests beweisen, dass jede Regel anschlägt. Ein zweiter Lauf kommt in unter einer Sekunde aus dem Cache · `build(lint): ESLint 10 rules with fixture tests (M00-03a)`
 - 2026-11-29 · M00-03 · Für Nutzer fast nichts: `pnpm dev` zeigt eine Platzhalterseite mit dem Arbeitstitel. Darunter steht das Gerüst: 12 Pakete und 2 Apps mit je einem Test, alle Versionen an einer Stelle (pnpm-Katalog), pnpm installiert nichts, was jünger als drei Tage ist oder Installationsskripte ausführen will; Turborepo-Telemetrie aus · `build(repo): monorepo scaffold (M00-03)`
 - 2026-11-29 · M00-02 · Für Nutzer nichts Neues. Werkzeug-Basis festgelegt (ADR-0014): TypeScript 6 statt 7, ESLint 10, Lingui 6, Vite 8, Vitest 5, Node 26, pnpm 12, Hosting auf Cloudflare Workers; alle Specs nennen jetzt dieselben Versionen · `docs(adr): 0014 toolchain baseline (M00-02)`
 - 2026-11-29 · M00-01 · Lizenzen stehen fest und liegen im Repository: Code MPL-2.0 (`LICENSE`, unverändert von mozilla.org), Doku CC BY 4.0 (`docs/LICENSE.md`), Beispielprojekte und Vorlagen CC0 (D-08, ADR-0013). Damit ist der offene Punkt vom 2026-11-25 erledigt · `docs(adr): 0013 CC0 for sample projects and templates (M00-01)`
@@ -127,6 +129,8 @@ Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer ne
 
 ## Bekannte Probleme und offene Punkte
 
+- Für M00-03c (dort Teil der Abnahme): Die neuen Lint-Werkzeuge bringen drei Lizenzen mit, die nicht wörtlich auf der Erlaubnisliste stehen – BlueOak-1.0.0 (`minimatch`, `@isaacs/nonrecursive-glob-match`; freizügig wie MIT), CC0-1.0 (Sprachcode-Liste für jsx-a11y, gemeinfrei) und CC-BY-4.0 (Browser-Daten `caniuse-lite`, Namensnennung). Alle nur in Entwicklungswerkzeugen, nichts davon landet in der App. Vorschlag: als „ähnlich“ (AGENTS.md) in die Erlaubnisliste aufnehmen.
+- Für die ersten React-Bauteile (M00-05a, M00-06): eine eigene Lint-Regel `scholion/no-raw-html` gegen ungeprüftes HTML (`dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`), mit einer Ausnahme nur für das spätere DOMPurify-Modul (Vorschlag aus dem Sicherheits-Review von M00-03a).
 - Rust ist lokal auf 1.91.1 (November 2025); vor der Desktop-App in M08 `rustup update` ausführen.
 - Vorschlag aus dem Sicherheits-Review von M00-03 (Entscheidung des Maintainers, weil Agenten ihre eigenen Rechte nicht ändern): `.claude/settings.json` erlaubt `pnpm *` ohne Nachfrage, also auch `pnpm dlx` (lädt beliebige Pakete und führt sie aus), `pnpm add`, `pnpm approve-builds` und `pnpm config set`. Diese vier besser auf „nachfragen“ stellen.
 - CLAUDE.md (Abschnitt „Hooks“) nennt nur `docs/`, `fixtures/` und `.claude/` als nicht formatiert; seit M00-03 lässt Prettier auch die Leitfäden in der Wurzel (PROGRESS.md, AGENTS.md …) unverändert (`.prettierignore`). Kann bei Gelegenheit ergänzt werden.
