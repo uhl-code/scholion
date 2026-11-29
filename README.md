@@ -36,4 +36,8 @@ Contributions open with the public beta. Security issues: see [SECURITY.md](SECU
 
 ## Licence
 
-Code: Mozilla Public License 2.0 (MPL-2.0). Documentation: CC BY 4.0. The licence files are added in milestone M00.
+- **Code** and everything else outside `docs/`: Mozilla Public License 2.0 — see [LICENSE](LICENSE).
+  This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+- **Documentation** in `docs/`: Creative Commons Attribution 4.0 International (CC BY 4.0) — see [docs/LICENSE.md](docs/LICENSE.md).
+- **Sample projects and template content:** CC0 1.0, free to build on without credit — see [fixtures/samples/LICENSE.md](fixtures/samples/LICENSE.md).
+- Third-party components keep their own licences ([ADR-0010](docs/decisions/0010-license.md)).

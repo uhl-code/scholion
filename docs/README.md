@@ -56,9 +56,13 @@ Specifications for Scholion. They describe the intended product; code follows th
 
 ## Decisions and plan
 
-- [decisions/](decisions/README.md) — Architecture Decision Records and the maintainer's decisions D-01…D-07
+- [decisions/](decisions/README.md) — Architecture Decision Records and the maintainer's decisions D-01…D-08
 - [roadmap/](roadmap/README.md) — milestones M00–M12 with tasks, demo scripts and exit criteria
 
 ## Sample projects
 
 [../fixtures/samples/](../fixtures/samples/README.md) — three complete example projects (law, natural sciences, humanities) in the project folder format; used as tutorial content and test data.
+
+## Licence
+
+This documentation is licensed under CC BY 4.0 ([LICENSE.md](LICENSE.md)); the sample projects and template content under CC0 ([ADR-0013](decisions/0013-cc0-samples-and-templates.md)); everything else outside `docs/` under MPL-2.0 ([../LICENSE](../LICENSE)).

@@ -1,0 +1,3 @@
+# Normalise text files to LF in the repository and on every checkout, so that LICENSE stays
+# byte-identical to mozilla.org's text and fixtures match what the app generates.
+* text=auto eol=lf

@@ -80,7 +80,7 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 
 ## Legal checklist (to be verified by the maintainer; this is not legal advice)
 
-- **Licence of the project** — MPL-2.0 for code, CC BY 4.0 for documentation ([ADR-0010](../decisions/0010-license.md)).
+- **Licence of the project** — MPL-2.0 for code, CC BY 4.0 for the documentation in `docs/` ([ADR-0010](../decisions/0010-license.md)), CC0 for sample projects and template content ([ADR-0013](../decisions/0013-cc0-samples-and-templates.md)).
 - **Third-party notices** generated at build time and shown in Settings → About; CSL styles and locales (CC BY-SA 3.0, attribution), fonts (SIL OFL), optional Pandoc module (GPL; source link and licence shown before download).
 - **Website obligations** — check whether an Impressum under § 5 DDG is required for the project website; privacy policy under GDPR Art. 13 covering hosting logs, opt-in services and app stores.
 - **Name** — trademark search (DPMA, EUIPO, USPTO) and domain before the first public release.

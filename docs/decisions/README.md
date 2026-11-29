@@ -16,10 +16,11 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 | [0010](0010-license.md) | Licence: MPL-2.0 for code, CC BY 4.0 for documentation | Accepted (D-02) |
 | [0011](0011-hosting-and-repository.md) | Hosting and repository: GitHub and Cloudflare | Accepted (D-03, D-04) |
 | [0012](0012-encryption.md) | Encryption at rest and in transit | Accepted (Argon2id build: M00 spike) |
+| [0013](0013-cc0-samples-and-templates.md) | CC0 for sample projects and templates (extends 0010) | Accepted (D-08) |
 
 ## Maintainer decisions
 
-Taken with the maintainer on 2026-11-25.
+D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 on 2026-11-29.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -30,6 +31,7 @@ Taken with the maintainer on 2026-11-25.
 | D-05 | Apple Developer Program | **Not for now.** iPad and iPhone use the PWA; macOS desktop builds ship unsigned with documented install steps. Re-evaluated in M11 after the device tests. |
 | D-06 | Android distribution | **Google Play and F-Droid**, set up in M11. The native shell must therefore build from source with free-software dependencies only (F-Droid). Check then: Play requirements for new personal developer accounts, and Google's developer verification for apps outside Play (announced for September 2026; F-Droid opposes it). |
 | D-07 | German form of address | **Impersonal phrasing** ("Projekt anlegen"); "du" only where direct address is unavoidable. |
+| D-08 | Licence of sample projects and templates | **CC0 1.0**, so that users can build their own work on them without credit or conditions ([ADR-0013](0013-cc0-samples-and-templates.md)). |
 
 ## Writing an ADR
 

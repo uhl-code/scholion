@@ -7,7 +7,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
 - **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 28 Aufgaben (17 ursprüngliche, große davon geteilt), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
 - **Ziel:** eine leere, aber echte App im Netz, die offline startet und Design, Sprachen, Verschlüsselung und Speicher als Fundament hat – plus Messungen, ob Loro (Datenkern) und ProseMirror (Editor) halten, was die Specs versprechen.
 - **Reihenfolge:**
-  1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0013), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13)
+  1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0014), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13)
   2. Früh online, damit alles Weitere auf Handy und iPad testbar ist: CI auf GitHub, Hosting auf Cloudflare, Spike-Labor (M00-14, 15, 15a)
   3. Spikes, riskanteste zuerst: Loro, Editor, Argon2id, Satztrennung (M00-10 … 11b, 09a, 12)
   4. Verschlüsselungskern (M00-09b … 09d)
@@ -19,10 +19,10 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Argon2id mit 64 MiB ist auf Handy oder iPad zu langsam oder stürzt ab → Parameter oder Bibliothek neu bewerten.
   - Browser trennen Sätze unterschiedlich → die Satzgeschichte könnte zwischen Geräten auseinanderlaufen; M00-12 misst das.
   - Playwright-WebKit läuft unter CachyOS vielleicht nicht → Safari-Engine-Tests dann nur in der CI.
-  - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen in ADR-0013.
+  - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen in ADR-0014.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** als Nächstes M00-01 (Lizenzdateien)
+- **Aufgabe:** M00-01 erledigt; als Nächstes M00-02 (Werkzeug-Basis, ADR-0014)
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -39,10 +39,11 @@ Details und Begründungen: [docs/decisions/README.md](docs/decisions/README.md).
 | D-05 | Apple Developer Program | vorerst nein; iPad/iPhone nutzen die PWA; Neubewertung in M11 | 2026-11-25 |
 | D-06 | Android-Stores | Google Play und F-Droid, Einrichtung in M11 | 2026-11-25 |
 | D-07 | Anrede im Deutschen | unpersönlich, „du“ nur wo unvermeidbar | 2026-11-25 |
+| D-08 | Lizenz der Beispielprojekte und Vorlagen | CC0 – frei ohne Bedingungen, damit Nutzer eigene Arbeiten darauf aufbauen können (ADR-0013) | 2026-11-29 |
 
 ## Werkzeugversionen
 
-Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren werden genau diese Versionen festgeschrieben, danach hält Renovate sie aktuell. Abweichungen von den Specs hält ADR-0013 fest (M00-02).
+Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren werden genau diese Versionen festgeschrieben, danach hält Renovate sie aktuell. Abweichungen von den Specs hält ADR-0014 fest (M00-02).
 
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
@@ -108,6 +109,8 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 ## Protokoll
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
+
+- 2026-11-29 · M00-01 · Lizenzen stehen fest und liegen im Repository: Code MPL-2.0 (`LICENSE`, unverändert von mozilla.org), Doku CC BY 4.0 (`docs/LICENSE.md`), Beispielprojekte und Vorlagen CC0 (D-08, ADR-0013). Damit ist der offene Punkt vom 2026-11-25 erledigt · `docs(adr): 0013 CC0 for sample projects and templates (M00-01)`
 
 - 2026-11-29 · M00 geplant · Für Nutzer noch nichts Neues. 28 Aufgaben in Arbeitsreihenfolge, Werkzeugversionen geprüft (TypeScript 6 statt 7, ESLint 10, Lingui 6), Referenzgeräte festgelegt · `docs(roadmap): plan M00`
 - 2026-11-29 · — · Git-Repository angelegt, Ausgangsstand gesichert · 1bea744

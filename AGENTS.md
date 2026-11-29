@@ -17,7 +17,7 @@ Current state and next steps: [PROGRESS.md](PROGRESS.md). Plan: [docs/roadmap/](
 5. **Every user-visible string is localized.** English is the source, German is always complete; layouts are RTL-safe (logical CSS properties only).
 6. **Tests prove behaviour.** No feature without tests; property tests for CRDT operations, the sentence ledger, merges and round trips.
 7. **Specs first.** Build what `docs/` specifies. If reality disagrees, update the spec or write an ADR in the same commit — never drift silently.
-8. **Licences.** The project is MPL-2.0 (docs CC BY 4.0). Dependencies must be compatible: MIT, BSD, ISC, Apache-2.0, MPL-2.0 and similar. No GPL/AGPL code in the app bundle; the optional Pandoc module is a separate download (ADR-0007).
+8. **Licences.** The project is MPL-2.0 (`docs/` CC BY 4.0; sample projects and template content CC0, ADR-0013). Dependencies must be compatible: MIT, BSD, ISC, Apache-2.0, MPL-2.0 and similar. No GPL/AGPL code in the app bundle; the optional Pandoc module is a separate download (ADR-0007).
 
 ## Communication
 

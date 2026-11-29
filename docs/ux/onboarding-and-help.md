@@ -53,7 +53,7 @@ Three examples ship with the app ([../../fixtures/samples](../../fixtures/sample
 - **Natural sciences (English):** escape velocity — a justified derivation, a scientific controversy (dark matter vs. modified gravity) and DOI-based sources.
 - **Humanities (German):** the Fischer controversy on responsibility for the First World War — positions, sources, a short essay draft.
 
-Example sources are marked as test data where details must be verified before scholarly use.
+Example sources are marked as test data where details must be verified before scholarly use. The examples and the content of templates are CC0, so users may build their own work on them without credit ([ADR-0013](../decisions/0013-cc0-samples-and-templates.md)).
 
 ## Template gallery
 
