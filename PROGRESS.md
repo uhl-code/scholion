@@ -19,10 +19,10 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Argon2id mit 64 MiB ist auf Handy oder iPad zu langsam oder stürzt ab → Parameter oder Bibliothek neu bewerten.
   - Browser trennen Sätze unterschiedlich → die Satzgeschichte könnte zwischen Geräten auseinanderlaufen; M00-12 misst das.
   - Playwright-WebKit läuft unter CachyOS vielleicht nicht → Safari-Engine-Tests dann nur in der CI.
-  - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen in ADR-0014.
+  - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-01 erledigt; als Nächstes M00-02 (Werkzeug-Basis, ADR-0014)
+- **Aufgabe:** M00-02 erledigt; als Nächstes M00-03 (Monorepo-Gerüst: pnpm-Workspace, Turborepo, TypeScript-Grundeinstellungen, leere Pakete mit je einem Test)
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -47,7 +47,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
-| Node.js | 26.13.1 (LTS „Lithium“, lokal installiert) | MIT | 2026-11-29 |
+| Node.js | 26.13.1 (LTS „Lithium“, lokal installiert; ohne Corepack, pnpm daher über `packageManager`) | MIT | 2026-11-29 |
 | pnpm | 12.23.0 | MIT | 2026-11-29 |
 | Turborepo | 2.11.13 | MIT | 2026-11-29 |
 | TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
@@ -61,7 +61,8 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | `loro-prosemirror` | 0.4.4 | MIT | 2026-11-29 |
 | Tiptap (`@tiptap/core`, `/pm`, `/react`) | 3.35.1 | MIT | 2026-11-29 |
 | `prosemirror-flat-list` | 0.7.4 | MIT | 2026-11-29 |
-| Lingui (`@lingui/core`, `/react`, `/cli`, `/vite-plugin`) | 6.12.0 – die Specs nennen noch 5 | MIT | 2026-11-29 |
+| Lingui (`@lingui/core`, `/react`, `/cli`, `/vite-plugin`, `/format-po`, `/babel-plugin-lingui-macro`) | 6.12.0 | MIT | 2026-11-29 |
+| Makro-Umwandlung für Lingui: `@rolldown/plugin-babel`, `@babel/core` | 0.3.2, 8.1.4 | MIT | 2026-11-29 |
 | `eslint-plugin-lingui` | 0.16.0 | MIT | 2026-11-29 |
 | `vite-plugin-pwa` (Workbox 7.4.1) | 2.0.0 | MIT | 2026-11-29 |
 | Vitest | 5.1.2 | MIT | 2026-11-29 |
@@ -69,7 +70,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | happy-dom | 21.0.4 | MIT | 2026-11-29 |
 | Playwright | 1.65.1 | Apache-2.0 | 2026-11-29 |
 | `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
-| ESLint | 10.16.0 – die Specs nennen noch 9 | MIT | 2026-11-29 |
+| ESLint | 10.16.0 | MIT | 2026-11-29 |
 | typescript-eslint | 8.74.0 | MIT | 2026-11-29 |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT | 2026-11-29 |
 | `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT | 2026-11-29 |
@@ -110,6 +111,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00-02 · Für Nutzer nichts Neues. Werkzeug-Basis festgelegt (ADR-0014): TypeScript 6 statt 7, ESLint 10, Lingui 6, Vite 8, Vitest 5, Node 26, pnpm 12, Hosting auf Cloudflare Workers; alle Specs nennen jetzt dieselben Versionen · `docs(adr): 0014 toolchain baseline (M00-02)`
 - 2026-11-29 · M00-01 · Lizenzen stehen fest und liegen im Repository: Code MPL-2.0 (`LICENSE`, unverändert von mozilla.org), Doku CC BY 4.0 (`docs/LICENSE.md`), Beispielprojekte und Vorlagen CC0 (D-08, ADR-0013). Damit ist der offene Punkt vom 2026-11-25 erledigt · `docs(adr): 0013 CC0 for sample projects and templates (M00-01)`
 
 - 2026-11-29 · M00 geplant · Für Nutzer noch nichts Neues. 28 Aufgaben in Arbeitsreihenfolge, Werkzeugversionen geprüft (TypeScript 6 statt 7, ESLint 10, Lingui 6), Referenzgeräte festgelegt · `docs(roadmap): plan M00`

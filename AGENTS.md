@@ -28,7 +28,7 @@ Current state and next steps: [PROGRESS.md](PROGRESS.md). Plan: [docs/roadmap/](
 
 ## Stack
 
-TypeScript (strict) · pnpm workspaces + Turborepo · Vite · React 19 · React Aria Components · Tailwind CSS 4 with CSS-variable tokens · TanStack Router · Zustand (view state only) · Loro CRDT (document state) · ProseMirror via Tiptap 3 (MIT packages only) + `loro-prosemirror` · Lingui 5 · Web Crypto + Argon2id (encryption) · Vitest + fast-check · Playwright + axe-core · Tauri 2.x for desktop (Rust only in `apps/desktop/src-tauri`). Details and dependency rules: [docs/tech/architecture.md](docs/tech/architecture.md).
+TypeScript 6 (strict) · Node 26 LTS · pnpm 12 workspaces + Turborepo · Vite 8 · React 19 · React Aria Components · Tailwind CSS 4 with CSS-variable tokens · TanStack Router · Zustand (view state only) · Loro CRDT (document state) · ProseMirror via Tiptap 3 (MIT packages only) + `loro-prosemirror` · Lingui 6 · Web Crypto + Argon2id (encryption) · Vitest 5 + fast-check · Playwright + axe-core · ESLint 10 + Prettier · Tauri 2.x for desktop (Rust only in `apps/desktop/src-tauri`). Details and dependency rules: [docs/tech/architecture.md](docs/tech/architecture.md); why these major versions: [ADR-0014](docs/decisions/0014-toolchain-baseline-2026-11.md).
 
 ```
 apps/web  apps/desktop  apps/mcp  apps/mobile (M11)

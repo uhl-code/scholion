@@ -1,6 +1,6 @@
 # ADR-0002: Web stack
 
-- **Status:** Accepted
+- **Status:** Accepted (ESLint version superseded by [ADR-0014](0014-toolchain-baseline-2026-11.md): ESLint 10)
 - **Date:** 2026-11-25
 - **Related:** [../tech/architecture.md](../tech/architecture.md#technology-stack)
 

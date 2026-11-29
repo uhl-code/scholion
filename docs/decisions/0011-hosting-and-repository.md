@@ -1,6 +1,6 @@
 # ADR-0011: Hosting and repository
 
-- **Status:** Accepted (decisions D-03 and D-04 by the maintainer)
+- **Status:** Accepted (decisions D-03 and D-04 by the maintainer; hosting product settled by [ADR-0014](0014-toolchain-baseline-2026-11.md): Workers static assets)
 - **Date:** 2026-11-25
 - **Related:** [../tech/platforms-release.md](../tech/platforms-release.md)
 

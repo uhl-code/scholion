@@ -5,18 +5,19 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-local-first-no-backend.md) | Local-first, no backend, no telemetry | Accepted |
-| [0002](0002-web-stack.md) | Web stack: TypeScript, React, Vite, React Aria, Tailwind | Accepted |
+| [0002](0002-web-stack.md) | Web stack: TypeScript, React, Vite, React Aria, Tailwind | Accepted (ESLint version: 0014) |
 | [0003](0003-crdt-loro.md) | CRDT engine: Loro | Proposed — M00 spike |
 | [0004](0004-editor-prosemirror.md) | Editor: ProseMirror via Tiptap, outliner approach | Proposed — M00 spike |
 | [0005](0005-platform-shells.md) | Platforms: PWA first, Tauri 2 desktop, mobile decided in M11 | Accepted (mobile shell: M11 spike) |
 | [0006](0006-canonical-crdt-and-mirror.md) | CRDT as source of truth, Markdown/YAML mirror | Accepted |
 | [0007](0007-export-engines.md) | Export: own document model, one citation engine, Typst WASM, optional Pandoc | Accepted |
 | [0008](0008-ai-interop.md) | AI interop without paid integration | Accepted |
-| [0009](0009-i18n-lingui.md) | Internationalisation with Lingui and PO catalogs | Accepted |
+| [0009](0009-i18n-lingui.md) | Internationalisation with Lingui and PO catalogs | Accepted (version: 0014) |
 | [0010](0010-license.md) | Licence: MPL-2.0 for code, CC BY 4.0 for documentation | Accepted (D-02) |
-| [0011](0011-hosting-and-repository.md) | Hosting and repository: GitHub and Cloudflare | Accepted (D-03, D-04) |
+| [0011](0011-hosting-and-repository.md) | Hosting and repository: GitHub and Cloudflare | Accepted (D-03, D-04; hosting product: 0014) |
 | [0012](0012-encryption.md) | Encryption at rest and in transit | Accepted (Argon2id build: M00 spike) |
 | [0013](0013-cc0-samples-and-templates.md) | CC0 for sample projects and templates (extends 0010) | Accepted (D-08) |
+| [0014](0014-toolchain-baseline-2026-11.md) | Toolchain baseline of November 2026: TypeScript 6, ESLint 10, Lingui 6, Vite 8, Node 26, Workers static assets | Accepted |
 
 ## Maintainer decisions
 

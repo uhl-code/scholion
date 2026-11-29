@@ -1,6 +1,6 @@
 # ADR-0009: Internationalisation with Lingui and PO catalogs
 
-- **Status:** Accepted
+- **Status:** Accepted (version superseded by [ADR-0014](0014-toolchain-baseline-2026-11.md): Lingui 6)
 - **Date:** 2026-11-25
 - **Related:** [../tech/i18n.md](../tech/i18n.md), I18N-*
 

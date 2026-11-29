@@ -86,13 +86,14 @@ No package imports from an app. UI components never touch storage directly; they
 
 ## Technology stack
 
-Versions are the state of November 2026. Milestone M00 verifies the latest stable releases and licences before pinning.
+Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-baseline-2026-11.md)). Exact versions are pinned in the lockfile; the versions checked on that date are listed in `PROGRESS.md`. Renovate proposes updates, and a new major version is merged only when every plugin that depends on it supports it (ADR-0014).
 
 | Concern | Choice | Decision |
 |---|---|---|
-| Language | TypeScript (strict), Rust only inside the Tauri shell | ADR-002 |
-| Workspace | pnpm workspaces + Turborepo | ADR-002 |
-| Build | Vite | ADR-002 |
+| Language | TypeScript 6.0 (strict; 7 once typescript-eslint and eslint-plugin-lingui support it), Rust only inside the Tauri shell | ADR-002, ADR-0014 |
+| Runtime for tooling | Node.js 26 LTS (`engines`: minimum 26) | ADR-0014 |
+| Workspace | pnpm 12 workspaces (dependency install scripts only by allowlist) + Turborepo | ADR-002, ADR-0014 |
+| Build | Vite 8 | ADR-002, ADR-0014 |
 | UI | React 19 | ADR-002 |
 | Accessible primitives | React Aria Components | ADR-002 |
 | Styling | Tailwind CSS 4 with CSS custom-property tokens | ADR-002 |
@@ -110,12 +111,12 @@ Versions are the state of November 2026. Milestone M00 verifies the latest stabl
 | Text diff | diff-match-patch | — |
 | Validation | zod | — |
 | Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM | ADR-0012 |
-| Internationalisation | Lingui 5 (ICU MessageFormat, PO catalogs) | ADR-009 |
-| Offline/PWA | vite-plugin-pwa (Workbox) | ADR-005 |
+| Internationalisation | Lingui 6 (ICU MessageFormat, PO catalogs) | ADR-009, ADR-0014 |
+| Offline/PWA | vite-plugin-pwa 2 (Workbox 7) | ADR-005, ADR-0014 |
 | Desktop/mobile shell | Tauri 2.x (stay on 2.x until 3.0 is stable and its migration is documented) | ADR-005 |
 | MCP | `@modelcontextprotocol/sdk` (TypeScript), stdio transport | ADR-008 |
-| Tests | Vitest, Playwright, axe-core, fast-check | [quality.md](quality.md) |
-| Lint/format | ESLint 9 (flat config: typescript-eslint, react-hooks, jsx-a11y, lingui), Prettier | ADR-002 |
+| Tests | Vitest 5, Playwright, axe-core, fast-check | [quality.md](quality.md), ADR-0014 |
+| Lint/format | ESLint 10 (flat config: typescript-eslint with type information, react-hooks, jsx-a11y through `@eslint/compat`, lingui), Prettier 3 | ADR-002, ADR-0014 |
 
 ## Threads and workers
 

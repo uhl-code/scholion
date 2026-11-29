@@ -20,7 +20,7 @@ Specs: [principles-and-layout](../../docs/ux/principles-and-layout.md), [interac
 - Touch targets ≥ 44 × 44 px on touch layouts, pointer targets ≥ 24 × 24 px. Check 320, 390, 820 and 1440 px widths and the on-screen keyboard on phones.
 - Every action has a keyboard path; shortcuts are registered in the central keymap and match [interaction.md](../../docs/ux/interaction.md). Never take shortcuts that browsers, operating systems or screen readers need.
 - Focus is always visible; dialogs return focus to their trigger; no focus traps except modal dialogs.
-- Text through Lingui (`t`, `<Trans>`, `msg`), with ICU plurals and translator comments for ambiguous strings; the product name only via `APP_NAME`. Microcopy follows the voice table in design-system.md (sentence case, verbs on buttons, errors say what to do).
+- Text through Lingui 6 macros (`<Trans>` and `useLingui` from `@lingui/react/macro` in components, `msg` and `t` from `@lingui/core/macro` elsewhere; dates and numbers through `Intl`, never `i18n.date`/`i18n.number`), with ICU plurals and translator comments for ambiguous strings; the product name only via `APP_NAME`. Microcopy follows the voice table in design-system.md (sentence case, verbs on buttons, errors say what to do).
 - Empty, loading, error and offline states are designed, not left blank; destructive actions are undoable instead of confirmed where possible.
 - Every new component appears in `/dev/gallery` with all states, both themes and RTL.
 - Editor code: user content stays in ProseMirror/Loro; never keep a second copy of document state in React or Zustand.

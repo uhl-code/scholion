@@ -15,15 +15,16 @@ The PWA is the reference platform. Native shells add: real folders and file watc
 ## Web app (PWA)
 
 - **Manifest**: name, short name, maskable icons, `display: standalone`, `start_url`, `scope`, theme colours per scheme, `launch_handler: { client_mode: "focus-existing" }`, `share_target` (captures into the inbox; Android/Chromium), `file_handlers` for `.scholion` (Chromium desktop).
-- **Service worker** (Workbox via vite-plugin-pwa): precache the app shell; cache lazy chunks, fonts and WASM after first use; never cache user data; navigation fallback for offline start.
+- **Service worker** (Workbox 7 via vite-plugin-pwa 2): precache the app shell; cache lazy chunks, fonts and WASM after first use; never cache user data; navigation fallback for offline start.
+- **Installability** is tested in Chromium with the DevTools Protocol (`Page.getInstallabilityErrors`), because Lighthouse 12 and later no longer check PWAs ([ADR-0014](../decisions/0014-toolchain-baseline-2026-11.md)).
 - **Updates**: a new service worker waits; the save indicator area shows "New version — reload". Reload only on user action, never while an editor has unsaved composition or focus.
-- **Hosting**: static files on Cloudflare (Pages or Workers static assets) or Codeberg Pages. Hashed assets cached immutably, `index.html` and the service worker never cached. Security headers via `_headers` ([security-privacy-legal.md](security-privacy-legal.md#headers-and-content-security-policy)).
+- **Hosting**: static files on Cloudflare Workers static assets, on a free `workers.dev` subdomain until the own domain exists ([ADR-0011](../decisions/0011-hosting-and-repository.md), [ADR-0014](../decisions/0014-toolchain-baseline-2026-11.md)). No server code, so another static host such as Codeberg Pages stays possible. Hashed assets cached immutably, `index.html` and the service worker never cached. Security headers via `_headers` ([security-privacy-legal.md](security-privacy-legal.md#headers-and-content-security-policy)).
 - **Channels**: stable (`app.<domain>`), beta (`beta.<domain>`), preview deployment per pull request.
 - **Cross-origin isolation** (COOP/COEP) only if a WASM module needs `SharedArrayBuffer`; decided in M00 (the app loads nothing cross-origin, so it is possible).
 
 ## Desktop (Tauri 2.x)
 
-- Stay on Tauri 2.x (2.12 as of September 2026) until 3.0 is stable and its migration guide is published (3.0 alphas appeared in November 2026).
+- Stay on Tauri 2.x (2.13 as of 2026-11-29) until 3.0 is stable and its migration guide is published (3.0 alphas appeared in November 2026).
 - The shell loads the same web build. Rust code stays small: file watching, folder scope persistence, OS keychain (`keyring`), MCP sidecar management, native menu, updater glue.
 - **Plugins**: fs (scoped to user-chosen folders), dialog, updater, deep-link (`scholion://`), single-instance, window-state, opener (http/https/mailto only), process (relaunch after update), http (for user-configured endpoints such as WebDAV, which the web CSP cannot allow).
 - **Capabilities**: least privilege per window; IPC commands validate inputs; devtools disabled in release builds; CSP identical to the web app.
