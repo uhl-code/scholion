@@ -80,9 +80,9 @@ scholion/
 
 | Package | May depend on |
 |---|---|
-| `core` | `loro-crdt`, `zod`, small pure utilities — nothing else |
+| `core` | `loro-crdt`, `zod` and small pure utilities, each named in this row — nothing else |
 | `markdown` | `core` (types), micromark/remark |
-| `crypto` | Web Crypto and one Argon2id WASM build — nothing else |
+| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and one Argon2id WASM build, named here once M00-09a has chosen it — nothing else |
 | `vault` | `core`, `markdown`, `crypto` |
 | `sync` | `core`, `vault`, `crypto` |
 | `editor` | `core`, `markdown`, ProseMirror/Tiptap |
@@ -91,11 +91,14 @@ scholion/
 | `ai-interop` | `core`, `markdown`, `vault` (types only) |
 | `ui` | React, React Aria, tokens — no domain packages |
 | `i18n` | Lingui — no domain packages |
+| `test-utils` | all packages; only test files import it |
 | `apps/web` | all packages |
 | `apps/mcp` | `core`, `vault`, `crypto`, `markdown`, `citations`, `ai-interop` — never React |
 | `scripts` | any workspace package (to check it), Node built-ins, tooling |
 
 No package imports from an app or from `scripts`. UI components never touch storage directly; they call commands.
+
+`pnpm depcruise` checks these rules with dependency-cruiser. The rules live as data in `scripts/src/deps/rules.ts`, and a test keeps them equal to this table: a name in backticks is a workspace package when the table has a row for it and an npm package otherwise, "(types)" means type imports only, and in a row that ends in "nothing else" every npm package is named and Node built-ins are forbidden. Beyond the table the check rejects import cycles (cycles made only of type imports are erased by the compiler and allowed), imports that resolve to no file (except Vite's `virtual:` plugin modules, which exist only inside the build), npm packages the importing package does not declare, development dependencies in production code, relative imports into another package (import it by its name, so that its `exports` and rules apply), production code that imports a test file or build configuration, an app that imports another app, and React reachable from the production code of `apps/mcp` through workspace code (npm packages are not followed, so React pulled in by an npm dependency is a review matter). Test files (`*.test.ts`, `*.prop.test.ts`) and build configuration (`config/`, `*.config.ts`) are not production code: they may import only the packages their row names and `test-utils`, but the "(types)" marks and the npm lists of "nothing else" rows apply to production code only, and they may use development dependencies and Node built-ins. Fixture tests in `scripts/src/deps/` prove that each rule reports.
 
 ## Technology stack
 

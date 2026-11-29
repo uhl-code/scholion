@@ -40,7 +40,7 @@ fixtures/samples  e2e  scripts  docs  .claude
 
 ## Commands
 
-`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03, `lint` since M00-03a; the others arrive with M00-04 and with their tools (dependency rules M00-03b, licence check M00-03c, e2e M00-13, Lingui M00-08).
+`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03, `lint` since M00-03a, `depcruise` since M00-03b; the others arrive with M00-04 and with their tools (licence check M00-03c, e2e M00-13, Lingui M00-08).
 
 | Command | Purpose |
 |---|---|
@@ -50,6 +50,7 @@ fixtures/samples  e2e  scripts  docs  .claude
 | `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests |
 | `pnpm e2e` | Playwright, all browsers × phone/tablet/desktop; filter with `--project` and `--grep` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
 | `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s) |
 | `pnpm verify` | Types, lint, dependency rules, unit + property tests, build, budgets — the commit gate |

@@ -1,0 +1,212 @@
+import type { IForbiddenRuleType } from 'dependency-cruiser';
+
+/**
+ * One row of the dependency table in docs/tech/architecture.md#dependency-rules. A test keeps
+ * this list and that table equal, so a change to either fails until the other follows.
+ */
+export interface PackageRow {
+  /** Workspace directory: `packages/<name>`, `apps/<name>` or `scripts`. */
+  readonly dir: string;
+  /** Names of the `packages/*` this one may import, or `all` of them. */
+  readonly mayImport: readonly string[] | 'all';
+  /** Packages of `mayImport` whose production code may be imported only as types. */
+  readonly typesOnly?: readonly string[];
+  /**
+   * When set, the only npm packages production code may import; Node built-ins are then
+   * forbidden too. Rows marked "nothing else" in the table.
+   */
+  readonly onlyExternals?: readonly string[];
+  /** React may not be reachable from production code, not even through other packages. */
+  readonly neverReact?: boolean;
+}
+
+export const DEPENDENCY_TABLE: readonly PackageRow[] = [
+  { dir: 'packages/core', mayImport: [], onlyExternals: ['loro-crdt', 'zod'] },
+  { dir: 'packages/markdown', mayImport: ['core'], typesOnly: ['core'] },
+  { dir: 'packages/crypto', mayImport: [], onlyExternals: ['zod'] },
+  { dir: 'packages/vault', mayImport: ['core', 'markdown', 'crypto'] },
+  { dir: 'packages/sync', mayImport: ['core', 'vault', 'crypto'] },
+  { dir: 'packages/editor', mayImport: ['core', 'markdown'] },
+  { dir: 'packages/citations', mayImport: ['core'] },
+  { dir: 'packages/export', mayImport: ['core', 'markdown', 'citations'] },
+  { dir: 'packages/ai-interop', mayImport: ['core', 'markdown', 'vault'], typesOnly: ['vault'] },
+  { dir: 'packages/ui', mayImport: [] },
+  { dir: 'packages/i18n', mayImport: [] },
+  { dir: 'packages/test-utils', mayImport: 'all' },
+  { dir: 'apps/web', mayImport: 'all' },
+  {
+    dir: 'apps/mcp',
+    mayImport: ['core', 'vault', 'crypto', 'markdown', 'citations', 'ai-interop'],
+    neverReact: true,
+  },
+  { dir: 'scripts', mayImport: 'all' },
+];
+
+const SPEC = 'docs/tech/architecture.md#dependency-rules-enforced-with-dependency-cruiser-in-ci';
+
+/** Test files, property tests included. */
+export const TEST_FILE = String.raw`\.test\.tsx?$`;
+/** Build configuration of an app or package: runs in Node at build time, never ships. */
+export const TOOLING_FILE = String.raw`^(?:apps|packages)/[^/]+/(?:config/|[^/]+\.config\.ts$)`;
+/** Captures the workspace package a path belongs to as `$1`. */
+const PACKAGE_ROOT = String.raw`^((?:apps|packages)/[^/]+|scripts)/`;
+
+/**
+ * The resolved path of an npm package. pnpm resolves into
+ * `node_modules/.pnpm/<id>/node_modules/<name>/`, so the last `node_modules/<name>/` is matched.
+ */
+function npmPath(names: readonly string[]): string {
+  const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return `(^|/)node_modules/(${escaped.join('|')})/`;
+}
+
+// React, React DOM and every package named after React: react-dom, lucide-react, @tiptap/react,
+// @react-aria/button and so on.
+export const REACT_PATH = String.raw`(^|/)node_modules/(react|react-[^/]+|[^@/][^/]*-react|@[^/]+/react|@react-[^/]+/[^/]+)/`;
+
+const NPM_TYPES = ['npm', 'npm-dev', 'npm-optional', 'npm-peer', 'npm-bundled'] as const;
+
+function packageName(dir: string): string {
+  return dir.slice(dir.lastIndexOf('/') + 1);
+}
+
+function rowRules(row: PackageRow): IForbiddenRuleType[] {
+  const name = packageName(row.dir);
+  const from = `^${row.dir}/`;
+  const production = { path: from, pathNot: [TEST_FILE, TOOLING_FILE] };
+  const rules: IForbiddenRuleType[] = [];
+
+  if (row.mayImport !== 'all') {
+    // test-utils is allowed here; the rule test-utils-only-in-tests keeps it out of production.
+    const allowed = [...new Set([name, ...row.mayImport, 'test-utils'])];
+    rules.push({
+      name: `${name}-allowed-packages`,
+      comment: `${row.dir} may import only ${row.mayImport.join(', ') || 'no other package'} (${SPEC})`,
+      severity: 'error',
+      from: { path: from },
+      to: { path: '^packages/', pathNot: `^packages/(${allowed.join('|')})/` },
+    });
+  }
+
+  for (const target of row.typesOnly ?? []) {
+    rules.push({
+      name: `${name}-types-only-from-${target}`,
+      comment: `${row.dir} may import only types from packages/${target}: use "import type" (${SPEC})`,
+      severity: 'error',
+      from: production,
+      to: { path: `^packages/${target}/`, dependencyTypesNot: ['type-only'] },
+    });
+  }
+
+  if (row.onlyExternals !== undefined) {
+    const allowedNpm = row.onlyExternals;
+    rules.push(
+      {
+        name: `${name}-allowed-externals`,
+        comment: `${row.dir} may use only ${allowedNpm.join(', ') || 'no npm package'}; name a new one in the table first (${SPEC})`,
+        severity: 'error',
+        from: production,
+        to: {
+          dependencyTypes: [...NPM_TYPES],
+          ...(allowedNpm.length > 0 ? { pathNot: npmPath(allowedNpm) } : {}),
+        },
+      },
+      {
+        name: `${name}-no-node-builtins`,
+        comment: `${row.dir} runs in the browser and its row says "nothing else": no Node built-ins (${SPEC})`,
+        severity: 'error',
+        from: production,
+        to: { dependencyTypes: ['core'] },
+      },
+    );
+  }
+
+  if (row.neverReact === true) {
+    rules.push({
+      name: `${name}-never-react`,
+      comment: `${row.dir} never loads React, not even through a package it imports (${SPEC})`,
+      severity: 'error',
+      from: production,
+      to: { path: REACT_PATH, reachable: true },
+    });
+  }
+  return rules;
+}
+
+/** Rules beyond the table: they keep the graph honest so that the table rules can hold. */
+const GENERAL_RULES: readonly IForbiddenRuleType[] = [
+  {
+    name: 'no-circular',
+    comment:
+      'Import cycles break module initialisation order; cycles made only of type imports are erased and allowed',
+    severity: 'error',
+    from: {},
+    to: { circular: true, viaOnly: { dependencyTypesNot: ['type-only'] } },
+  },
+  {
+    name: 'not-to-unresolvable',
+    comment: 'The import resolves to no file; a workspace package must be declared to be linked',
+    severity: 'error',
+    from: {},
+    // Vite plugin modules such as virtual:pwa-register (M00-07) exist only inside the build.
+    to: { couldNotResolve: true, pathNot: '^virtual:' },
+  },
+  {
+    name: 'no-undeclared-dependency',
+    comment: "The npm package is not declared in the importing package's package.json",
+    severity: 'error',
+    from: {},
+    to: { dependencyTypes: ['npm-no-pkg', 'npm-unknown'] },
+  },
+  {
+    name: 'no-dev-dependency-in-production',
+    comment: 'Production code uses a devDependency; move it to dependencies or the code to a test',
+    severity: 'error',
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TOOLING_FILE] },
+    to: { dependencyTypes: ['npm-dev'] },
+  },
+  {
+    name: 'no-relative-import-across-packages',
+    comment: 'Import another workspace package by its name, so that its exports and rules apply',
+    severity: 'error',
+    from: { path: PACKAGE_ROOT },
+    to: { path: PACKAGE_ROOT, pathNot: '^$1/', dependencyTypes: ['local'] },
+  },
+  {
+    name: 'not-to-app-or-scripts',
+    comment: `No package imports from an app or from scripts, and no app from another app (${SPEC})`,
+    severity: 'error',
+    from: { path: String.raw`^((?:apps|packages)/[^/]+)/` },
+    to: { path: '^(apps/[^/]+|scripts)/', pathNot: '^$1/' },
+  },
+  {
+    name: 'test-utils-only-in-tests',
+    comment: `Only test files import packages/test-utils (${SPEC})`,
+    severity: 'error',
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, '^packages/test-utils/'] },
+    to: { path: '^packages/test-utils/' },
+  },
+  {
+    name: 'not-to-test',
+    comment: 'Production code never imports a test file',
+    severity: 'error',
+    from: { pathNot: TEST_FILE },
+    to: { path: TEST_FILE },
+  },
+  {
+    // Build configuration is exempt from the npm and built-in limits of its row; imported from
+    // production code it would carry them past those limits.
+    name: 'not-to-tooling',
+    comment: 'Production code never imports build configuration (config/, *.config.ts)',
+    severity: 'error',
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TOOLING_FILE] },
+    to: { path: TOOLING_FILE },
+  },
+];
+
+/** Every forbidden rule: the general ones, then those of each table row. */
+export function createDependencyRules(
+  table: readonly PackageRow[] = DEPENDENCY_TABLE,
+): IForbiddenRuleType[] {
+  return [...GENERAL_RULES, ...table.flatMap(rowRules)];
+}

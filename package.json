@@ -14,7 +14,8 @@
     "lint": "TURBO_TELEMETRY_DISABLED=1 turbo run lint",
     "test": "TURBO_TELEMETRY_DISABLED=1 turbo run test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "depcruise": "node scripts/src/deps/cli.ts"
   },
   "devDependencies": {
     "prettier": "catalog:",
