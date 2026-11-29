@@ -7,6 +7,7 @@
 | Unit | Vitest | Pure logic in packages | `packages/*/src/**/*.test.ts` |
 | Property | Vitest + fast-check | CRDT invariants, ledger, merge, segmentation, Markdown round trips, sync convergence | `packages/*/src/**/*.prop.test.ts` |
 | Component | Vitest + Testing Library (happy-dom) | UI components and hooks | `packages/ui`, `apps/web/src/**` |
+| Browser | Vitest browser mode with the Playwright provider (Chromium, Firefox, WebKit) | Code that needs real browser APIs: OPFS, workers, Web Locks, segmentation data of each engine | `packages/*/src/**/*.browser.test.ts(x)` |
 | End-to-end | Playwright (Chromium, Firefox, WebKit; phone, tablet, desktop viewports) | User flows | `e2e/` |
 | Accessibility | @axe-core/playwright + keyboard-only flows | Every view and dialog, `/dev/gallery` | `e2e/a11y/` |
 | Visual regression | Playwright screenshots | `/dev/gallery` and key screens × light/dark/high contrast × LTR/RTL pseudo-locale | `e2e/visual/` |
@@ -14,6 +15,8 @@
 | Performance | Playwright + Chrome DevTools Protocol, Event Timing API | Budgets below | `e2e/perf/` (nightly) |
 
 - Test names start with the feature ID: `test('SKZ-01 indents with Tab', …)`.
+- Unit, property, component and browser tests are four projects of one Vitest configuration, `scripts/src/vitest/config.ts`. The file name alone chooses the project: `*.test.ts` unit (Node), `*.prop.test.ts` property (Node), `*.test.tsx` component (happy-dom), `*.browser.test.ts` or `*.browser.test.tsx` browser. Every package runs the configuration from its own folder: `test` runs unit and component tests, `test:prop` and `test:browser` exist only in packages that have such files. A test in `scripts/` fails when a file named like a test fits no project, or when its package has no script for its project, so that no test is silently left out. The setup files live in `packages/test-utils/src/vitest/`, next to a sample test for each of the property, component and browser projects.
+- Property tests run with fast-check's defaults (100 runs, shrinking on); fast-check prints the seed and path of a failing run. `FC_NUM_RUNS` raises the runs (nightly runs), and `FC_SEED` replays a printed seed (`FC_SEED=… pnpm test:prop`); malformed values stop the run before any test starts.
 - Coverage targets: `packages/core`, `vault`, `markdown`, `ai-interop` ≥ 90 % lines and branches; other packages ≥ 75 %; coverage is a signal, not a goal — property tests matter more.
 - No live network in tests: lookups, AI answers and Zotero responses are recorded fixtures.
 
@@ -87,10 +90,19 @@ A synthetic project generator (`packages/test-utils/src/generate.ts`) creates re
 - Real devices need a secure context (HTTPS or `localhost`) for OPFS, the service worker, Web Locks and Web Crypto. Use the HTTPS preview deployment of each push; `pnpm dev --host` over plain HTTP is for layout checks only. When the app runs in an insecure context it says so plainly and keeps data in memory only, with export still available.
 - Manual each milestone: an Android phone (Chrome), an iPad (Safari tab and installed web app), a Linux laptop (Chromium and Firefox), Windows (Edge or Firefox), macOS (Safari) when available, plus one screen-reader pass ([../ux/accessibility.md](../ux/accessibility.md#testing)).
 
+### Browser engines
+
+Vitest browser mode and Playwright (M00-13a) ask one function which engines to launch, `chooseEngines` in `packages/test-utils/src/engines.ts`:
+
+- CI (`CI` set) runs Chromium, Firefox and WebKit.
+- Locally, Playwright builds WebKit only for Ubuntu and Debian (and their derivatives), macOS and Windows. On other Linux distributions it is left out, and every run says so. Checked on 2026-11-29 on the maintainer's CachyOS laptop with Playwright 1.65.1: Chromium 159 and Firefox 159 run, WebKit fails because the Ubuntu libraries ICU 74, `libxml2.so.2` and libjxl 0.8 are missing. WebKit then runs in CI only (from M00-14), and real Safari is checked on the iPad.
+- `SCHOLION_WEBKIT=1` tries WebKit anyway, `SCHOLION_WEBKIT=0` leaves it out.
+- Playwright's browsers are installed once per Playwright version: `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` (CI adds `--with-deps`).
+
 ## Definition of done (every task)
 
 1. Acceptance criteria of the feature IDs pass, with tests named after them.
-2. `pnpm verify` is green: types, lint, dependency rules, licences, unit/property tests, build, budgets, formatting.
+2. `pnpm verify` is green: types, lint, dependency rules, licences, unit/property/browser tests, build, budgets, formatting.
 3. Relevant e2e flows pass on phone, tablet and desktop viewports; keyboard-only path works; axe reports no violations.
 4. All UI strings localized (en + de complete); pseudo-locale screenshots show no truncation; RTL-safe CSS.
 5. No console errors or warnings; no new dependency without the justification line.

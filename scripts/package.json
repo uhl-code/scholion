@@ -7,18 +7,21 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
-    "test": "vitest run"
+    "test": "vitest run --config src/vitest/config.ts --project unit --project component"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
     "@eslint/compat": "catalog:",
     "@eslint/js": "catalog:",
+    "@scholion/test-utils": "workspace:*",
     "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "dependency-cruiser": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-jsx-a11y": "catalog:",
     "eslint-plugin-lingui": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:",

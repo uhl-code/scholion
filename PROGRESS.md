@@ -4,10 +4,10 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
 
 ## Jetzt
 
-- **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 30 Aufgaben (17 ursprüngliche, große davon geteilt; M00-03a am selben Tag in 03a, 03b, 03c), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
+- **Meilenstein:** M00 — Fundament und Spikes, geplant am 2026-11-29: 33 Aufgaben (17 ursprüngliche, große davon geteilt; M00-03a am selben Tag in 03a, 03b, 03c, M00-13 in 13, 13a, 13b, 13c), Reihenfolge und Details in [docs/roadmap/M00-foundation.md](docs/roadmap/M00-foundation.md)
 - **Ziel:** eine leere, aber echte App im Netz, die offline startet und Design, Sprachen, Verschlüsselung und Speicher als Fundament hat – plus Messungen, ob Loro (Datenkern) und ProseMirror (Editor) halten, was die Specs versprechen.
 - **Reihenfolge:**
-  1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0014), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13)
+  1. Fundament ohne Oberfläche: Lizenz, Werkzeugversionen (ADR-0014), Monorepo, Prüfregeln, Skripte, Testwerkzeuge (M00-01 … 04, 13 … 13c)
   2. Früh online, damit alles Weitere auf Handy und iPad testbar ist: CI auf GitHub, Hosting auf Cloudflare, Spike-Labor (M00-14, 15, 15a)
   3. Spikes, riskanteste zuerst: Loro, Editor, Argon2id, Satztrennung (M00-10 … 11b, 09a, 12)
   4. Verschlüsselungskern (M00-09b … 09d)
@@ -22,7 +22,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-04 erledigt (Skripte und Budgets); als Nächstes M00-13 (Testwerkzeuge: Vitest-Projekte, Playwright mit neun Projekten, axe), danach M00-14 (CI – braucht dich: GitHub-Repo, erster Push, Renovate)
+- **Aufgabe:** M00-13 erledigt (Vitest-Projekte: Unit, Property, Komponenten, echte Browser); als Nächstes M00-13a (Playwright mit neun Projekten, axe, Wächter gegen Konsolenfehler), dann 13b (Bildvergleich, Leistung) und 13c (Testhelfer ohne Paket-Kreise), danach M00-14 (CI – braucht dich: GitHub-Repo, erster Push, Renovate)
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -71,7 +71,10 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | `yaml` (liest `pnpm-workspace.yaml` in den Repo-Prüfungen) | 2.9.1 | ISC | 2026-11-29 |
 | fast-check | 4.11.0 | MIT | 2026-11-29 |
 | happy-dom | 21.0.4 | MIT | 2026-11-29 |
-| Playwright | 1.65.1 | Apache-2.0 | 2026-11-29 |
+| Testing Library (`@testing-library/react`, `/dom`) | 16.3.3, 10.4.2 | MIT | 2026-11-29 |
+| `@types/react`, `@types/react-dom` | 19.3.3, 19.3.0 | MIT | 2026-11-29 |
+| `@vitest/browser-playwright` (Vitest-Browser-Modus) | 5.1.2 | MIT | 2026-11-29 |
+| Playwright | 1.65.1 (Chromium 159, Firefox 159; WebKit läuft auf CachyOS nicht) | Apache-2.0 | 2026-11-29 |
 | `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
 | ESLint, `@eslint/js` | 10.15.0, 10.0.1 – nicht 10.16.0, das am 2026-11-27 erschien und noch unter die Drei-Tage-Regel fällt | MIT | 2026-11-29 |
 | typescript-eslint | 8.74.0 | MIT | 2026-11-29 |
@@ -115,6 +118,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00-13 · Für Nutzer nichts Sichtbares. M00-13 ist in vier Teile geteilt (13 Vitest, 13a Playwright, 13b Bildvergleich und Leistung, 13c Paket-Kreise). Alle Tests laufen jetzt über eine gemeinsame Vitest-Konfiguration; der Dateiname bestimmt die Testart: Unit, Property (fast-check; `FC_NUM_RUNS` für nächtliche Läufe, `FC_SEED` zum Nachstellen eines Fehlers), Komponenten (React in happy-dom) und neu `pnpm test:browser` in echtem Chromium und Firefox (OPFS, Worker). WebKit startet auf CachyOS nicht (es fehlen Ubuntu-Bibliotheken) und läuft deshalb nur in der CI; jeder Lauf sagt das. Ein Wächter-Test schlägt an, wenn eine Testdatei in keine Testart passt oder ihr Paket sie nicht ausführt. Die Lizenzprüfung zählt die Testwerkzeuge in `test-utils` jetzt als Entwicklungswerkzeuge, nicht als App. Das Sicherheits-Review fand nur Niedriges: ein Test hält den Browser-Testserver unsichtbar und ohne Google-Fonts-Seite; ein Netzwerk-Wächter für alle Tests kommt mit M00-13a. Nebenbei behoben: Turborepo hat Änderungen an `scripts/src/lint/lint.test.ts` beim Lint-Cache übersehen · `build(test): Vitest projects for unit, property, component and browser tests (M00-13)`
 - 2026-11-29 · M00-04 · Für Nutzer nichts Sichtbares. `pnpm verify` prüft jetzt alles vor einem Commit (Typen, Lint, Tests, Build, Abhängigkeitsregeln, Lizenzen, Formatierung und das Budget: höchstens 180 KB JavaScript beim ersten Laden, heute 0,4 KB) in rund 10 s; `pnpm verify:fast` (kalt 19 s, sonst 4–5 s) läuft über den Stop-Hook am Ende einer Claude-Runde, wenn sich seit dem letzten grünen Lauf Code geändert hat. Das Budget-Limit liest die Prüfung direkt aus quality.md. `test:prop`, `e2e` und `i18n:*` sagen, mit welcher Aufgabe ihr Werkzeug kommt; ein Test schlägt an, wenn die Aufgabe abgehakt ist und der Platzhalter noch steht, ein anderer hält die Befehlstabelle in AGENTS.md aktuell · `build(scripts): verify gates and bundle budget (M00-04)`
 - 2026-11-29 · M00-03c · Für Nutzer nichts Sichtbares. `pnpm licenses:check` prüft die Lizenz jedes der 383 Pakete im Lockfile gegen die Erlaubnisliste und nennt bei einem Verstoß den Weg, über den das Paket ins Projekt kommt. Die 55 Programmdateien für andere Systeme (macOS, Windows, Android …), die Linux nicht installiert, liest es aus der npm-Registry – einmal pro neuer Version mit Netz, danach offline aus dem Cache. BlueOak-1.0.0, CC0-1.0 und CC-BY-4.0 sind nur in Entwicklungswerkzeugen erlaubt (D-09). Das Sicherheits-Review fand zwei Lücken (Paketvarianten, Lizenz-Zusätze nach `WITH` wie die „Commons Clause“), beide geschlossen und mit Tests belegt; zod prüft jetzt auch in `scripts` alle Eingaben · `build(licences): licence check of every lockfile entry (M00-03c)`
 - 2026-11-29 · M00-03b · Für Nutzer nichts Sichtbares. `pnpm depcruise` prüft, welches Paket welches importieren darf (Tabelle in architecture.md), dazu Import-Zyklen, nicht deklarierte Pakete, Test- und Build-Code im Produktcode und React im MCP-Server. 25 neue Tests beweisen, dass jede Regel anschlägt, und halten Regeln und Spec-Tabelle gleich. Die Tabelle hat jetzt eine Zeile für `test-utils` (nur Tests dürfen es nutzen), und `crypto` darf zod für das Schlüssel-Schema nutzen · `build(deps): dependency rules with dependency-cruiser (M00-03b)`
@@ -136,7 +140,8 @@ Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer ne
 - Für M00-14 (CI): Der Registry-Cache der Lizenzprüfung (`node_modules/.cache/licences/`) darf nicht zwischen Branches geteilt werden, sonst könnte ein Pull Request eine falsche Lizenzangabe für `main` hinterlegen (architecture.md, Dependency policy; Hinweis aus dem Sicherheits-Review von M00-03c).
 - Für die ersten React-Bauteile (M00-05a, M00-06): eine eigene Lint-Regel `scholion/no-raw-html` gegen ungeprüftes HTML (`dangerouslySetInnerHTML`, `innerHTML`, `insertAdjacentHTML`, `document.write`, `srcdoc`), mit einer Ausnahme nur für das spätere DOMPurify-Modul (Vorschlag aus dem Sicherheits-Review von M00-03a).
 - Für M00-12 und M04 (Satzgeschichte): Die Satztrennungs-Regeln liegen laut versioning.md in `packages/i18n`, die Satzgeschichte aber in `packages/core`, und `core` darf `i18n` nicht importieren (seit M00-03b geprüft). Vorschlag: `core` bekommt die Satztrennung als Funktion übergeben, die App setzt die aus `i18n` ein.
-- Für M00-13 (Testwerkzeuge): Wenn Tests von `core` Generatoren aus `test-utils` nutzen und `test-utils` selbst `core` importiert, entsteht ein Kreis zwischen den beiden Paketen; Turborepo lehnt solche Kreise vermutlich ab. Dort klären, z. B. Generatoren für den Kern im Kern selbst oder `test-utils` nur mit Typ-Importen aus `core`.
+- Für M00-14 (CI): Playwrights Browser mit `pnpm --filter @scholion/test-utils exec playwright install --with-deps chromium firefox webkit` installieren; WebKit läuft lokal nicht (quality.md, „Browser engines“), die CI ist daher der einzige Ort für WebKit-Tests – `pnpm test:browser` und später `pnpm e2e` müssen dort mit allen drei Engines laufen. Der Browser-Beispieltest schreibt OPFS über `createWritable()` im Hauptthread; ob Playwrights WebKit das kann, zeigt erst der erste CI-Lauf (sonst über einen Worker mit synchronem Zugriff, wie in M00-09e geplant).
+- Für M00-13c (Testwerkzeuge): Wenn Tests von `core` Generatoren aus `test-utils` nutzen und `test-utils` selbst `core` importiert, entsteht ein Kreis zwischen den beiden Paketen; Turborepo lehnt solche Kreise vermutlich ab. Dort klären, z. B. Generatoren für den Kern im Kern selbst oder `test-utils` nur mit Typ-Importen aus `core`.
 - Rust ist lokal auf 1.91.1 (November 2025); vor der Desktop-App in M08 `rustup update` ausführen.
 - Vorschlag aus dem Sicherheits-Review von M00-03 (Entscheidung des Maintainers, weil Agenten ihre eigenen Rechte nicht ändern): `.claude/settings.json` erlaubt `pnpm *` ohne Nachfrage, also auch `pnpm dlx` (lädt beliebige Pakete und führt sie aus), `pnpm add`, `pnpm approve-builds` und `pnpm config set`. Diese vier besser auf „nachfragen“ stellen.
 - CLAUDE.md (Abschnitt „Hooks“) nennt nur `docs/`, `fixtures/` und `.claude/` als nicht formatiert; seit M00-03 lässt Prettier auch die Leitfäden in der Wurzel (PROGRESS.md, AGENTS.md …) unverändert (`.prettierignore`). Kann bei Gelegenheit ergänzt werden.

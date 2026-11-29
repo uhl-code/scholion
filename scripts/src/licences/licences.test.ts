@@ -87,6 +87,24 @@ describe('the licence check', () => {
     ]);
   });
 
+  it('M00-13 counts the dependencies of test-utils as development tools', async () => {
+    const problems = await problemsOf({
+      importers: {
+        'packages/test-utils': { dependencies: ['runner@1.0.0'] },
+        'packages/core': { dependencies: ['shared@1.0.0'] },
+      },
+      packages: {
+        'runner@1.0.0': { license: 'MIT', dependencies: ['cc0@1.0.0', 'shared@1.0.0'] },
+        'cc0@1.0.0': { license: 'CC0-1.0' },
+        'shared@1.0.0': { license: 'CC-BY-4.0' },
+      },
+    });
+    // Reached only from test-utils: a development tool. Reached from core as well: the app.
+    expect(problems.map(({ id, scope, via }) => [id, scope, via.join(' → ')])).toEqual([
+      ['shared@1.0.0', 'app', 'packages/core → shared@1.0.0'],
+    ]);
+  });
+
   it('M00-03c counts a package as app when production code reaches it by any path', async () => {
     const problems = await problemsOf({
       importers: {

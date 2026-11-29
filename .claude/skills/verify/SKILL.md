@@ -14,7 +14,7 @@ allowed-tools: Bash(pnpm *), Bash(git status *), Bash(git diff *), Bash(node .cl
 
 1. **Docs-only phase** (no `package.json` yet): run `node .claude/scripts/check-docs.mjs`, fix every error, and stop here.
 2. **Docs or fixtures changed:** run `node .claude/scripts/check-docs.mjs`.
-3. **Main gate:** `pnpm verify` (types, lint, dependency rules, licences, unit and property tests, build, budgets, formatting). Fix causes, never symptoms; never skip, weaken or delete tests to get green.
+3. **Main gate:** `pnpm verify` (types, lint, dependency rules, licences, unit, property and browser tests, build, budgets, formatting). Fix causes, never symptoms; never skip, weaken or delete tests to get green.
 4. **User flows:** if behaviour visible to users changed, run the related e2e tests on all three viewport projects, e.g. `pnpm e2e --grep "SKZ-07"`; if a view or dialog changed, also its axe test in `e2e/a11y/`.
 5. **Strings:** if user-visible text changed, `pnpm i18n:extract` must leave no missing German message; otherwise run `/i18n-sync`.
 6. **Hygiene** in `git diff`:

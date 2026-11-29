@@ -52,7 +52,7 @@ The PWA is the reference platform. Native shells add: real folders and file watc
 
 | Trigger | Jobs |
 |---|---|
-| Every push/PR | install (frozen lockfile), lint, typecheck, dependency rules, unit + property tests, build, bundle-size budget, licence check, e2e (Chromium, Firefox, WebKit; phone/tablet/desktop viewports), axe, visual regression, pseudo-locale screenshots, preview deploy |
+| Every push/PR | install (frozen lockfile), lint, typecheck, dependency rules, unit + property tests, browser tests (Vitest browser mode; Chromium, Firefox, WebKit), build, bundle-size budget, licence check, e2e (Chromium, Firefox, WebKit; phone/tablet/desktop viewports), axe, visual regression, pseudo-locale screenshots, preview deploy |
 | `main` | all of the above + deploy beta channel |
 | Tag `v*` | release notes, desktop builds (Linux, Windows, macOS), signing, updater manifest, SBOM (CycloneDX), stable deploy, MCP npm package |
 | Nightly | long property tests, performance benchmarks against baseline, export validators (LibreOffice, Tectonic, Typst, Pandoc) |

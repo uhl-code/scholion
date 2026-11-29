@@ -1,4 +1,9 @@
 {
+  // Test helpers run in Node (engine choice, later the fixture loader) and in browsers (browser
+  // mode), so they see both the DOM and Node types.
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
   "include": ["src"]
 }

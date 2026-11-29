@@ -26,8 +26,45 @@
       ],
       "outputs": []
     },
+    "@scholion/scripts#lint": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.js", "$TURBO_ROOT$/pnpm-lock.yaml"],
+      "outputs": []
+    },
     "test": {
       "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
+      "outputs": []
+    },
+    "test:prop": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
+      "env": ["FC_NUM_RUNS", "FC_SEED"],
+      "outputs": []
+    },
+    "test:browser": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml"
+      ],
+      "env": ["CI", "SCHOLION_WEBKIT"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
       "outputs": []
     },
     "@scholion/scripts#test": {

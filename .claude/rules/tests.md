@@ -11,6 +11,7 @@ paths:
 
 Spec: [quality.md](../../docs/tech/quality.md).
 
+- The file name chooses the Vitest project: `*.test.ts` unit, `*.prop.test.ts` property, `*.test.tsx` component (happy-dom), `*.browser.test.ts(x)` real browsers ([quality.md](../../docs/tech/quality.md#test-levels)). A package gets `test:prop` or `test:browser` with its first such file; a test in `scripts/` says what is missing.
 - Test names start with the feature ID they prove: `it('SKZ-07: Mod+J parks the selection without moving focus', …)`.
 - Property tests (fast-check) for invariants: CRDT commands, ledger identity, merges, segmentation, round trips, numbering, sync convergence. Print the seed on failure; keep shrinking enabled. Local runs use the default `numRuns`; nightly runs raise it through an environment variable.
 - Generators and fixtures live in `packages/test-utils` and `fixtures/`; never copy a sample project into a test — load it.

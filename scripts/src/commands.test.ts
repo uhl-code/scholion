@@ -38,9 +38,15 @@ describe('the root commands', () => {
     expect(documentedScripts().sort()).toEqual(Object.keys(scripts).sort());
   });
 
-  it('M00-04 the gates and the bundle budget are root scripts', () => {
+  it('M00-04 the gates, the bundle budget and the browser tests (M00-13) are root scripts', () => {
     expect(scripts['verify:fast']).toMatch(/turbo run typecheck lint test /);
-    for (const step of ['test:prop', 'depcruise', 'licenses:check', 'budgets:check']) {
+    for (const step of [
+      'test:prop',
+      'test:browser',
+      'depcruise',
+      'licenses:check',
+      'budgets:check',
+    ]) {
       expect(scripts['verify']).toContain(`pnpm -s ${step}`);
     }
     expect(scripts['verify']).toMatch(/turbo run typecheck lint test build /);

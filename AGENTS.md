@@ -40,14 +40,15 @@ fixtures/samples  e2e  scripts  docs  .claude
 
 ## Commands
 
-All root scripts exist since M00-04. Those whose tool arrives later — `test:prop` and `e2e` (M00-13), `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
+All root scripts exist since M00-04. Those whose tool arrives later — `e2e` (M00-13a), `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
 
 | Command | Purpose |
 |---|---|
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Web app on http://localhost:5173 (`pnpm dev --host` for layout checks on phone/tablet; storage, offline and crypto need HTTPS — use the preview deployment) |
 | `pnpm build` | Production build of all apps |
-| `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests |
+| `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests (`FC_NUM_RUNS` raises the runs, `FC_SEED` replays a failure) |
+| `pnpm test:browser` | Tests in real browsers (Vitest browser mode): Chromium and Firefox, WebKit in CI and on Ubuntu, Debian, macOS and Windows; browsers once per Playwright version with `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` |
 | `pnpm e2e` | Playwright, all browsers × phone/tablet/desktop; filter with `--project` and `--grep` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
@@ -55,7 +56,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `test:pr
 | `pnpm budgets:check` | Initial JavaScript of the web app (gzip) against its budget in quality.md; reads the last `pnpm build` |
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
 | `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s; the Stop hook runs it) |
-| `pnpm verify` | Types, lint, unit + property tests, build, dependency rules, licences, budgets, formatting — the commit gate |
+| `pnpm verify` | Types, lint, unit, property and browser tests, build, dependency rules, licences, budgets, formatting — the commit gate |
 | `pnpm i18n:extract` / `pnpm i18n:compile` | Update and compile message catalogs |
 | `pnpm --filter @scholion/desktop tauri dev` | Desktop app |
 

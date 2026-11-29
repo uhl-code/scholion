@@ -34,6 +34,12 @@ const TOOL_FIELDS: readonly ImporterField[] = [
   'configDependencies',
 ];
 
+/**
+ * Workspace packages that only tests import (the dependency rules enforce it): their production
+ * dependencies — the test runner, fast-check, Testing Library — never reach the app.
+ */
+export const TEST_ONLY_IMPORTERS: readonly string[] = ['packages/test-utils'];
+
 const lockfileDocument = z.looseObject({
   lockfileVersion: z.literal('9.0'),
   importers: z.record(z.string(), importer).optional(),
@@ -110,10 +116,12 @@ function mark(
   fields: readonly ImporterField[],
   scope: DependencyScope,
   reached: Map<string, Reached>,
+  importers: (dir: string) => boolean = () => true,
 ): void {
   const snapshots = document.snapshots ?? {};
   const queue: { key: string; via: readonly string[] }[] = [];
   for (const [dir, importer] of Object.entries(document.importers ?? {})) {
+    if (!importers(dir)) continue;
     const label = dir === '.' ? '(root)' : dir;
     for (const field of fields) {
       for (const [name, { version }] of Object.entries(importer[field] ?? {})) {
@@ -162,8 +170,10 @@ export function readLockfile(text: string): LockedPackage[] {
     }
     const document = parsed.data;
     const reached = new Map<string, Reached>();
-    mark(document, PRODUCTION_FIELDS, 'app', reached);
+    const testOnly = (dir: string): boolean => TEST_ONLY_IMPORTERS.includes(dir);
+    mark(document, PRODUCTION_FIELDS, 'app', reached, (dir) => !testOnly(dir));
     mark(document, TOOL_FIELDS, 'tools', reached);
+    mark(document, PRODUCTION_FIELDS, 'tools', reached, testOnly);
 
     for (const [id, entry] of Object.entries(document.packages ?? {})) {
       const usage = reached.get(id);

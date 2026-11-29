@@ -114,10 +114,37 @@ describe('the workspace of this repository', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('M00-13 test-utils is never a production dependency', () => {
+    // The licence check counts its dependencies as development tools (architecture.md).
+    const offenders = packages
+      .filter(({ manifest }) =>
+        ['dependencies', 'optionalDependencies', 'peerDependencies'].some((field) => {
+          const deps = manifest[field];
+          return typeof deps === 'object' && deps !== null && '@scholion/test-utils' in deps;
+        }),
+      )
+      .map(({ dir }) => dir);
+    expect(offenders).toEqual([]);
+  });
+
   it('M00-03 every library package exports its TypeScript entry point', () => {
+    // Subpath exports (`@scholion/test-utils/engines`) are allowed, but only as TypeScript source.
     const offenders = appsAndPackages
       .filter(({ dir }) => dir.startsWith('packages/'))
-      .filter(({ manifest }) => JSON.stringify(manifest['exports']) !== '{".":"./src/index.ts"}')
+      .filter(({ manifest }) => {
+        const exports = manifest['exports'];
+        if (typeof exports !== 'object' || exports === null) return true;
+        const targets = Object.entries(exports);
+        return (
+          !targets.some(([key, target]) => key === '.' && target === './src/index.ts') ||
+          !targets.every(
+            ([key, target]) =>
+              /^\.(\/[a-z][\w-]*)*$/.test(key) &&
+              typeof target === 'string' &&
+              /^\.\/src\/[\w/-]+\.ts$/.test(target),
+          )
+        );
+      })
       .map(({ dir }) => dir);
     expect(offenders).toEqual([]);
   });

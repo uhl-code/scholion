@@ -8,7 +8,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
-    "test": "vitest run"
+    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component"
   },
   "devDependencies": {
     "@types/node": "catalog:",
