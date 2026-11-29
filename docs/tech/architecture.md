@@ -60,9 +60,20 @@ scholion/
 │   └── test-utils/   fixture loader, generators, fake clock, multi-device simulator
 ├── fixtures/samples/ example projects (also tutorial content and test data)
 ├── e2e/              Playwright tests
+├── scripts/          repository checks and build scripts (licences, budgets) with their tests
 ├── docs/             specifications
 └── .claude/          Claude Code configuration
 ```
+
+### Workspace conventions
+
+- Every app and package is a private ES module with `"license": "MPL-2.0"`; a test in `scripts/` checks this for the whole workspace.
+- Packages are consumed as TypeScript source: `exports` points to `./src/index.ts`, and only apps have a build step (Vite bundles the packages they use). This keeps the graph free of stale build output and makes "go to definition" land in source.
+- Relative imports end in `.ts`, and only erasable TypeScript syntax is allowed (no `enum`, `namespace` or parameter properties). Node can then run any source file directly through type stripping — scripts and the MCP server in development need no extra loader. `tsconfig.base.json` enforces the syntax (`erasableSyntaxOnly`, `verbatimModuleSyntax`) and permits the endings (`allowImportingTsExtensions`). The endings are required by the type check wherever code runs in Node — `scripts/`, `apps/mcp` and the Vite configuration use `module: nodenext`, which also covers every package source they import — and by a lint rule everywhere else (M00-03a).
+- `APP_NAME` lives in `packages/core`. `ui` and `i18n` must not import domain packages, so they receive the name as a prop or a message argument.
+- `tsconfig.base.json` is strict, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, and loads no global `@types` packages (`types: []`). `packages/core` compiles without DOM types, so a DOM API there is a type error; `apps/mcp` and `scripts/` get Node types instead.
+- External versions are pinned exactly in the default catalog of `pnpm-workspace.yaml` and referenced as `catalog:`. The same file holds the supply-chain settings ([security-privacy-legal.md](security-privacy-legal.md#supply-chain)): no dependency install scripts unless listed in `allowBuilds`, no release younger than three days, no release with weaker provenance than its predecessors.
+- Turborepo runs `build`, `typecheck` and `test` per package; a `transit` task makes each package's cache depend on the source of the packages it imports. The tests in `scripts/` read the whole repository, so they are never served from the cache. Turborepo's anonymous telemetry is switched off in every root script (`TURBO_TELEMETRY_DISABLED=1`; pnpm's built-in shell makes that work on Windows too), and its update check and agent-instruction writer in `turbo.json`; a test in `scripts/` checks these and the supply-chain settings.
 
 ### Dependency rules (enforced with dependency-cruiser in CI)
 
@@ -81,8 +92,9 @@ scholion/
 | `i18n` | Lingui — no domain packages |
 | `apps/web` | all packages |
 | `apps/mcp` | `core`, `vault`, `crypto`, `markdown`, `citations`, `ai-interop` — never React |
+| `scripts` | any workspace package (to check it), Node built-ins, tooling |
 
-No package imports from an app. UI components never touch storage directly; they call commands.
+No package imports from an app or from `scripts`. UI components never touch storage directly; they call commands.
 
 ## Technology stack
 

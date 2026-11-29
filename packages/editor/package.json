@@ -1,0 +1,19 @@
+{
+  "name": "@scholion/editor",
+  "private": true,
+  "description": "ProseMirror schema, Tiptap extensions, node views and the Loro binding",
+  "license": "MPL-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

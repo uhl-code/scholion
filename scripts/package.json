@@ -1,0 +1,17 @@
+{
+  "name": "@scholion/scripts",
+  "private": true,
+  "description": "Repository checks and build scripts, with the tests that prove them",
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  }
+}

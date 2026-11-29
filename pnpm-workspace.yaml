@@ -1,0 +1,32 @@
+packages:
+  - apps/*
+  - packages/*
+  - scripts
+
+# Supply chain (docs/tech/security-privacy-legal.md#supply-chain).
+# Dependency lifecycle scripts never run unless the package is listed here after review, with a
+# comment saying why it needs one; an unreviewed build script fails the install.
+allowBuilds:
+  # Optional file watcher of Vite on macOS; ships a prebuilt binary, so its node-gyp rebuild is not needed.
+  fsevents: false
+strictDepBuilds: true
+# Versions younger than three days are not installed, transitive ones included (same rule as Renovate).
+minimumReleaseAge: 4320
+# A version whose publish time the registry does not report fails the install instead of passing.
+minimumReleaseAgeIgnoreMissingTime: false
+# Fail when a release has weaker provenance than earlier releases of the same package.
+trustPolicy: no-downgrade
+saveExact: true
+
+# Scripts use `VAR=value command`, which the built-in shell runs on every OS.
+shellEmulator: true
+
+# Every external version lives here; package.json files refer to it with "catalog:".
+catalog:
+  '@types/node': 26.6.11
+  prettier: 3.10.1
+  turbo: 2.11.13
+  typescript: 6.0.3
+  vite: 8.4.0
+  vitest: 5.1.2
+  yaml: 2.9.1

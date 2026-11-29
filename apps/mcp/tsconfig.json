@@ -1,0 +1,13 @@
+{
+  // The MCP server runs in Node: Node types, no DOM, never React (docs/tech/architecture.md).
+  // Node's own module rules make a relative import without its `.ts` ending a type error here,
+  // also in every package source this project imports.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["src", "vite.config.ts"]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@scholion/mcp",
+  "private": true,
+  "description": "Local MCP server that lets AI tools read projects and propose changes",
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

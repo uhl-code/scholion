@@ -64,8 +64,11 @@ Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 
 ## Supply chain
 
-- pnpm with frozen lockfile in CI; dependency lifecycle scripts blocked except an explicit allowlist.
+- pnpm with frozen lockfile in CI; dependency lifecycle scripts blocked except an explicit allowlist (`allowBuilds` in `pnpm-workspace.yaml`, each entry with a reason; an unreviewed build script fails the install).
 - Renovate with a minimum release age of three days; security updates prioritized.
+- pnpm enforces the same three days for every resolved version, transitive ones included (`minimumReleaseAge`); a version whose publish time the registry does not report fails the install instead of passing (`minimumReleaseAgeIgnoreMissingTime: false`, so an offline resolution needs fully cached metadata). It also refuses a release whose provenance is weaker than that of earlier releases (`trustPolicy: no-downgrade`); packages that never had provenance are covered by the age rule only. An urgent security fix younger than three days goes into `minimumReleaseAgeExclude` with a comment and is removed again after three days.
+- Development tools run without telemetry or update checks: Turborepo's telemetry is switched off in the root scripts (and for the whole CI job), its update check and its self-written `AGENTS.md` block in `turbo.json` (`noUpdateNotifier`, `agentGuidance: false`); a test in `scripts/` keeps all of these settings in place.
+- `pnpm dev --host` opens the dev server to the local network, so it serves only `apps/web`, `packages/` and `node_modules/` (`server.fs.allow`), never the rest of the repository.
 - CI actions pinned to commit SHAs; minimal token permissions.
 - Licence checker and `pnpm audit` in CI; SBOM (CycloneDX) attached to releases.
 - No runtime code, fonts or styles loaded from third-party origins.

@@ -1,15 +1,22 @@
-# Specifications keep their hand-made layout.
+# The format hook (.claude/hooks/format-edited-file.mjs) runs Prettier, which honours this file
+# even for paths passed explicitly; the hook's own SKIP list is only a shortcut in front of it.
+
+# Specifications, and the maintainer's and agents' guides in the root (PROGRESS.md, AGENTS.md, …),
+# keep their hand-made layout.
 docs/
+/*.md
 # Sample projects must stay byte-identical to what the app generates.
 fixtures/
 # Claude Code configuration.
 .claude/
 
 pnpm-lock.yaml
+**/*.snap
 **/dist/
 **/target/
 **/.scholion/
 **/__screenshots__/
+**/.turbo/
 coverage/
 playwright-report/
 test-results/

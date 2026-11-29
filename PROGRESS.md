@@ -22,7 +22,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-02 erledigt; als Nächstes M00-03 (Monorepo-Gerüst: pnpm-Workspace, Turborepo, TypeScript-Grundeinstellungen, leere Pakete mit je einem Test)
+- **Aufgabe:** M00-03 erledigt; als Nächstes M00-03a (Prüfregeln: ESLint 10, Abhängigkeitsregeln mit dependency-cruiser, Lizenzprüfung aller Abhängigkeiten)
 - **Wartet auf den Maintainer:** jetzt nichts. Bei M00-14: öffentliches GitHub-Repo anlegen, ersten Push freigeben, Renovate-App installieren. Bei M00-15: Cloudflare-API-Token (nur Workers) und Konto-ID als GitHub-Secrets. Bei den Spikes: Labor-Seiten auf Handy und iPad öffnen und die Ergebnisse zurückkopieren. D-01 (Name) folgt vor der Public Beta in M07-13.
 - **Blocker:** keine
 
@@ -66,6 +66,8 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | `eslint-plugin-lingui` | 0.16.0 | MIT | 2026-11-29 |
 | `vite-plugin-pwa` (Workbox 7.4.1) | 2.0.0 | MIT | 2026-11-29 |
 | Vitest | 5.1.2 | MIT | 2026-11-29 |
+| `@types/node` | 26.6.11 | MIT | 2026-11-29 |
+| `yaml` (liest `pnpm-workspace.yaml` in den Repo-Prüfungen) | 2.9.1 | ISC | 2026-11-29 |
 | fast-check | 4.11.0 | MIT | 2026-11-29 |
 | happy-dom | 21.0.4 | MIT | 2026-11-29 |
 | Playwright | 1.65.1 | Apache-2.0 | 2026-11-29 |
@@ -111,6 +113,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-11-29 · M00-03 · Für Nutzer fast nichts: `pnpm dev` zeigt eine Platzhalterseite mit dem Arbeitstitel. Darunter steht das Gerüst: 12 Pakete und 2 Apps mit je einem Test, alle Versionen an einer Stelle (pnpm-Katalog), pnpm installiert nichts, was jünger als drei Tage ist oder Installationsskripte ausführen will; Turborepo-Telemetrie aus · `build(repo): monorepo scaffold (M00-03)`
 - 2026-11-29 · M00-02 · Für Nutzer nichts Neues. Werkzeug-Basis festgelegt (ADR-0014): TypeScript 6 statt 7, ESLint 10, Lingui 6, Vite 8, Vitest 5, Node 26, pnpm 12, Hosting auf Cloudflare Workers; alle Specs nennen jetzt dieselben Versionen · `docs(adr): 0014 toolchain baseline (M00-02)`
 - 2026-11-29 · M00-01 · Lizenzen stehen fest und liegen im Repository: Code MPL-2.0 (`LICENSE`, unverändert von mozilla.org), Doku CC BY 4.0 (`docs/LICENSE.md`), Beispielprojekte und Vorlagen CC0 (D-08, ADR-0013). Damit ist der offene Punkt vom 2026-11-25 erledigt · `docs(adr): 0013 CC0 for sample projects and templates (M00-01)`
 
@@ -125,3 +128,5 @@ Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer ne
 ## Bekannte Probleme und offene Punkte
 
 - Rust ist lokal auf 1.91.1 (November 2025); vor der Desktop-App in M08 `rustup update` ausführen.
+- Vorschlag aus dem Sicherheits-Review von M00-03 (Entscheidung des Maintainers, weil Agenten ihre eigenen Rechte nicht ändern): `.claude/settings.json` erlaubt `pnpm *` ohne Nachfrage, also auch `pnpm dlx` (lädt beliebige Pakete und führt sie aus), `pnpm add`, `pnpm approve-builds` und `pnpm config set`. Diese vier besser auf „nachfragen“ stellen.
+- CLAUDE.md (Abschnitt „Hooks“) nennt nur `docs/`, `fixtures/` und `.claude/` als nicht formatiert; seit M00-03 lässt Prettier auch die Leitfäden in der Wurzel (PROGRESS.md, AGENTS.md …) unverändert (`.prettierignore`). Kann bei Gelegenheit ergänzt werden.

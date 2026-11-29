@@ -33,14 +33,14 @@ TypeScript 6 (strict) · Node 26 LTS · pnpm 12 workspaces + Turborepo · Vite 8
 ```
 apps/web  apps/desktop  apps/mcp  apps/mobile (M11)
 packages/core  vault  sync  crypto  markdown  editor  citations  export  ai-interop  ui  i18n  test-utils
-fixtures/samples  e2e  docs  .claude
+fixtures/samples  e2e  scripts  docs  .claude
 ```
 
 `packages/core` has no DOM and no I/O. UI never touches storage or Loro directly — it calls commands. Package imports follow the table in architecture.md (enforced by dependency-cruiser).
 
 ## Commands
 
-Created in task M00-04; until then the repository holds documentation only.
+`build`, `dev`, `typecheck`, `test` and `format` exist since M00-03; the others arrive with M00-04 and with their tools (lint M00-03a, e2e M00-13, Lingui M00-08).
 
 | Command | Purpose |
 |---|---|
@@ -50,6 +50,7 @@ Created in task M00-04; until then the repository holds documentation only.
 | `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests |
 | `pnpm e2e` | Playwright, all browsers × phone/tablet/desktop; filter with `--project` and `--grep` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
+| `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
 | `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s) |
 | `pnpm verify` | Types, lint, dependency rules, unit + property tests, build, budgets — the commit gate |
 | `pnpm i18n:extract` / `pnpm i18n:compile` | Update and compile message catalogs |
@@ -83,6 +84,7 @@ From [docs/tech/quality.md](docs/tech/quality.md#definition-of-done-every-task):
 
 ## Code conventions
 
+- Packages are used as TypeScript source (`exports` → `./src/index.ts`, no build step). Relative imports end in `.ts`, and only erasable TypeScript syntax is allowed (no `enum`, `namespace` or parameter properties), so that Node can run any source file directly (architecture.md, "Workspace conventions": what tsconfig and lint enforce).
 - Validate every boundary with zod: files, paste, imports, AI answers, MCP input, URL parameters, settings.
 - Core logic is deterministic: inject clock and randomness; never call `Date.now()` or `Math.random()` in `packages/core`.
 - IDs only through the core ID helper (`<prefix>-<8 Crockford base32>`); identity never comes from titles or file names.
