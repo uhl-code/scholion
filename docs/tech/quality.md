@@ -8,7 +8,7 @@
 | Property | Vitest + fast-check | CRDT invariants, ledger, merge, segmentation, Markdown round trips, sync convergence | `packages/*/src/**/*.prop.test.ts` |
 | Component | Vitest + Testing Library (happy-dom) | UI components and hooks | `packages/ui`, `apps/web/src/**` |
 | Browser | Vitest browser mode with the Playwright provider (Chromium, Firefox, WebKit) | Code that needs real browser APIs: OPFS, workers, Web Locks, segmentation data of each engine | `packages/*/src/**/*.browser.test.ts(x)` |
-| End-to-end | Playwright (Chromium, Firefox, WebKit; phone, tablet, desktop viewports) | User flows | `e2e/` |
+| End-to-end | Playwright (Chromium, Firefox, WebKit; phone, tablet, desktop viewports) | User flows | `e2e/**/*.spec.ts` |
 | Accessibility | @axe-core/playwright + keyboard-only flows | Every view and dialog, `/dev/gallery` | `e2e/a11y/` |
 | Visual regression | Playwright screenshots | `/dev/gallery` and key screens × light/dark/high contrast × LTR/RTL pseudo-locale | `e2e/visual/` |
 | Export validation | LibreOffice headless, Tectonic, Typst CLI, Pandoc | Golden exports of the samples | `e2e/export/` (nightly) |
@@ -18,7 +18,29 @@
 - Unit, property, component and browser tests are four projects of one Vitest configuration, `scripts/src/vitest/config.ts`. The file name alone chooses the project: `*.test.ts` unit (Node), `*.prop.test.ts` property (Node), `*.test.tsx` component (happy-dom), `*.browser.test.ts` or `*.browser.test.tsx` browser. Every package runs the configuration from its own folder: `test` runs unit and component tests, `test:prop` and `test:browser` exist only in packages that have such files. A test in `scripts/` fails when a file named like a test fits no project, or when its package has no script for its project, so that no test is silently left out. The setup files live in `packages/test-utils/src/vitest/`, next to a sample test for each of the property, component and browser projects.
 - Property tests run with fast-check's defaults (100 runs, shrinking on); fast-check prints the seed and path of a failing run. `FC_NUM_RUNS` raises the runs (nightly runs), and `FC_SEED` replays a printed seed (`FC_SEED=… pnpm test:prop`); malformed values stop the run before any test starts.
 - Coverage targets: `packages/core`, `vault`, `markdown`, `ai-interop` ≥ 90 % lines and branches; other packages ≥ 75 %; coverage is a signal, not a goal — property tests matter more.
-- No live network in tests: lookups, AI answers and Zotero responses are recorded fixtures.
+- No live network in tests: lookups, AI answers and Zotero responses are recorded fixtures. In the browsers of the end-to-end tests a guard enforces this (below); for the Vitest runners and for Node code in Playwright specs the guard follows with M00-13d.
+
+## End-to-end tests
+
+- `pnpm e2e` builds the web app (from Turborepo's cache when nothing changed) and runs Playwright from the workspace package `e2e/` against the production build, which `vite preview` serves on `127.0.0.1:4390` — a port of its own, and never a server that is already running. Arguments pass through: `pnpm e2e --project chromium-phone`, `pnpm e2e --grep M00-13a`. Playwright's cache of compiled specs stays in `e2e/node_modules/.cache/` instead of its default, a folder in `/tmp` that other users of the machine could create first.
+- Projects are named `<engine>-<form factor>`, for every engine that runs here ([Browser engines](#browser-engines)): `chromium-phone` … `webkit-desktop`, nine in CI. One size per form factor in every engine, inside the breakpoints of [principles-and-layout.md](../ux/principles-and-layout.md#breakpoints-and-layouts):
+
+  | Form factor | Viewport | Scale | Touch | User agent and mobile emulation |
+  |---|---|---|---|---|
+  | phone | 360 × 780 | 3 | yes | Chromium as a Samsung Galaxy, WebKit as an iPhone |
+  | tablet | 820 × 1180 | 2 | yes | Chromium as a Galaxy Tab, WebKit as an iPad |
+  | desktop | 1280 × 800 | 1 | no | each engine's desktop browser |
+
+  Playwright's Firefox has no mobile emulation, so its phone and tablet projects are desktop Firefox in that window with touch. Tests run in `en-US` and UTC unless a test sets otherwise; traces and screenshots of failed tests stay in `e2e/test-results/`.
+- Playwright files end in `.spec.ts`; `*.test.ts` files in `e2e/` are Vitest tests of the helpers themselves. Accessibility checks live in `e2e/a11y/`, visual and performance tests in `e2e/visual/` and `e2e/perf/`.
+- Every spec imports `test` and `expect` from `e2e/support/test.ts`. A lint rule lets only that file import Playwright's own `test` or its bare `chromium`, `firefox`, `webkit` and `request` objects, which would start browsers or request contexts without the guards; `expect`, `devices` and types may come from `@playwright/test`. Two guards fail a test after it ran, with a list of what they saw:
+  - **Console guard:** `console.error`, `console.warn`, a failed `console.assert`, an uncaught error or an unhandled rejection in any page or worker of the context (definition of done, point 5).
+  - **Network guard:** each test worker starts a trap — an HTTP proxy on loopback that refuses every request (502, or 403 for a `CONNECT` tunnel) and notes it — and launches its browser with that proxy; only `localhost`, `127.0.0.1` and `[::1]` bypass it. Playwright's `request` fixture gets the same proxy. Whatever reaches the trap during a test fails that test, even when the page caught the error; whatever arrives between tests (a beacon sent while a page closes) fails the run when the worker ends. A proxy sees what Playwright's routes miss: redirect hops, dedicated and shared workers, service workers, beacons, contexts a test opens with `browser.newContext()`, and requests Playwright sends for a test (`page.request`, `route.fetch()`). Routes would also switch off the HTTP cache, which offline and performance tests need. Recorded responses stay possible: a test fulfils a remote URL with `page.route(…).fulfill(…)`, which never reaches the network — but a recorded redirect to a remote URL is followed, so the recording covers every hop.
+  - Use `127.0.0.1` or `localhost` for local servers in tests; another loopback address such as `127.0.0.2` goes into the trap.
+  - Limits: traffic that bypasses an HTTP proxy is not seen — DNS lookups for prefetching (`dns-prefetch`, `preconnect`, hovered links), WebRTC over UDP (STUN) and WebTransport (QUIC); the WebRTC sync of M09 needs a guard of its own. Node code in a spec (a plain `fetch`, an npm client) is not proxied; M00-13d covers it. Any loopback port passes, so a test could reach a local service such as an AI endpoint; tests must not.
+- The project `guards` tests the guards themselves: it runs the fixture tests in `e2e/guards/fixtures/` in a nested Playwright in every engine that runs here, with only the environment variables it needs, and checks from the JSON report that the loopback test passed (pages, `data:` and `blob:` URLs, the `request` fixture) and that each other test failed, and only because of a guard: a console error, a console warning, an uncaught error, an unhandled rejection, a `fetch` the page catches, a recorded redirect to a remote URL, a WebSocket from a worker, a request through the `request` fixture, and a request from a context the test opened itself.
+- `expectNoAxeViolations(page)` (`e2e/support/axe.ts`) runs axe-core with the rules tagged WCAG 2.0, 2.1 and 2.2 level A and AA plus axe's best practices, and lists each violation with its rule, impact and elements.
+- `pnpm verify` does not run the end-to-end tests; the `/verify` skill runs those relevant to a change, and CI runs all of them (M00-14).
 
 ## Required property tests
 
@@ -92,7 +114,7 @@ A synthetic project generator (`packages/test-utils/src/generate.ts`) creates re
 
 ### Browser engines
 
-Vitest browser mode and Playwright (M00-13a) ask one function which engines to launch, `chooseEngines` in `packages/test-utils/src/engines.ts`:
+Vitest browser mode and Playwright ask one function which engines to launch, `chooseEngines` in `packages/test-utils/src/engines.ts`:
 
 - CI (`CI` set) runs Chromium, Firefox and WebKit.
 - Locally, Playwright builds WebKit only for Ubuntu and Debian (and their derivatives), macOS and Windows. On other Linux distributions it is left out, and every run says so. Checked on 2026-11-29 on the maintainer's CachyOS laptop with Playwright 1.65.1: Chromium 159 and Firefox 159 run, WebKit fails because the Ubuntu libraries ICU 74, `libxml2.so.2` and libjxl 0.8 are missing. WebKit then runs in CI only (from M00-14), and real Safari is checked on the iPad.

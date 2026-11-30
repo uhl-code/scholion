@@ -15,7 +15,7 @@
     "test": "TURBO_TELEMETRY_DISABLED=1 turbo run test",
     "test:prop": "TURBO_TELEMETRY_DISABLED=1 turbo run test:prop",
     "test:browser": "TURBO_TELEMETRY_DISABLED=1 turbo run test:browser",
-    "e2e": "node scripts/src/later.ts M00-13a Playwright",
+    "e2e": "TURBO_TELEMETRY_DISABLED=1 turbo run build --filter @scholion/web --output-logs=errors-only && PLAYWRIGHT_TRANSFORM_CACHE_DIR=node_modules/.cache/playwright-transform pnpm --filter @scholion/e2e exec playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "node scripts/src/deps/cli.ts",

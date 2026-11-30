@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - scripts
+  - e2e
 
 # Supply chain (docs/tech/security-privacy-legal.md#supply-chain).
 # Dependency lifecycle scripts never run unless the package is listed here after review, with a
@@ -30,9 +31,11 @@ shellEmulator: true
 
 # Every external version lives here; package.json files refer to it with "catalog:".
 catalog:
+  '@axe-core/playwright': 4.14.1
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/compat': 2.1.1
   '@eslint/js': 10.0.1
+  '@playwright/test': 1.65.1
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   '@types/node': 26.6.11

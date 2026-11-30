@@ -40,7 +40,7 @@ fixtures/samples  e2e  scripts  docs  .claude
 
 ## Commands
 
-All root scripts exist since M00-04. Those whose tool arrives later — `e2e` (M00-13a), `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
+All root scripts exist since M00-04. Those whose tool arrives later — `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
 
 | Command | Purpose |
 |---|---|
@@ -49,7 +49,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `e2e` (M
 | `pnpm build` | Production build of all apps |
 | `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests (`FC_NUM_RUNS` raises the runs, `FC_SEED` replays a failure) |
 | `pnpm test:browser` | Tests in real browsers (Vitest browser mode): Chromium and Firefox, WebKit in CI and on Ubuntu, Debian, macOS and Windows; browsers once per Playwright version with `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` |
-| `pnpm e2e` | Playwright, all browsers × phone/tablet/desktop; filter with `--project` and `--grep` |
+| `pnpm e2e` | Builds the web app, then Playwright: every engine here × phone/tablet/desktop against the production build; filter with `--project chromium-phone` and `--grep` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |
@@ -96,7 +96,7 @@ From [docs/tech/quality.md](docs/tech/quality.md#definition-of-done-every-task):
 - No `any`, no `@ts-ignore` (use `@ts-expect-error` with a reason), no non-null `!` without a comment, no disabled lint rule without a reason.
 - Interactive UI uses React Aria Components; styles use design tokens; product name only through `APP_NAME`, never hard-coded in strings.
 - Work longer than 8 ms leaves the main thread or runs in idle slices; heavy modules load lazily; budgets in quality.md are tests.
-- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/`; names start with the feature ID; no network in tests — recorded fixtures only.
+- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/` (`*.spec.ts`, importing `test` from `e2e/support/test.ts`); names start with the feature ID; no network in tests — recorded fixtures only.
 - Comments explain why, not what. Keep files focused (split at ~400 lines).
 
 ## Security and trust boundaries

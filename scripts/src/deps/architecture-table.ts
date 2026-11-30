@@ -2,7 +2,7 @@ import { sectionLines, tableRows } from '../markdown.ts';
 import type { PackageRow } from './rules.ts';
 
 function dirOf(name: string): string {
-  return name.includes('/') || name === 'scripts' ? name : `packages/${name}`;
+  return name.includes('/') || name === 'scripts' || name === 'e2e' ? name : `packages/${name}`;
 }
 
 /**

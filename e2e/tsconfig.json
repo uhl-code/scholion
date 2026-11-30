@@ -1,0 +1,13 @@
+{
+  // Specs, helpers and the configuration run in Node; the callbacks of page.evaluate run in the
+  // browser, so the DOM types of the base configuration stay. Node's module rules require the
+  // `.ts` ending on relative imports.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "test-results", "playwright-report"]
+}

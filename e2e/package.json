@@ -1,0 +1,23 @@
+{
+  "name": "@scholion/e2e",
+  "private": true,
+  "description": "End-to-end tests: Playwright in Chromium, Firefox and WebKit on phone, tablet and desktop",
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run --config ../scripts/src/vitest/config.ts --project unit --project component"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@scholion/core": "workspace:*",
+    "@scholion/test-utils": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

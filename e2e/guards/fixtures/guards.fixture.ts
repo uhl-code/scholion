@@ -1,0 +1,134 @@
+// Fixture tests of the guards, run by e2e/guards/guards.spec.ts in a nested Playwright. The first
+// must pass; every other one must fail, and only because a guard saw what it did — each catches
+// its own errors, so no other assertion can make it fail.
+import { createServer } from 'node:http';
+import { expect, test } from '../../support/test.ts';
+
+/** A remote address that never answers: TEST-NET-1 is reserved for documentation (RFC 5737). */
+const REMOTE = '192.0.2.1';
+
+const PAGE = '<!doctype html><html lang="en"><title>Guards</title><main><h1>Guards</h1></main>';
+const server = createServer((_request, response) => {
+  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  response.end(PAGE);
+});
+
+test.beforeAll(async () => {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+});
+
+test.afterAll(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => {
+      if (error === undefined) resolve();
+      else reject(error);
+    });
+  });
+});
+
+function origin(): string {
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('The server is not on TCP.');
+  return `http://127.0.0.1:${String(address.port)}`;
+}
+
+/** Runs in the page: fetches `url` and says whether the server behind it answered. */
+function fetchOutcome(url: string): Promise<string> {
+  return fetch(url).then(
+    (response) => (response.ok ? 'answered' : 'stopped'),
+    () => 'stopped',
+  );
+}
+
+test('passes: pages, data and requests on loopback', async ({ page, request }) => {
+  await page.goto(origin());
+  const status = await page.evaluate(async (url) => (await fetch(url)).status, origin());
+  const local = await page.evaluate(async () => {
+    const blob = URL.createObjectURL(new Blob(['blob']));
+    return [await (await fetch('data:text/plain,data')).text(), await (await fetch(blob)).text()];
+  });
+  const fromTest = await request.get(origin());
+
+  expect(status).toBe(200);
+  expect(local).toEqual(['data', 'blob']);
+  expect(fromTest.status()).toBe(200);
+});
+
+test('fails: console.error', async ({ page }) => {
+  await page.goto(origin());
+  await page.evaluate(() => {
+    console.error('M00-13a deliberate console error');
+  });
+});
+
+test('fails: console.warn', async ({ page }) => {
+  await page.goto(origin());
+  await page.evaluate(() => {
+    console.warn('M00-13a deliberate console warning');
+  });
+});
+
+test('fails: an uncaught error', async ({ page }) => {
+  await page.goto(origin());
+  const uncaught = page.waitForEvent('pageerror');
+  await page.evaluate(() => {
+    setTimeout(() => {
+      throw new Error('M00-13a deliberate uncaught error');
+    });
+  });
+  await uncaught;
+});
+
+test('fails: an unhandled rejection', async ({ page }) => {
+  await page.goto(origin());
+  const unhandled = page.waitForEvent('pageerror');
+  await page.evaluate(() => {
+    void Promise.reject(new Error('M00-13a deliberate unhandled rejection'));
+  });
+  await unhandled;
+});
+
+test('fails: a fetch to a remote address that the page catches', async ({ page }) => {
+  await page.goto(origin());
+  expect(await page.evaluate(fetchOutcome, `http://${REMOTE}/data.json`)).toBe('stopped');
+});
+
+test('fails: a recorded redirect to a remote address', async ({ page }) => {
+  await page.goto(origin());
+  // Recorded like a DOI lookup: the recording answers, but the hop it points to is live.
+  await page.route('**/doi/*', (route) =>
+    route.fulfill({ status: 302, headers: { location: `http://${REMOTE}/landing` } }),
+  );
+  expect(await page.evaluate(fetchOutcome, `${origin()}/doi/10.1000-1`)).toBe('stopped');
+});
+
+test('fails: a WebSocket to a remote address in a worker', async ({ page }) => {
+  await page.goto(origin());
+  const outcome = await page.evaluate((url) => {
+    const code = `const socket = new WebSocket(${JSON.stringify(url)});
+      socket.addEventListener('close', () => postMessage('stopped'));`;
+    const worker = new Worker(URL.createObjectURL(new Blob([code])));
+    return new Promise<unknown>((resolve) => {
+      worker.addEventListener('message', (event) => {
+        resolve(event.data);
+      });
+    });
+  }, `wss://${REMOTE}/socket`);
+  expect(outcome).toBe('stopped');
+});
+
+test('fails: a request the test sends itself', async ({ request }) => {
+  const outcome = await request.get(`http://${REMOTE}/api`).then(
+    (response) => (response.ok() ? 'answered' : 'stopped'),
+    () => 'stopped',
+  );
+  expect(outcome).toBe('stopped');
+});
+
+test('fails: a request from a context the test opens itself', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(origin());
+  expect(await page.evaluate(fetchOutcome, `http://${REMOTE}/other.json`)).toBe('stopped');
+  await context.close();
+});

@@ -121,6 +121,15 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'uses-ui.ts': "export { view } from '@scholion/ui';",
     },
   },
+  e2e: {
+    devDependencies: ['@scholion/core', '@scholion/test-utils', '@scholion/vault', '@scholion/web'],
+    files: {
+      'uses-core.ts':
+        "export { APP } from '@scholion/core';\nexport { fake } from '@scholion/test-utils';",
+      'uses-vault.ts': "export { VAULT } from '@scholion/vault';",
+      'uses-app.ts': "export { WEB } from '@scholion/web';",
+    },
+  },
   scripts: {
     dependencies: ['@scholion/web', '@scholion/core'],
     files: {
@@ -133,7 +142,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
 const NPM_PACKAGES = ['zod', 'left-pad', 'react', 'vitest', 'vite'];
 
 function manifestName(dir: string): string {
-  return dir === 'scripts' ? '@scholion/scripts' : `@scholion/${path.basename(dir)}`;
+  return `@scholion/${path.basename(dir)}`;
 }
 
 function write(file: string, content: string): void {
@@ -284,6 +293,16 @@ describe('the dependency rules on a fixture workspace', () => {
     expect(reported('scripts/src/check.ts')).toEqual([]);
   });
 
+  it('M00-13a e2e tests import test-utils and core, and reach the app only through the browser', () => {
+    expect(reported('e2e/src/uses-core.ts')).toEqual([]);
+    expect(reported('e2e/src/uses-vault.ts')).toEqual([
+      'e2e-allowed-packages → packages/vault/src/index.ts',
+    ]);
+    expect(reported('e2e/src/uses-app.ts')).toEqual([
+      'not-to-app-or-scripts → apps/web/src/index.ts',
+    ]);
+  });
+
   it('M00-03b rejects a relative import into another package', () => {
     expect(reported('packages/vault/src/relative-core.ts')).toEqual([
       'no-relative-import-across-packages → packages/core/src/index.ts',
@@ -372,6 +391,8 @@ describe('the dependency rules on a fixture workspace', () => {
       'packages/vault/src/missing.ts',
       'packages/vault/src/cycle-a.ts',
       'packages/vault/src/cycle-b.ts',
+      'e2e/src/uses-vault.ts',
+      'e2e/src/uses-app.ts',
     ]);
     expect(violations.filter(({ from }) => !expected.has(from))).toEqual([]);
   });

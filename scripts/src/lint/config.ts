@@ -14,6 +14,23 @@ import { scholionPlugin } from './import-extension.ts';
 
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'];
 
+/**
+ * Playwright exports that start tests, browsers or request contexts without the guards of
+ * e2e/support/test.ts (docs/tech/quality.md#end-to-end-tests); only that file may import them.
+ */
+const UNGUARDED_PLAYWRIGHT = [
+  'default',
+  'test',
+  '_baseTest',
+  'chromium',
+  'firefox',
+  'webkit',
+  'request',
+];
+
+const E2E_GUARDS =
+  'Import test from e2e/support/test.ts, which adds the console and network guards (docs/tech/quality.md).';
+
 const DETERMINISM =
   'packages/core is deterministic: take the clock or the random source as an argument (AGENTS.md, Code conventions).';
 
@@ -77,6 +94,9 @@ export function createLintConfig(root: string): Linter.Config[] {
       '**/dist/',
       '**/coverage/',
       '**/.turbo/',
+      '**/test-results/',
+      '**/playwright-report/',
+      '**/blob-report/',
       'docs/',
       'fixtures/',
       '.claude/',
@@ -152,6 +172,32 @@ export function createLintConfig(root: string): Linter.Config[] {
     {
       files: TEST_FILES.map((pattern) => `packages/core/${pattern}`),
       rules: { 'no-restricted-syntax': ['error', ...CORE_SYNTAX, ...TEST_SYNTAX] },
+    },
+    {
+      // e2e/ has no React; Playwright's fixtures receive a function named `use`, which the hooks
+      // rule would take for React's `use`.
+      files: ['e2e/**'],
+      rules: { 'react-hooks/rules-of-hooks': 'off' },
+    },
+    {
+      // A spec or helper that imports Playwright's own `test` runs without the guards.
+      files: ['e2e/**'],
+      ignores: ['e2e/support/test.ts'],
+      rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: '@playwright/test',
+                importNames: UNGUARDED_PLAYWRIGHT,
+                message: E2E_GUARDS,
+                allowTypeImports: true,
+              },
+            ],
+          },
+        ],
+      },
     },
   );
 }

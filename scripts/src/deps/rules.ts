@@ -5,7 +5,7 @@ import type { IForbiddenRuleType } from 'dependency-cruiser';
  * this list and that table equal, so a change to either fails until the other follows.
  */
 export interface PackageRow {
-  /** Workspace directory: `packages/<name>`, `apps/<name>` or `scripts`. */
+  /** Workspace directory: `packages/<name>`, `apps/<name>`, `e2e` or `scripts`. */
   readonly dir: string;
   /** Names of the `packages/*` this one may import, or `all` of them. */
   readonly mayImport: readonly string[] | 'all';
@@ -39,6 +39,7 @@ export const DEPENDENCY_TABLE: readonly PackageRow[] = [
     mayImport: ['core', 'vault', 'crypto', 'markdown', 'citations', 'ai-interop'],
     neverReact: true,
   },
+  { dir: 'e2e', mayImport: ['test-utils', 'core'] },
   { dir: 'scripts', mayImport: 'all' },
 ];
 
@@ -49,7 +50,7 @@ export const TEST_FILE = String.raw`\.test\.tsx?$`;
 /** Build configuration of an app or package: runs in Node at build time, never ships. */
 export const TOOLING_FILE = String.raw`^(?:apps|packages)/[^/]+/(?:config/|[^/]+\.config\.ts$)`;
 /** Captures the workspace package a path belongs to as `$1`. */
-const PACKAGE_ROOT = String.raw`^((?:apps|packages)/[^/]+|scripts)/`;
+const PACKAGE_ROOT = String.raw`^((?:apps|packages)/[^/]+|e2e|scripts)/`;
 
 /**
  * The resolved path of an npm package. pnpm resolves into
@@ -174,9 +175,10 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
   },
   {
     name: 'not-to-app-or-scripts',
-    comment: `No package imports from an app or from scripts, and no app from another app (${SPEC})`,
+    comment: `No package or e2e test imports from an app or from scripts, and no app from another app (${SPEC})`,
     severity: 'error',
-    from: { path: String.raw`^((?:apps|packages)/[^/]+)/` },
+    // e2e tests reach the app only through the browser.
+    from: { path: String.raw`^((?:apps|packages)/[^/]+|e2e)/` },
     to: { path: '^(apps/[^/]+|scripts)/', pathNot: '^$1/' },
   },
   {

@@ -5,8 +5,9 @@
 # keep their hand-made layout.
 docs/
 /*.md
-# Sample projects must stay byte-identical to what the app generates.
-fixtures/
+# Sample projects must stay byte-identical to what the app generates (the root folder only;
+# e2e/guards/fixtures/ holds test code).
+/fixtures/
 # Claude Code configuration.
 .claude/
 

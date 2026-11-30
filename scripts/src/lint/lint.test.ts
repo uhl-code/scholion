@@ -112,6 +112,22 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "test.describe.only('now', () => undefined);",
     "test.fixme('broken', () => undefined);",
   ].join('\n'),
+  'e2e/open.spec.ts': [
+    "import { expect, test } from '@playwright/test';",
+    "import type { Page } from '@playwright/test';",
+    'export const check = (page: Page) => [expect, test, page];',
+  ].join('\n'),
+  'e2e/support/test.ts': [
+    "import { expect, test as base } from '@playwright/test';",
+    'export const test = base;',
+    'export { expect };',
+  ].join('\n'),
+  'e2e/support/helper.ts': [
+    "import { chromium, devices, expect, test } from '@playwright/test';",
+    "import playwright from '@playwright/test';",
+    "import type { Page } from '@playwright/test';",
+    'export const all = (page: Page) => [chromium, devices, expect, test, playwright, page];',
+  ].join('\n'),
   'apps/mcp/src/log.ts': ["console.log('started');", "console.error('failed');"].join('\n'),
   'scripts/src/log.ts': "console.log('report');",
 };
@@ -290,6 +306,18 @@ describe('the guards of tests and output', () => {
     ]);
   });
 
+  it('M00-13a e2e code takes test from the guarded support/test.ts, never from Playwright', () => {
+    const rule = '@typescript-eslint/no-restricted-imports';
+    expect(reported('e2e/open.spec.ts', rule)).toEqual([`1:${rule}`]);
+    // test, chromium and the default export; devices, expect and types stay allowed.
+    expect(reported('e2e/support/helper.ts', rule)).toEqual([
+      `1:${rule}`,
+      `1:${rule}`,
+      `2:${rule}`,
+    ]);
+    expect(reported('e2e/support/test.ts', rule)).toEqual([]);
+  });
+
   it('M00-03a rejects console.log in apps and packages, not in scripts', () => {
     expect(reported('apps/mcp/src/log.ts')).toEqual(['1:no-console']);
     expect(reported('scripts/src/log.ts')).toEqual([]);
@@ -319,11 +347,18 @@ describe('the configuration of this repository', () => {
     expect(configs).toEqual(['eslint.config.js']);
   });
 
-  // The rules cover TypeScript only; JavaScript in the product would pass without them.
-  it('M00-03a apps and packages hold no JavaScript sources', () => {
-    const scripts = globSync(['{apps,packages}/**/*.{js,jsx,mjs,cjs}'], {
+  // The rules cover TypeScript only; JavaScript in the product or the e2e tests would pass without them.
+  it('M00-03a apps, packages and e2e hold no JavaScript sources', () => {
+    const scripts = globSync(['{apps,packages,e2e}/**/*.{js,jsx,mjs,cjs}'], {
       cwd: REPO_ROOT,
-      exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**', '**/target/**'],
+      exclude: [
+        '**/node_modules/**',
+        '**/dist/**',
+        '**/coverage/**',
+        '**/target/**',
+        '**/test-results/**',
+        '**/playwright-report/**',
+      ],
     });
     expect(scripts).toEqual([]);
   });

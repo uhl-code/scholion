@@ -25,7 +25,7 @@ export interface DependencyReport {
 }
 
 /** The folders that hold workspace packages. */
-const SOURCE_DIRS = ['apps', 'packages', 'scripts'];
+const SOURCE_DIRS = ['apps', 'packages', 'e2e', 'scripts'];
 
 function cruiseOptions(root: string, rules: IForbiddenRuleType[]): ICruiseOptions {
   return {
