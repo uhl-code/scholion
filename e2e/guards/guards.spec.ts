@@ -1,43 +1,17 @@
 // Self-test of the guards in support/test.ts: runs the fixture tests in guards/fixtures/ in a
 // nested Playwright, in every engine that runs here, and checks from its JSON report that each
 // one passed or failed as it should, and failed only because of its guard.
-import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { enginesHere } from '@scholion/test-utils/engines';
+import { runNested } from '@scholion/test-utils/nested-run';
 import { z } from 'zod';
 import { expect, test } from '../support/test.ts';
 
 const CLI = fileURLToPath(import.meta.resolve('@playwright/test/cli'));
 const CONFIG = fileURLToPath(new URL('fixtures/playwright.config.ts', import.meta.url));
-
-/**
- * What the nested run inherits: the engine choice, where the browsers and temporary files are,
- * and what each OS needs to start them. Nothing else, so that a variable set for the outer run
- * (PW_TEST_CONNECT_WS_ENDPOINT, PW_TEST_REUSE_CONTEXT, a JSON report file) cannot redirect it.
- */
-const PASSED_ENV = [
-  'CI',
-  'SCHOLION_WEBKIT',
-  'PLAYWRIGHT_BROWSERS_PATH',
-  'PLAYWRIGHT_TRANSFORM_CACHE_DIR',
-  'PATH',
-  'HOME',
-  'TMPDIR',
-  'XDG_CACHE_HOME',
-  'XDG_RUNTIME_DIR',
-  'DISPLAY',
-  'WAYLAND_DISPLAY',
-  'LANG',
-  // Windows
-  'SystemRoot',
-  'USERPROFILE',
-  'LOCALAPPDATA',
-  'TEMP',
-  'TMP',
-];
 
 const error = z.object({ message: z.string().optional() });
 const spec = z.object({
@@ -76,7 +50,7 @@ function outcomeOf(engine: string, title: string): Outcome | undefined {
   return outcomes.get(`${engine} › ${title}`);
 }
 
-test('M00-13a pages, data: and blob: URLs and requests on loopback pass the guards', () => {
+test('M00-13a, M00-13d requests on loopback pass the guards from the page and from Node, as do data: and blob: URLs', () => {
   for (const engine of enginesHere().engines) {
     expect(outcomeOf(engine, 'passes: pages, data and requests on loopback'), engine).toEqual({
       status: 'expected',
@@ -135,6 +109,12 @@ const GUARDED = [
     line: 'CONNECT 192.0.2.1:80',
   },
   {
+    name: "M00-13d a remote request from the spec's own Node code fails its test",
+    fixture: "fails: a fetch from the spec's own Node code that it catches",
+    guard: 'Network',
+    line: 'Node TCP 192.0.2.1:80',
+  },
+  {
     name: 'M00-13a a remote request from a context the test opens itself fails it',
     fixture: 'fails: a request from a context the test opens itself',
     guard: 'Network',
@@ -174,17 +154,17 @@ for (const { name, fixture, guard, line } of GUARDED) {
 async function runFixtures(): Promise<Map<string, Outcome>> {
   const output = mkdtempSync(path.join(tmpdir(), 'scholion-guards-'));
   try {
-    const env: NodeJS.ProcessEnv = { FORCE_COLOR: '0' };
-    for (const name of PASSED_ENV)
-      if (process.env[name] !== undefined) env[name] = process.env[name];
-    const run = await runNode(
+    // The nested run inherits only what it needs (nested-run.ts), so that a variable set for this run
+    // (PW_TEST_CONNECT_WS_ENDPOINT, PW_TEST_REUSE_CONTEXT, a JSON report file) cannot redirect it.
+    const run = await runNested(
       [CLI, 'test', '--config', CONFIG, '--reporter', 'json', '--output', output],
-      env,
+      // Inside the 120 s the project `guards` gives each test, its beforeAll included.
+      { timeout: 100_000 },
     );
     const parsed = report.safeParse(parseJson(run.stdout));
     if (run.code !== 1 || !parsed.success || parsed.data.errors.length > 0) {
       throw new Error(
-        `The nested Playwright run did not end as expected (exit code ${String(run.code)}):\n${run.stderr}\n${run.stdout.slice(0, 2000)}`,
+        `The nested Playwright run did not end as expected (${run.timedOut ? 'killed after 100 s' : `exit code ${String(run.code)}`}):\n${run.stderr}\n${run.stdout.slice(0, 2000)}`,
       );
     }
     return new Map(
@@ -214,21 +194,4 @@ function parseJson(text: string): unknown {
 
 function specsOf(node: Suite): z.infer<typeof spec>[] {
   return [...(node.specs ?? []), ...(node.suites ?? []).flatMap(specsOf)];
-}
-
-function runNode(
-  args: readonly string[],
-  env: NodeJS.ProcessEnv,
-): Promise<{ code: number | null; stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
-    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
-    child.on('error', reject);
-    child.on('close', (code) => {
-      resolve({ code, stdout, stderr });
-    });
-  });
 }

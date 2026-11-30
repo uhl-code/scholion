@@ -39,6 +39,24 @@ export function projectsOf(file: string): ProjectName[] {
   );
 }
 
+/**
+ * The files a project runs: its tests, or — for the self-tests of the guards, which run the shared
+ * configuration on files that must fail — the fixtures named like them, `.fixture.` for `.test.`.
+ */
+export function filesOf(
+  project: ProjectName,
+  kind: 'tests' | 'fixtures',
+): { include: string[]; exclude: string[] } {
+  const named = (patterns: readonly string[]): string[] =>
+    kind === 'tests'
+      ? [...patterns]
+      : patterns.map((pattern) => pattern.replace('.test.', '.fixture.'));
+  return {
+    include: named(PROJECTS[project].include),
+    exclude: [...IGNORED, ...named(PROJECTS[project].exclude)],
+  };
+}
+
 /** The script line that runs `projects` with the shared configuration from package `dir`. */
 export function expectedScript(dir: string, projects: readonly ProjectName[]): string {
   const config = path.posix.relative(dir, CONFIG_PATH);

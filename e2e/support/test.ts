@@ -1,15 +1,23 @@
 // `test` and `expect` for every spec in e2e/ — Playwright's, with the console guard on the
-// `context` fixture and the network guard on every browser, request context and test, so that
-// every test has them without asking. A lint rule keeps specs from importing @playwright/test's
-// own `test` and losing the guards (docs/tech/quality.md#end-to-end-tests).
+// `context` fixture and the network guard on every browser, request context and test, and on the
+// spec's own Node code, so that every test has them without asking. A lint rule keeps specs from
+// importing @playwright/test's own `test` and losing the guards (docs/tech/quality.md#end-to-end-tests).
 import { test as base, expect } from '@playwright/test';
-import { watchConsole } from './console-guard.ts';
 import {
+  guardNodeNetwork,
   LOOPBACK_BYPASS,
   type NetworkTrap,
   networkReport,
   startNetworkTrap,
-} from './network-trap.ts';
+} from '@scholion/test-utils/network';
+import { watchConsole } from './console-guard.ts';
+
+// A spec's own Node code (a plain fetch, an npm client) bypasses the browser's proxy; this guard
+// stops it in the process itself, from the moment a spec imports this file.
+const nodeGuard = guardNodeNetwork();
+
+/** Requests of tests marked to fail (`test.fail()`), which would count the guard's error as theirs. */
+const inFailingTests: string[] = [];
 
 interface WorkerFixtures {
   networkTrap: NetworkTrap;
@@ -25,7 +33,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     async ({}, use) => {
       const trap = await startNetworkTrap();
       await use(trap);
-      const late = networkReport(await trap.close(), 'after their test had ended');
+      // A beacon sent while a page closed, or Node code in beforeAll, afterAll or at import.
+      const outside = [...(await trap.close()), ...nodeGuard.takeOutsideTests()];
+      const late = [
+        ...networkReport(outside, 'outside any test'),
+        ...networkReport(inFailingTests.splice(0), 'in tests marked to fail'),
+      ];
       if (late.length > 0) throw new Error(late.join('\n'));
     },
     { scope: 'worker' },
@@ -52,10 +65,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
 
   networkGuard: [
-    async ({ networkTrap }, use) => {
+    async ({ networkTrap }, use, testInfo) => {
       networkTrap.beginTest();
+      nodeGuard.beginTest();
       await use(undefined);
-      const report = networkReport(networkTrap.endTest(), 'during this test');
+      const requests = [...networkTrap.endTest(), ...nodeGuard.endTest()];
+      if (testInfo.expectedStatus === 'failed') {
+        inFailingTests.push(...requests);
+        return;
+      }
+      const report = networkReport(requests, 'during this test');
       if (report.length > 0) throw new Error(report.join('\n'));
     },
     { auto: true },

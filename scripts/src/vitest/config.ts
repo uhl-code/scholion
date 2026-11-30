@@ -7,8 +7,8 @@ import { enginesHere } from '@scholion/test-utils/engines';
 import type { FastCheckSettings } from '@scholion/test-utils/vitest-settings';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
-import { IGNORED, PROJECTS, type ProjectName } from './projects.ts';
-import { fastCheckSettings } from './settings.ts';
+import { filesOf, type ProjectName } from './projects.ts';
+import { fastCheckSettings, fixtureRun } from './settings.ts';
 
 // A path, not an import: Vitest loads setup files inside the test run, from the package they
 // belong to, so their imports (fast-check, Testing Library) resolve from packages/test-utils.
@@ -16,13 +16,28 @@ const setupFile = (name: string): string =>
   fileURLToPath(new URL(`../../../packages/test-utils/src/vitest/${name}`, import.meta.url));
 
 const fastCheck: FastCheckSettings = fastCheckSettings(process.env);
+// SCHOLION_VITEST_FIXTURES=1 runs the fixture files of the guards' self-tests instead of the tests.
+const kind = fixtureRun(process.env) ? 'fixtures' : 'tests';
+const files = (project: ProjectName): { include: string[]; exclude: string[] } =>
+  filesOf(project, kind);
+
+// Registered first, so that its after-hooks run last (docs/tech/quality.md#no-live-network).
+const networkGuard = setupFile('network-setup.ts');
 
 export default defineConfig({
   test: {
+    // After-hooks run in reverse order of registration (Vitest's default, pinned): the network
+    // guard's, registered first by its setup file, run last.
+    sequence: { hooks: 'stack' },
     projects: [
       {
         extends: true,
-        test: { name: 'unit', environment: 'node', ...files('unit') },
+        test: {
+          name: 'unit',
+          environment: 'node',
+          ...files('unit'),
+          setupFiles: [networkGuard],
+        },
       },
       {
         extends: true,
@@ -30,7 +45,7 @@ export default defineConfig({
           name: 'prop',
           environment: 'node',
           ...files('prop'),
-          setupFiles: [setupFile('property-setup.ts')],
+          setupFiles: [networkGuard, setupFile('property-setup.ts')],
           provide: { fastCheck },
         },
       },
@@ -40,7 +55,7 @@ export default defineConfig({
           name: 'component',
           environment: 'happy-dom',
           ...files('component'),
-          setupFiles: [setupFile('component-setup.ts')],
+          setupFiles: [networkGuard, setupFile('component-setup.ts')],
         },
       },
       {
@@ -63,10 +78,3 @@ export default defineConfig({
     ],
   },
 });
-
-function files(project: ProjectName): { include: string[]; exclude: string[] } {
-  return {
-    include: [...PROJECTS[project].include],
-    exclude: [...IGNORED, ...PROJECTS[project].exclude],
-  };
-}

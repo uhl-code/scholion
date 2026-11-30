@@ -8,6 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./engines": "./src/engines.ts",
+    "./nested-run": "./src/nested-run.ts",
+    "./network": "./src/network/index.ts",
     "./vitest-settings": "./src/vitest/settings.ts"
   },
   "scripts": {

@@ -37,6 +37,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/src/vitest/**",
         "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/network/**",
         "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
         "$TURBO_ROOT$/pnpm-lock.yaml"
       ],
@@ -48,6 +49,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/src/vitest/**",
         "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/network/**",
         "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
         "$TURBO_ROOT$/pnpm-lock.yaml"
       ],
@@ -60,6 +62,7 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/scripts/src/vitest/**",
         "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
+        "$TURBO_ROOT$/packages/test-utils/src/network/**",
         "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
         "$TURBO_ROOT$/pnpm-lock.yaml"
       ],

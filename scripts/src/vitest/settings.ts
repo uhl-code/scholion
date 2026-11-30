@@ -25,6 +25,16 @@ export function fastCheckSettings(
   };
 }
 
+const SWITCH = z.enum(['0', '1'], { error: '0 or 1' });
+
+/**
+ * SCHOLION_VITEST_FIXTURES=1: the run takes the fixture files (`*.fixture.ts` …) instead of the
+ * tests. Only the self-tests of the guards set it, for a nested run of this configuration.
+ */
+export function fixtureRun(env: Readonly<Record<string, string | undefined>>): boolean {
+  return read('SCHOLION_VITEST_FIXTURES', SWITCH, env) === '1';
+}
+
 function read<T>(
   name: string,
   schema: z.ZodType<T, string>,

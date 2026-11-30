@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
-import { expectedScript, projectsOf, testGaps } from './projects.ts';
-import { fastCheckSettings } from './settings.ts';
+import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projects.ts';
+import { fastCheckSettings, fixtureRun } from './settings.ts';
 
 describe('the test projects', () => {
   it('M00-13 every test file runs in a project of its package', () => {
@@ -24,7 +24,7 @@ describe('the test projects', () => {
     expect(projectsOf('src/outline.test.js')).toEqual([]);
   });
 
-  it('M00-13 the shared configuration has the four projects and their setup files', async () => {
+  it('M00-13, M00-13d the shared configuration has the four projects and their setup files, the network guard first', async () => {
     const { default: config } = await import('./config.ts');
     const projects = (config.test?.projects ?? []).flatMap((project) =>
       typeof project === 'object' && 'test' in project ? [project.test] : [],
@@ -35,12 +35,43 @@ describe('the test projects', () => {
       ['component', 'happy-dom'],
       ['browser', undefined],
     ]);
-    const setupFiles = projects.flatMap((project) => [
+    const setup = projects.map((project) => [
+      project.name,
+      [project.setupFiles ?? []].flat().map((file) => path.basename(file)),
+      [project.globalSetup ?? []].flat().map((file) => path.basename(file)),
+    ]);
+    // The network guard comes first in every Node project, so that its after-hooks run last.
+    expect(setup).toEqual([
+      ['unit', ['network-setup.ts'], []],
+      ['prop', ['network-setup.ts', 'property-setup.ts'], []],
+      ['component', ['network-setup.ts', 'component-setup.ts'], []],
+      ['browser', [], ['engine-notice.ts']],
+    ]);
+    expect(config.test?.sequence?.hooks).toBe('stack');
+    const files = projects.flatMap((project) => [
       ...[project.setupFiles ?? []].flat(),
       ...[project.globalSetup ?? []].flat(),
     ]);
-    expect(setupFiles).toHaveLength(3);
-    expect(setupFiles.filter((file) => !existsSync(file))).toEqual([]);
+    expect(files.filter((file) => !existsSync(file))).toEqual([]);
+  });
+
+  it('M00-13d SCHOLION_VITEST_FIXTURES=1 swaps the tests for the fixtures named like them', () => {
+    expect(filesOf('unit', 'tests').include).toEqual(['**/*.test.ts']);
+    expect(filesOf('unit', 'fixtures')).toEqual({
+      include: ['**/*.fixture.ts'],
+      exclude: [...IGNORED, '**/*.prop.fixture.ts', '**/*.browser.fixture.ts'],
+    });
+    expect(filesOf('browser', 'fixtures').include).toEqual([
+      '**/*.browser.fixture.ts',
+      '**/*.browser.fixture.tsx',
+    ]);
+    expect(fixtureRun({})).toBe(false);
+    expect(fixtureRun({ SCHOLION_VITEST_FIXTURES: '' })).toBe(false);
+    expect(fixtureRun({ SCHOLION_VITEST_FIXTURES: '0' })).toBe(false);
+    expect(fixtureRun({ SCHOLION_VITEST_FIXTURES: '1' })).toBe(true);
+    expect(() => fixtureRun({ SCHOLION_VITEST_FIXTURES: 'yes' })).toThrow(
+      'SCHOLION_VITEST_FIXTURES must be 0 or 1, not "yes".',
+    );
   });
 
   it('M00-13 the browser test server stays headless, on loopback and without the Vitest UI', async () => {

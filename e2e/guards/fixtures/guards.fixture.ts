@@ -47,11 +47,15 @@ test('passes: pages, data and requests on loopback', async ({ page, request }) =
     const blob = URL.createObjectURL(new Blob(['blob']));
     return [await (await fetch('data:text/plain,data')).text(), await (await fetch(blob)).text()];
   });
-  const fromTest = await request.get(origin());
+  // `localhost` bypasses the trap; Playwright resolves it with a lookup function of its own.
+  const named = origin().replace('127.0.0.1', 'localhost');
+  const fromTest = [await request.get(origin()), await request.get(named)];
+  const fromNode = [await fetch(origin()), await fetch(named)];
 
   expect(status).toBe(200);
   expect(local).toEqual(['data', 'blob']);
-  expect(fromTest.status()).toBe(200);
+  expect(fromTest.map((response) => response.status())).toEqual([200, 200]);
+  expect(fromNode.map((response) => response.status)).toEqual([200, 200]);
 });
 
 test('fails: console.error', async ({ page }) => {
@@ -120,6 +124,14 @@ test('fails: a WebSocket to a remote address in a worker', async ({ page }) => {
 test('fails: a request the test sends itself', async ({ request }) => {
   const outcome = await request.get(`http://${REMOTE}/api`).then(
     (response) => (response.ok() ? 'answered' : 'stopped'),
+    () => 'stopped',
+  );
+  expect(outcome).toBe('stopped');
+});
+
+test("fails: a fetch from the spec's own Node code that it catches", async () => {
+  const outcome = await fetch(`http://${REMOTE}/api`).then(
+    () => 'answered',
     () => 'stopped',
   );
   expect(outcome).toBe('stopped');
