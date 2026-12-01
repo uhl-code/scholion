@@ -18,6 +18,7 @@
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
+    "yaml": "catalog:",
     "zod": "catalog:"
   }
 }

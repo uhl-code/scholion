@@ -1,0 +1,70 @@
+# Nightly checks (docs/tech/platforms-release.md#continuous-integration): measurements that vary on
+# a busy machine, property tests with many more runs, and advisories published since the last
+# change. Steps call plain pnpm scripts, as in ci.yml.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  performance:
+    name: Performance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browsers: chromium
+      # The specs attach their numbers; the JSON report keeps them for comparison with a baseline.
+      - name: Performance tests
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/performance/results.json
+        run: pnpm e2e --project perf --reporter=list,json
+      - name: Keep the measurements
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: performance
+          path: |
+            ${{ runner.temp }}/performance/
+            e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  properties:
+    name: Long property tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # A hundred times the default runs; a failure prints its seed for FC_SEED (docs/tech/quality.md).
+      - name: Property tests
+        env:
+          FC_NUM_RUNS: '10000'
+        run: pnpm test:prop
+
+  audit:
+    name: Known vulnerabilities
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Audit
+        run: pnpm audit

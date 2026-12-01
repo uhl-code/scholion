@@ -39,7 +39,8 @@
         "$TURBO_ROOT$/packages/test-utils/src/vitest/**",
         "$TURBO_ROOT$/packages/test-utils/src/network/**",
         "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
-        "$TURBO_ROOT$/pnpm-lock.yaml"
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/.github/workflows/**"
       ],
       "env": ["CI", "SCHOLION_WEBKIT"],
       "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],

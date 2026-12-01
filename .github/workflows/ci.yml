@@ -1,0 +1,162 @@
+# Every pull request and every push to main (docs/tech/platforms-release.md#continuous-integration).
+# Steps call plain pnpm scripts, so that a move to Forgejo Actions stays cheap. The jobs run in
+# parallel; within a job every check runs even after an earlier one failed, so that one run shows
+# every problem. scripts/src/ci/workflows.test.ts and e2e/support/ci.test.ts check this file.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A new push to a pull request replaces its running check; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup
+      - name: Formatting
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm format:check
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm lint
+      - name: Types
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm typecheck
+      - name: Dependency rules
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm depcruise
+      # Without a cache: the registry answers for other platforms' binaries must never come from
+      # another branch (docs/tech/architecture.md#dependency-policy).
+      - name: Licences
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm licenses:check
+      - name: Known vulnerabilities
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm audit
+      - id: build
+        name: Build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm build
+      - name: Bundle budget
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm budgets:check
+
+  tests:
+    name: Unit, property and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The network guard's self-test launches the browsers too, so unit tests need them.
+      - id: setup
+        uses: ./.github/actions/setup
+        with:
+          browsers: chromium firefox webkit
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm test
+      - name: Property tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm test:prop
+      # The only place where WebKit runs besides the visual projects (docs/tech/quality.md).
+      - name: Browser tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm test:browser
+
+  e2e:
+    name: End-to-end (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          browsers: ${{ matrix.engine }}
+      # Phone, tablet and desktop of one engine, axe included. The performance project runs
+      # nightly instead (nightly.yml), so the job names its projects rather than running all.
+      - name: End-to-end tests
+        env:
+          ENGINE: ${{ matrix.engine }}
+        run: pnpm e2e --project "$ENGINE-*"
+      - name: Keep traces and screenshots
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ matrix.engine }}
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  guards:
+    name: End-to-end guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The self-test starts its own runs in every engine.
+      - uses: ./.github/actions/setup
+        with:
+          browsers: chromium firefox webkit
+      - name: Guard self-test
+        run: pnpm e2e --project guards
+      - name: Keep traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-guards
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  visual:
+    name: Visual comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Pinned by the digest in e2e/support/browser-server.ts and never re-tagged, so the browsers
+      # render exactly as on the laptop where the baselines were made (ADR-0015).
+      - name: Fetch Playwright's image
+        run: pnpm --filter @scholion/e2e exec node support/browser-server.ts pull
+      - name: Compare screens
+        run: pnpm e2e --project 'visual-*'
+      - name: Keep the differing screens
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

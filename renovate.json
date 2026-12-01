@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Dependency updates (docs/tech/security-privacy-legal.md#supply-chain); scripts/src/ci/workflows.test.ts checks the rules below.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBuffer": "1 day",
+  "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Playwright's container image of the visual tests, pinned by tag and digest (ADR-0015)",
+      "managerFilePatterns": ["/^e2e/support/browser-server\\.ts$/"],
+      "matchStrings": [
+        "'(?<depName>mcr\\.microsoft\\.com/playwright):(?<currentValue>v[0-9][^@']*)@(?<currentDigest>sha256:[0-9a-f]{64})'"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The image must match the installed Playwright, so both move in one pull request (ADR-0015); a unit test fails when they differ",
+      "matchPackageNames": [
+        "@playwright/test",
+        "playwright",
+        "playwright-core",
+        "mcr.microsoft.com/playwright"
+      ],
+      "groupName": "Playwright"
+    },
+    {
+      "description": "Microsoft's registry reports no publish dates, so the age check would hold the image forever. Without it, the image may open the Playwright group before the npm packages are old enough; the version test keeps that pull request red until they join it",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mcr.microsoft.com/playwright"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    }
+  ]
+}

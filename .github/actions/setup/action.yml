@@ -1,0 +1,40 @@
+# Shared first steps of every job (docs/tech/platforms-release.md#continuous-integration): pnpm
+# and Node at the repository's pins, the workspace from its frozen lockfile, and on request the
+# browsers with their system libraries. A composite action, because Forgejo Actions runs those too.
+name: Set up the workspace
+description: pnpm from packageManager, Node from .node-version, pnpm install with the frozen lockfile, optional Playwright browsers.
+
+inputs:
+  browsers:
+    description: Playwright browsers to install with their system libraries, separated by spaces; empty for none.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .node-version
+        # The pnpm store, keyed by the lockfile. A pull request's cache is visible to that pull
+        # request only, so it cannot plant packages for main.
+        cache: pnpm
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    # Keyed on the lockfile, which pins Playwright and with it the browser builds. The system
+    # libraries come from the runner's package manager on every run.
+    - name: Cache browsers
+      if: ${{ inputs.browsers != '' }}
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ inputs.browsers }}-${{ hashFiles('pnpm-lock.yaml') }}
+    - name: Install browsers
+      if: ${{ inputs.browsers != '' }}
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      # Word splitting of $BROWSERS is wanted: one argument per browser.
+      run: pnpm --filter @scholion/test-utils exec playwright install --with-deps $BROWSERS
