@@ -12,6 +12,7 @@ import {
 import type { FastCheckSettings } from '@scholion/test-utils/vitest-settings';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { browserProfiles } from './profiles.ts';
 import { filesOf, type ProjectName } from './projects.ts';
 import { fastCheckSettings, fixtureRun } from './settings.ts';
 
@@ -44,6 +45,11 @@ const mainGuard = guardNodeNetwork();
 // plugin hook runs. Traps never keep a process alive, so runs without browser tests end as usual.
 const { engines } = enginesHere();
 const browserGuard = await startBrowserNetworkGuard(engines);
+
+// A fresh persistent profile per engine and run, so that WebKit offers the origin private file
+// system; removed when Vitest ends.
+const profiles = browserProfiles(engines, process.cwd());
+process.once('exit', profiles.remove);
 
 export default defineConfig({
   // What no test could report fails the run, once Vitest has closed the browser pages.
@@ -103,11 +109,16 @@ export default defineConfig({
             screenshotFailures: false,
             commands: browserGuard.commands,
             // Each engine behind its own trap, its test files one after another, so that the trap
-            // knows which test a request belongs to.
+            // knows which test a request belongs to. One after another is also what lets Vitest
+            // use the persistent profile: all files of an engine share its one context, so tests
+            // remove what they store.
             instances: engines.map((browser) => ({
               browser,
               fileParallelism: false,
-              provider: playwright({ launchOptions: { proxy: browserGuard.proxyFor(browser) } }),
+              provider: playwright({
+                launchOptions: { proxy: browserGuard.proxyFor(browser) },
+                persistentContext: profiles.folderOf(browser),
+              }),
             })),
           },
         },

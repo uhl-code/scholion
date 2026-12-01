@@ -34,6 +34,9 @@ const GUARDED = [
     name: 'a WebSocket to a remote address fails its test',
     fixture: 'fails: a WebSocket to a remote address',
     line: 'CONNECT 192.0.2.1:80',
+    // Chromium and Firefox tunnel a WebSocket through the proxy; WebKit sends its upgrade request
+    // to the proxy as it is (seen in CI, M00-14). The trap stops both.
+    webkit: 'WebSocket ws://192.0.2.1/socket',
   },
 ] as const;
 
@@ -51,7 +54,9 @@ describe.each(engines)('the network guard of Vitest browser mode in %s', (engine
     ).toEqual({ state: 'passed', errors: [] });
   });
 
-  for (const { name, fixture, line } of GUARDED) {
+  for (const guarded of GUARDED) {
+    const { name, fixture } = guarded;
+    const line = engine === 'webkit' && 'webkit' in guarded ? guarded.webkit : guarded.line;
     it(`M00-13e ${name}`, () => {
       const { state, errors } = outcomeOf(run, project, 'requests.browser.fixture.ts', fixture);
       const all = errors.join('\n');

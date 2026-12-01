@@ -5,6 +5,10 @@
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBuffer": "1 day",
   "internalChecksFilter": "strict",
+  "vulnerabilityAlerts": {
+    "description": "Security fixes wait the same three days: pnpm would refuse a younger version anyway, and the nightly audit reports the advisory at once (docs/tech/security-privacy-legal.md#supply-chain)",
+    "minimumReleaseAge": "3 days"
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -18,6 +22,12 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Actions and the Playwright image are pinned to exact versions; a new digest for the same version means a moved tag, which is an incident to look into, never a routine update (security review of M00-14)",
+      "matchManagers": ["github-actions", "custom.regex"],
+      "matchUpdateTypes": ["digest"],
+      "enabled": false
+    },
     {
       "description": "The image must match the installed Playwright, so both move in one pull request (ADR-0015); a unit test fails when they differ",
       "matchPackageNames": [

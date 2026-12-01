@@ -41,4 +41,4 @@ Two further facts shape the choice. Playwright's WebKit does not run on CachyOS 
 
 - M00-13b: 18 baselines (three engines × three form factors × light and dark) of the placeholder page made in the container and compared green on the laptop; a page with one added full stop fails the comparison.
 - M00-13b: `e2e/visual/network.spec.ts` shows in every visual project that the network trap stops an HTTP request and an HTTPS tunnel sent by the container's browsers.
-- M00-14: CI compares the same baselines green with the same image. If it does not, the difference and its cause are recorded here before any tolerance is added.
+- M00-14: CI compares the same baselines green with the same image. If it does not, the difference and its cause are recorded here before any tolerance is added. **Result (2026-12-01, pull request #1):** the 18 baselines made on the laptop compared green on GitHub's `ubuntu-24.04` runner with the same image, without any tolerance. Fetching the image by digest took 37 s there and the comparison 26 s, so CI does not cache the image: restoring a 2 GB cache would take about as long and use a fifth of the repository's 10 GB cache.

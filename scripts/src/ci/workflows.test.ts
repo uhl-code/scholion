@@ -13,10 +13,12 @@ const Step = z.object({
   run: z.string().optional(),
   shell: z.string().optional(),
   with: z.record(z.string(), z.unknown()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
 });
 type Step = z.infer<typeof Step>;
 
 const Workflow = z.object({
+  on: z.record(z.string(), z.unknown()),
   permissions: z.unknown(),
   env: z.record(z.string(), z.string()).optional(),
   jobs: z.record(
@@ -31,7 +33,10 @@ const Action = z.object({
 
 const Renovate = z.object({
   minimumReleaseAge: z.string(),
+  minimumReleaseAgeBuffer: z.string(),
+  minimumReleaseAgeBehaviour: z.string().optional(),
   internalChecksFilter: z.string(),
+  vulnerabilityAlerts: z.object({ minimumReleaseAge: z.string() }),
   customManagers: z.array(
     z.object({
       customType: z.literal('regex'),
@@ -42,9 +47,13 @@ const Renovate = z.object({
   ),
   packageRules: z.array(
     z.object({
+      matchManagers: z.array(z.string()).optional(),
+      matchUpdateTypes: z.array(z.string()).optional(),
       matchPackageNames: z.array(z.string()).optional(),
       groupName: z.string().optional(),
       minimumReleaseAge: z.string().optional(),
+      minimumReleaseAgeBehaviour: z.string().optional(),
+      enabled: z.boolean().optional(),
     }),
   ),
 });
@@ -121,6 +130,26 @@ describe('the CI workflows', () => {
     }
   });
 
+  it('M00-14 only our own pushes, pull requests, a schedule or a click start a workflow', () => {
+    // pull_request_target and workflow_run would run code of a fork with a token that can write.
+    const allowed = ['push', 'pull_request', 'workflow_dispatch', 'schedule'];
+    for (const { file, content } of workflows) {
+      for (const trigger of Object.keys(content.on)) {
+        expect(allowed, `${file}: on.${trigger}`).toContain(trigger);
+      }
+    }
+  });
+
+  it('M00-14 no command expands an expression, and no workflow touches a secret', () => {
+    // Values reach commands only through env, so that no text of a pull request becomes shell code.
+    for (const { file, step } of steps) {
+      expect(step.run ?? '', file).not.toContain('${{');
+    }
+    for (const { file, text } of [...workflows, ...actions]) {
+      expect(text, file).not.toMatch(/secrets\./);
+    }
+  });
+
   it('M00-14 every workflow switches Turborepo telemetry off for all its jobs', () => {
     for (const { file, content } of workflows) {
       expect(content.env?.['TURBO_TELEMETRY_DISABLED'], file).toBe('1');
@@ -166,16 +195,86 @@ describe('the CI workflows', () => {
   });
 });
 
+/** The commands of one workflow, in the order of its jobs and steps. */
+function commandsOf(name: string): string[] {
+  const workflow = workflows.find(({ file }) => file === `.github/workflows/${name}`);
+  return Object.values(workflow?.content.jobs ?? {}).flatMap((job) =>
+    job.steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()])),
+  );
+}
+
+describe('the checks the workflows must run', () => {
+  it('M00-14 every pull request runs every check of the CI table in platforms-release.md', () => {
+    expect(commandsOf('ci.yml')).toEqual(
+      expect.arrayContaining([
+        'pnpm format:check',
+        'pnpm lint',
+        'pnpm typecheck',
+        'pnpm depcruise',
+        'pnpm licenses:check',
+        'pnpm audit',
+        'pnpm build',
+        'pnpm budgets:check',
+        'pnpm test',
+        'pnpm test:prop',
+        'pnpm test:browser',
+        'pnpm --filter @scholion/e2e exec node support/browser-server.ts pull',
+      ]),
+    );
+    // The image is fetched in a step of its own, before the comparison needs it (ADR-0015).
+    const commands = commandsOf('ci.yml');
+    expect(commands.indexOf("pnpm e2e --project 'visual-*'")).toBeGreaterThan(
+      commands.indexOf('pnpm --filter @scholion/e2e exec node support/browser-server.ts pull'),
+    );
+  });
+
+  it('M00-14 the nightly run repeats the property tests at length and the audit', () => {
+    expect(commandsOf('nightly.yml')).toEqual(
+      expect.arrayContaining(['pnpm test:prop', 'pnpm audit']),
+    );
+    const nightly = workflows.find(({ file }) => file === '.github/workflows/nightly.yml');
+    const properties = Object.values(nightly?.content.jobs ?? {})
+      .flatMap((job) => job.steps)
+      .find(({ run }) => run === 'pnpm test:prop');
+    expect(Number(properties?.env?.['FC_NUM_RUNS'])).toBeGreaterThanOrEqual(1000);
+  });
+});
+
 describe('Renovate', () => {
-  it('M00-14 Renovate proposes no version younger than three days', () => {
+  it('M00-14 Renovate proposes no version younger than three days, security fixes included', () => {
     expect(renovate).toBeDefined();
-    const days = /^(\d+) days?$/.exec(renovate?.content.minimumReleaseAge ?? '')?.[1];
-    expect(Number(days)).toBeGreaterThanOrEqual(3);
+    for (const age of [
+      renovate?.content.minimumReleaseAge,
+      renovate?.content.vulnerabilityAlerts.minimumReleaseAge,
+    ]) {
+      const days = /^(\d+) days?$/.exec(age ?? '')?.[1];
+      expect(Number(days), String(age)).toBeGreaterThanOrEqual(3);
+    }
     // Pending versions never become pull requests, not even when every version is pending.
     expect(renovate?.content.internalChecksFilter).toBe('strict');
+    // One more day, because pnpm refuses companion packages younger than its own three days.
+    const buffer = /^(\d+) days?$/.exec(renovate?.content.minimumReleaseAgeBuffer ?? '')?.[1];
+    expect(Number(buffer)).toBeGreaterThanOrEqual(1);
     for (const rule of renovate?.content.packageRules ?? []) {
       expect(rule.minimumReleaseAge, 'no rule may shorten the wait').toBeUndefined();
     }
+    // Only the image, whose registry reports no publish dates, may pass without a date.
+    expect(renovate?.content.minimumReleaseAgeBehaviour).toBeUndefined();
+    const withoutDates = (renovate?.content.packageRules ?? []).filter(
+      (rule) => rule.minimumReleaseAgeBehaviour !== undefined,
+    );
+    expect(withoutDates.map(({ matchPackageNames }) => matchPackageNames)).toEqual([
+      ['mcr.microsoft.com/playwright'],
+    ]);
+  });
+
+  it('M00-14 Renovate never proposes a moved tag of a pinned action or image as an update', () => {
+    const rule = renovate?.content.packageRules.find(
+      ({ matchUpdateTypes, enabled }) =>
+        enabled === false && matchUpdateTypes?.length === 1 && matchUpdateTypes[0] === 'digest',
+    );
+    expect(rule?.matchManagers).toEqual(['github-actions', 'custom.regex']);
+    expect(rule?.matchPackageNames).toBeUndefined();
   });
 
   it('M00-14 Renovate raises the Playwright image’s tag and digest together with Playwright', () => {

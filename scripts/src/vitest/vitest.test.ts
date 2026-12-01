@@ -6,6 +6,7 @@ import { type AfterRunPlugin, LOOPBACK_BYPASS } from '@scholion/test-utils/netwo
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
+import { browserProfiles, PROFILE_FOLDER } from './profiles.ts';
 import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projects.ts';
 import { fastCheckSettings, fixtureRun } from './settings.ts';
 
@@ -116,6 +117,16 @@ describe('the test projects', () => {
     expect(new Set(proxies).size).toBe(proxies.length);
   });
 
+  it('M00-14 every browser instance gets a fresh persistent profile of its own inside the package, so WebKit offers the origin private file system', async () => {
+    const instances = await browserInstances();
+    const folder = path.join(process.cwd(), PROFILE_FOLDER);
+    for (const { engine, profile } of instances) {
+      expect(path.dirname(profile)).toBe(folder);
+      expect(path.basename(profile)).toMatch(new RegExp(`^${engine}-[0-9a-f-]{36}$`));
+    }
+    expect(new Set(instances.map(({ profile }) => profile)).size).toBe(instances.length);
+  });
+
   // Last in this file: it closes the configuration's traps.
   it("M00-13e a request that reaches a browser's trap after the last test fails the run", async () => {
     const { default: config } = await import('./config.ts');
@@ -152,13 +163,14 @@ describe('the test projects', () => {
 
 /** The browser instances of the shared configuration: engine, file parallelism, trap address. */
 async function browserInstances(): Promise<
-  { engine: string; fileParallelism: boolean | undefined; proxy: string }[]
+  { engine: string; fileParallelism: boolean | undefined; proxy: string; profile: string }[]
 > {
   const { default: config } = await import('./config.ts');
   const launch = z.object({
     launchOptions: z.object({
       proxy: z.object({ server: z.string(), bypass: z.literal(LOOPBACK_BYPASS) }),
     }),
+    persistentContext: z.string(),
   });
   return (config.test?.projects ?? [])
     .flatMap((project) =>
@@ -166,11 +178,15 @@ async function browserInstances(): Promise<
         ? (project.test.browser?.instances ?? [])
         : [],
     )
-    .map((instance) => ({
-      engine: instance.browser,
-      fileParallelism: instance.fileParallelism,
-      proxy: launch.parse(instance.provider?.options).launchOptions.proxy.server,
-    }));
+    .map((instance) => {
+      const options = launch.parse(instance.provider?.options);
+      return {
+        engine: instance.browser,
+        fileParallelism: instance.fileParallelism,
+        proxy: options.launchOptions.proxy.server,
+        profile: options.persistentContext,
+      };
+    });
 }
 
 function isAfterRunPlugin(plugin: unknown): plugin is AfterRunPlugin {
@@ -260,5 +276,26 @@ describe('the fast-check settings', () => {
       'FC_SEED must be a whole number, not "abc".',
     );
     expect(() => fastCheckSettings({ FC_SEED: '99999999999' })).toThrow(/^FC_SEED must be/);
+  });
+});
+
+describe('the browser profiles', () => {
+  let root = '';
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('M00-14 each run gets new profile folders, and removing them leaves none behind', () => {
+    root = mkdtempSync(path.join(tmpdir(), 'scholion-profiles-'));
+    const first = browserProfiles(['chromium', 'webkit'], root);
+    const second = browserProfiles(['chromium', 'webkit'], root);
+    expect(first.folderOf('webkit')).not.toBe(second.folderOf('webkit'));
+    for (const engine of ['chromium', 'webkit'] as const) {
+      mkdirSync(path.join(first.folderOf(engine), 'Default'), { recursive: true });
+    }
+    first.remove();
+    expect(existsSync(first.folderOf('chromium'))).toBe(false);
+    expect(existsSync(first.folderOf('webkit'))).toBe(false);
+    expect(() => first.folderOf('firefox')).toThrow('No browser profile for firefox');
   });
 });

@@ -17,8 +17,9 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A new push to a pull request replaces its running check; runs on main always finish.
+  # A new push to a pull request replaces its running check; every push to main gets a group of its
+  # own, so that none of its runs is cancelled or dropped while waiting.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -79,7 +80,8 @@ jobs:
       - name: Property tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test:prop
-      # The only place where WebKit runs besides the visual projects (docs/tech/quality.md).
+      # WebKit runs on this runner, as in the WebKit end-to-end job; the laptop cannot run it
+      # (docs/tech/quality.md).
       - name: Browser tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test:browser
