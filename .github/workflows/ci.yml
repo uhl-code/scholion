@@ -65,22 +65,26 @@ jobs:
     name: Unit, property and browser tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Playwright's image for the installed version, pinned by the same digest as
+    # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
+    # is installed from Ubuntu's mirrors or Playwright's CDN (docs/tech/platforms-release.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The network guard's self-test launches the browsers too, so unit tests need them.
+      # The network guard's self-test launches the browsers too, so unit tests need the image.
       - id: setup
         uses: ./.github/actions/setup
-        with:
-          browsers: chromium firefox webkit
       - name: Unit tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test
       - name: Property tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test:prop
-      # WebKit runs on this runner, as in the WebKit end-to-end job; the laptop cannot run it
+      # WebKit runs here, as in the WebKit end-to-end job; the laptop cannot run it on the host
       # (docs/tech/quality.md).
       - name: Browser tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -94,13 +98,17 @@ jobs:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
+    # Playwright's image for the installed version, pinned by the same digest as
+    # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
+    # is installed from Ubuntu's mirrors or Playwright's CDN (docs/tech/platforms-release.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        with:
-          browsers: ${{ matrix.engine }}
       # Phone, tablet and desktop of one engine, axe included. The performance project runs
       # nightly instead (nightly.yml), so the job names its projects rather than running all.
       - name: End-to-end tests
@@ -120,14 +128,18 @@ jobs:
     name: End-to-end guards
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Playwright's image for the installed version, pinned by the same digest as
+    # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
+    # is installed from Ubuntu's mirrors or Playwright's CDN (docs/tech/platforms-release.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The self-test starts its own runs in every engine.
       - uses: ./.github/actions/setup
-        with:
-          browsers: chromium firefox webkit
+      # The self-test starts its own runs in every engine.
       - name: Guard self-test
         run: pnpm e2e --project guards
       - name: Keep traces
@@ -148,8 +160,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Pinned by the digest in e2e/support/browser-server.ts and never re-tagged, so the browsers
-      # render exactly as on the laptop where the baselines were made (ADR-0015).
+      # On the runner itself, because the job starts the image as a container of its own. Pinned
+      # by the digest in e2e/support/browser-server.ts and never re-tagged, so the browsers render
+      # exactly as on the laptop where the baselines were made (ADR-0015).
       - name: Fetch Playwright's image
         run: pnpm --filter @scholion/e2e exec node support/browser-server.ts pull
       - name: Compare screens

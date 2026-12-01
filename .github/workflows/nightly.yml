@@ -19,13 +19,17 @@ jobs:
     name: Performance
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Playwright's image for the installed version, pinned by the same digest as
+    # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
+    # is installed from Ubuntu's mirrors or Playwright's CDN (docs/tech/platforms-release.md).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        with:
-          browsers: chromium
       # The specs attach their numbers; the JSON report keeps them for comparison with a baseline.
       - name: Performance tests
         env:

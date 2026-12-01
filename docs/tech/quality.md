@@ -152,7 +152,7 @@ Vitest browser mode and Playwright ask one function which engines to launch, `ch
 - Locally, Playwright builds WebKit only for Ubuntu and Debian (and their derivatives), macOS and Windows. On other Linux distributions it is left out, and every run says so. Checked on 2026-11-29 on the maintainer's CachyOS laptop with Playwright 1.65.1: Chromium 159 and Firefox 159 run, WebKit fails because the Ubuntu libraries ICU 74, `libxml2.so.2` and libjxl 0.8 are missing. WebKit then runs in CI only (from M00-14), and real Safari is checked on the iPad.
 - `SCHOLION_WEBKIT=1` tries WebKit anyway, `SCHOLION_WEBKIT=0` leaves it out.
 - The visual projects are not affected: their browsers, WebKit included, run in Playwright's container ([Visual tests](#visual-tests)).
-- Playwright's browsers are installed once per Playwright version: `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` (CI adds `--with-deps`).
+- Playwright's browsers are installed once per Playwright version: `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit`. CI installs none: its browser jobs run inside Playwright's image, which carries the browsers and their system libraries ([platforms-release.md](platforms-release.md#continuous-integration)).
 
 ## Definition of done (every task)
 

@@ -23,7 +23,11 @@ const Workflow = z.object({
   env: z.record(z.string(), z.string()).optional(),
   jobs: z.record(
     z.string(),
-    z.object({ permissions: z.unknown().optional(), steps: z.array(Step) }),
+    z.object({
+      permissions: z.unknown().optional(),
+      container: z.object({ image: z.string(), options: z.string().optional() }).optional(),
+      steps: z.array(Step),
+    }),
   ),
 });
 
@@ -237,6 +241,44 @@ describe('the checks the workflows must run', () => {
       .flatMap((job) => job.steps)
       .find(({ run }) => run === 'pnpm test:prop');
     expect(Number(properties?.env?.['FC_NUM_RUNS'])).toBeGreaterThanOrEqual(1000);
+  });
+});
+
+/** The image of the visual tests, pinned in e2e/support/browser-server.ts (ADR-0015). */
+function browserImage(): string | undefined {
+  const source = readFileSync(path.join(REPO_ROOT, 'e2e/support/browser-server.ts'), 'utf8');
+  return /export const BROWSER_IMAGE =\s*'([^']+)'/.exec(source)?.[1];
+}
+
+/** Commands that launch browsers on the machine that runs them. */
+const LAUNCHES_BROWSERS = /^pnpm (test|test:browser|e2e)(?: |$)/;
+/** The visual comparison starts the image as a container of its own, from the runner. */
+const VISUAL = "pnpm e2e --project 'visual-*'";
+
+describe('the browsers in CI', () => {
+  it('M00-14 every job that launches browsers runs in Playwright’s image, pinned like the visual tests', () => {
+    const image = browserImage();
+    expect(image).toBeDefined();
+    let jobs = 0;
+    for (const { file, content } of workflows) {
+      for (const [name, job] of Object.entries(content.jobs)) {
+        const commands = job.steps.flatMap(({ run }) => (run === undefined ? [] : [run.trim()]));
+        const launches = commands.some((run) => LAUNCHES_BROWSERS.test(run) && run !== VISUAL);
+        if (commands.includes(VISUAL)) {
+          expect(job.container, `${file}: job ${name} starts the image itself`).toBeUndefined();
+        } else if (launches) {
+          jobs += 1;
+          expect(job.container, `${file}: job ${name}`).toEqual({ image, options: '--user 1001' });
+        }
+      }
+    }
+    expect(jobs).toBeGreaterThanOrEqual(4);
+  });
+
+  it('M00-14 CI never downloads browsers or their system libraries', () => {
+    for (const { file, step } of steps) {
+      expect(step.run ?? '', file).not.toMatch(/playwright install/);
+    }
   });
 });
 
