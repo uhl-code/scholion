@@ -59,7 +59,17 @@ test('M00-13a, M00-13d requests on loopback pass the guards from the page and fr
   }
 });
 
-const GUARDED = [
+interface Guarded {
+  readonly name: string;
+  readonly fixture: string;
+  readonly guard: 'Console' | 'Network';
+  /** The line the guard's report must contain. */
+  readonly line: string;
+  /** What WebKit does instead, seen in CI (M00-14): another wording, or a refusal by Playwright. */
+  readonly webkit?: { readonly line: string } | { readonly refusal: string };
+}
+
+const GUARDED: readonly Guarded[] = [
   {
     name: 'M00-13a a page that logs a console error fails its test',
     fixture: 'fails: console.error',
@@ -83,6 +93,9 @@ const GUARDED = [
     fixture: 'fails: an unhandled rejection',
     guard: 'Console',
     line: 'uncaught Error: M00-13a deliberate unhandled rejection',
+    webkit: {
+      line: 'uncaught Unhandled Promise Rejection: Error: M00-13a deliberate unhandled rejection',
+    },
   },
   {
     name: 'M00-13a a request to a remote address fails its test, even when the page catches the error',
@@ -95,6 +108,8 @@ const GUARDED = [
     fixture: 'fails: a recorded redirect to a remote address',
     guard: 'Network',
     line: 'GET http://192.0.2.1/landing',
+    // WebKit cannot fulfil a request with a redirect, so no recording can lead a page to a live hop.
+    webkit: { refusal: 'route.fulfill: Cannot fulfill with redirect status: 302' },
   },
   {
     name: 'M00-13a a WebSocket to a remote address from a worker fails its test',
@@ -120,9 +135,9 @@ const GUARDED = [
     guard: 'Network',
     line: 'GET http://192.0.2.1/other.json',
   },
-] as const;
+];
 
-for (const { name, fixture, guard, line } of GUARDED) {
+for (const { name, fixture, guard, line: usual, webkit } of GUARDED) {
   test(name, () => {
     for (const engine of enginesHere().engines) {
       const { status, messages } = outcomeOf(engine, fixture) ?? {
@@ -131,6 +146,20 @@ for (const { name, fixture, guard, line } of GUARDED) {
       };
       const all = `${engine}:\n${messages.join('\n')}`;
       expect(status, all).toBe('unexpected');
+      if (engine === 'webkit' && webkit !== undefined && 'refusal' in webkit) {
+        // Playwright refused the fixture's own step, and no guard had anything to stop.
+        expect(
+          messages.some((message) => message.startsWith(`Error: ${webkit.refusal}`)),
+          all,
+        ).toBe(true);
+        expect(
+          messages.filter((message) => message.includes(' guard: ')),
+          all,
+        ).toEqual([]);
+        continue;
+      }
+      const line =
+        engine === 'webkit' && webkit !== undefined && 'line' in webkit ? webkit.line : usual;
       // Only guards failed it: each fixture catches everything else itself. Chromium also logs a
       // stopped request as a console error, so a network case may carry a console report too.
       expect(
