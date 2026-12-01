@@ -18,4 +18,4 @@ Specs: [data-model](../../docs/tech/data-model.md), [vault-format](../../docs/te
 - Writes are atomic (temporary file, flush, rename) and checksummed; corrupted files are skipped and reported, never deleted. Compaction deletes only this device's own files after the grace period.
 - Mirror output is deterministic and byte-identical for the same state; golden tests compare against `fixtures/`.
 - Parsers for files written by people or AI never throw on bad input: they return typed errors with positions, and nothing is applied without review.
-- Sync code assumes duplicates, reordering, delays and conflict copies; the multi-device simulator in `packages/test-utils` covers every new path.
+- Sync code assumes duplicates, reordering, delays and conflict copies; the multi-device simulator in `@scholion/sync/testing` (`packages/sync/src/testing/`) covers every new path.

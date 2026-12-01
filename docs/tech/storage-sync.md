@@ -100,7 +100,7 @@ Every outbound request from the app (lookups, sync providers, optional AI provid
 
 ## Tests
 
-- Multi-device simulator in `packages/test-utils`: N simulated devices with their own peers edit offline and exchange files through a simulated folder with random delays, reordering, duplication and conflict copies; property: all devices converge to identical state, no operation lost, invariants of [data-model.md](data-model.md#invariants-tested-with-property-tests) hold.
+- Multi-device simulator in `packages/sync/src/testing/` (`@scholion/sync/testing`; it needs `core`, `vault` and `sync`, which `test-utils` may not import, [architecture.md](architecture.md#workspace-conventions)): N simulated devices with their own peers edit offline and exchange files through a simulated folder with random delays, reordering, duplication and conflict copies; property: all devices converge to identical state, no operation lost, invariants of [data-model.md](data-model.md#invariants-tested-with-property-tests) hold.
 - Crash simulation: kill during write (partial temp files), corrupted payloads, missing files — load must succeed with a report.
 - Encryption: see [encryption.md](encryption.md#tests); a failed authentication tag is reported, never ignored.
 - Safari storage behaviour is tested manually on real devices each milestone (installed vs. tab).

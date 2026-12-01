@@ -27,8 +27,15 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
   'packages/core': {
     // Declared, so that the import resolves and the row rule, not resolution, rejects it.
     dependencies: ['zod', 'left-pad', '@scholion/vault'],
+    devDependencies: ['fast-check', '@scholion/test-utils'],
     files: {
       'index.ts': 'export const APP = 1;\nexport type App = number;',
+      'testing/index.ts': [
+        "export { property } from 'fast-check';",
+        "export { fake } from '@scholion/test-utils';",
+        "export { APP } from '../index.ts';",
+      ].join('\n'),
+      'uses-testing.ts': "export { property } from './testing/index.ts';",
       'uses-zod.ts': "export { z } from 'zod';",
       'uses-left-pad.ts': "export { pad } from 'left-pad';",
       'uses-fs.ts': "export { readFileSync } from 'node:fs';",
@@ -43,6 +50,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'types-from-core.ts': "import type { App } from '@scholion/core';\nexport type Doc = App;",
       'value-from-core.ts': "export { APP } from '@scholion/core';",
       'value-in-test.test.ts': "export { APP } from '@scholion/core';",
+      'testing/index.ts': "export { APP } from '@scholion/core';",
     },
   },
   'packages/crypto': {
@@ -67,6 +75,12 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'uses-app.ts': "export { WEB } from '@scholion/web';",
       'uses-scripts.ts': "export { CHECK } from '@scholion/scripts';",
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
+      'uses-core-testing.ts': "export { APP } from '@scholion/core/testing';",
+      'core-testing.test.ts': "export { APP } from '@scholion/core/testing';",
+      '../config/uses-testing.ts': [
+        "export { APP } from '@scholion/core/testing';",
+        "export { fake } from '@scholion/test-utils';",
+      ].join('\n'),
       'vault.test.ts': "export { fake } from '@scholion/test-utils';\nexport { it } from 'vitest';",
       'uses-a-test.ts': "export { fake } from './vault.test.ts';",
       'uses-vitest.ts': "export { it } from 'vitest';",
@@ -91,11 +105,16 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     files: {
       'index.ts': "export { view } from 'react';",
       'uses-core.ts': "export { APP } from '@scholion/core';",
+      'core-testing.test.ts': "export { APP } from '@scholion/core/testing';",
     },
   },
   'packages/test-utils': {
-    dependencies: ['@scholion/core', '@scholion/vault'],
-    files: { 'index.ts': "export { APP as fake } from '@scholion/core';" },
+    // Declared, so that the import resolves and the row rule, not resolution, rejects it.
+    dependencies: ['@scholion/core'],
+    files: {
+      'index.ts': 'export const fake = 1;',
+      'uses-core.ts': "export { APP } from '@scholion/core';",
+    },
   },
   'apps/web': {
     dependencies: ['@scholion/core', '@scholion/ui', '@scholion/vault', '@scholion/mcp'],
@@ -139,7 +158,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
   },
 };
 
-const NPM_PACKAGES = ['zod', 'left-pad', 'react', 'vitest', 'vite'];
+const NPM_PACKAGES = ['zod', 'left-pad', 'react', 'vitest', 'vite', 'fast-check'];
 
 function manifestName(dir: string): string {
   return `@scholion/${path.basename(dir)}`;
@@ -183,7 +202,7 @@ function fillFixture(root: string): void {
       JSON.stringify({
         name: manifestName(dir),
         type: 'module',
-        exports: { '.': './src/index.ts' },
+        exports: { '.': './src/index.ts', './testing': './src/testing/index.ts' },
         dependencies: version(dependencies),
         devDependencies: version(devDependencies),
       }),
@@ -322,6 +341,41 @@ describe('the dependency rules on a fixture workspace', () => {
     expect(reported('packages/vault/src/vault.test.ts')).toEqual([]);
   });
 
+  it('M00-13c rejects an import from test-utils into any other package', () => {
+    expect(reported('packages/test-utils/src/uses-core.ts')).toEqual([
+      'test-utils-allowed-packages → packages/core/src/index.ts',
+    ]);
+    expect(reported('packages/test-utils/src/index.ts')).toEqual([]);
+  });
+
+  it('M00-13c treats src/testing as test code: development dependencies, test-utils and values', () => {
+    expect(reported('packages/core/src/testing/index.ts')).toEqual([]);
+    expect(reported('packages/markdown/src/testing/index.ts')).toEqual([]);
+  });
+
+  it('M00-13c lets tests use the test support of packages their row names', () => {
+    expect(reported('packages/vault/src/core-testing.test.ts')).toEqual([]);
+    expect(reported('packages/ui/src/core-testing.test.ts')).toEqual([
+      'ui-allowed-packages → packages/core/src/testing/index.ts',
+    ]);
+  });
+
+  it('M00-13c keeps test support out of production code', () => {
+    expect(reported('packages/core/src/uses-testing.ts')).toEqual([
+      'not-to-test-support → packages/core/src/testing/index.ts',
+    ]);
+    expect(reported('packages/vault/src/uses-core-testing.ts')).toEqual([
+      'not-to-test-support → packages/core/src/testing/index.ts',
+    ]);
+  });
+
+  it('M00-13c keeps test support and test-utils out of build configuration', () => {
+    expect(reported('packages/vault/config/uses-testing.ts')).toEqual([
+      'not-to-test-support → packages/core/src/testing/index.ts',
+      'test-utils-only-in-tests → packages/test-utils/src/index.ts',
+    ]);
+  });
+
   it('M00-03b rejects a devDependency in production code but not in tests or build configuration', () => {
     expect(reported('packages/vault/src/uses-vitest.ts')).toEqual([
       'no-dev-dependency-in-production → node_modules/vitest/index.js',
@@ -393,6 +447,11 @@ describe('the dependency rules on a fixture workspace', () => {
       'packages/vault/src/cycle-b.ts',
       'e2e/src/uses-vault.ts',
       'e2e/src/uses-app.ts',
+      'packages/test-utils/src/uses-core.ts',
+      'packages/ui/src/core-testing.test.ts',
+      'packages/core/src/uses-testing.ts',
+      'packages/vault/src/uses-core-testing.ts',
+      'packages/vault/config/uses-testing.ts',
     ]);
     expect(violations.filter(({ from }) => !expected.has(from))).toEqual([]);
   });
@@ -427,6 +486,18 @@ describe('the dependency rules of this repository', () => {
       .map(({ dir }) => dir)
       .filter((dir) => dir !== '.' && !rows.has(dir));
     expect(missing).toEqual([]);
+  });
+
+  it('M00-13c test-utils declares no workspace package, so no package cycle runs through it', () => {
+    const testUtils = listWorkspacePackages().find(({ dir }) => dir === 'packages/test-utils');
+    const fields = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
+    const declared = fields.flatMap((field) => {
+      const value = testUtils?.manifest[field];
+      return typeof value === 'object' && value !== null ? Object.keys(value) : [];
+    });
+    expect(declared.filter((name) => name.startsWith('@scholion/'))).toEqual([]);
+    // A reader that finds no fields would pass as well; test-utils declares vitest at least.
+    expect(declared).toContain('vitest');
   });
 
   it('M00-03b every rule has a unique name and an explanation', () => {

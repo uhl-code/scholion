@@ -32,7 +32,7 @@ export const DEPENDENCY_TABLE: readonly PackageRow[] = [
   { dir: 'packages/ai-interop', mayImport: ['core', 'markdown', 'vault'], typesOnly: ['vault'] },
   { dir: 'packages/ui', mayImport: [] },
   { dir: 'packages/i18n', mayImport: [] },
-  { dir: 'packages/test-utils', mayImport: 'all' },
+  { dir: 'packages/test-utils', mayImport: [] },
   { dir: 'apps/web', mayImport: 'all' },
   {
     dir: 'apps/mcp',
@@ -47,6 +47,11 @@ const SPEC = 'docs/tech/architecture.md#dependency-rules-enforced-with-dependenc
 
 /** Test files, property tests included. */
 export const TEST_FILE = String.raw`\.test\.tsx?$`;
+/**
+ * Test support of an app or package: generators and simulators that build its domain values,
+ * exported as `@scholion/<package>/testing`. Test code, never shipped.
+ */
+export const TEST_SUPPORT = String.raw`^(?:apps|packages)/[^/]+/src/testing/`;
 /** Build configuration of an app or package: runs in Node at build time, never ships. */
 export const TOOLING_FILE = String.raw`^(?:apps|packages)/[^/]+/(?:config/|[^/]+\.config\.ts$)`;
 /** Captures the workspace package a path belongs to as `$1`. */
@@ -74,7 +79,7 @@ function packageName(dir: string): string {
 function rowRules(row: PackageRow): IForbiddenRuleType[] {
   const name = packageName(row.dir);
   const from = `^${row.dir}/`;
-  const production = { path: from, pathNot: [TEST_FILE, TOOLING_FILE] };
+  const production = { path: from, pathNot: [TEST_FILE, TEST_SUPPORT, TOOLING_FILE] };
   const rules: IForbiddenRuleType[] = [];
 
   if (row.mayImport !== 'all') {
@@ -163,7 +168,7 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     name: 'no-dev-dependency-in-production',
     comment: 'Production code uses a devDependency; move it to dependencies or the code to a test',
     severity: 'error',
-    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TOOLING_FILE] },
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT, TOOLING_FILE] },
     to: { dependencyTypes: ['npm-dev'] },
   },
   {
@@ -183,9 +188,12 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
   },
   {
     name: 'test-utils-only-in-tests',
-    comment: `Only test files import packages/test-utils (${SPEC})`,
+    comment: `Only test files and test support (src/testing/) import packages/test-utils (${SPEC})`,
     severity: 'error',
-    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, '^packages/test-utils/'] },
+    from: {
+      path: '^(apps|packages)/',
+      pathNot: [TEST_FILE, TEST_SUPPORT, '^packages/test-utils/'],
+    },
     to: { path: '^packages/test-utils/' },
   },
   {
@@ -196,12 +204,21 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     to: { path: TEST_FILE },
   },
   {
+    // Test support may use development dependencies such as fast-check; imported from production
+    // code it would carry them into the app.
+    name: 'not-to-test-support',
+    comment: `Production code never imports test support (src/testing/, @scholion/<package>/testing) (${SPEC})`,
+    severity: 'error',
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT] },
+    to: { path: TEST_SUPPORT },
+  },
+  {
     // Build configuration is exempt from the npm and built-in limits of its row; imported from
     // production code it would carry them past those limits.
     name: 'not-to-tooling',
     comment: 'Production code never imports build configuration (config/, *.config.ts)',
     severity: 'error',
-    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TOOLING_FILE] },
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT, TOOLING_FILE] },
     to: { path: TOOLING_FILE },
   },
 ];

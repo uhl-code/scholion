@@ -1,7 +1,7 @@
 {
   "name": "@scholion/test-utils",
   "private": true,
-  "description": "Fixture loader, generators, fake clock and multi-device simulator for tests",
+  "description": "Domain-free test helpers: Vitest setup, network guards, engine choice, fixture loader, fake clock",
   "license": "MPL-2.0",
   "type": "module",
   "sideEffects": false,

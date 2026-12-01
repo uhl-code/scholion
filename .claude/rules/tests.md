@@ -5,6 +5,8 @@ paths:
   - "**/*.prop.test.ts"
   - "e2e/**"
   - "packages/test-utils/**"
+  - "apps/*/src/testing/**"
+  - "packages/*/src/testing/**"
 ---
 
 # Test rules
@@ -14,7 +16,7 @@ Spec: [quality.md](../../docs/tech/quality.md).
 - The file name chooses the Vitest project: `*.test.ts` unit, `*.prop.test.ts` property, `*.test.tsx` component (happy-dom), `*.browser.test.ts(x)` real browsers ([quality.md](../../docs/tech/quality.md#test-levels)). A package gets `test:prop` or `test:browser` with its first such file; a test in `scripts/` says what is missing.
 - Test names start with the feature ID they prove: `it('SKZ-07: Mod+J parks the selection without moving focus', …)`.
 - Property tests (fast-check) for invariants: CRDT commands, ledger identity, merges, segmentation, round trips, numbering, sync convergence. Print the seed on failure; keep shrinking enabled. Local runs use the default `numRuns`; nightly runs raise it through an environment variable.
-- Generators and fixtures live in `packages/test-utils` and `fixtures/`; never copy a sample project into a test — load it.
+- Domain-free helpers live in `packages/test-utils`, which imports no other package; generators and simulators that build a package's values live in that package's `src/testing/` (`@scholion/<package>/testing`, [architecture.md](../../docs/tech/architecture.md#workspace-conventions)); fixtures live in `fixtures/`. Never copy a sample project into a test — load it.
 - No network: lookups, AI answers and sync providers use recorded fixtures. Guards fail a test that requests anything but loopback, even when the error is caught — in every Vitest project, in Vitest's main process and in e2e ([quality.md](../../docs/tech/quality.md#no-live-network)); in Node a stopped connection fails with `ERR_NETWORK_GUARD`, in browsers the trap proxy answers 502 (403 for a tunnel). Browser test files of one engine run one after another, so the trap knows which test a request belongs to.
 - No sleeps: fake clock in unit tests; Playwright auto-waiting and web-first assertions in e2e.
 - e2e specs end in `.spec.ts` and import `test` and `expect` from `e2e/support/test.ts`, which fails a test on console errors or warnings and on requests outside loopback from the browser or the spec's own Node code ([quality.md](../../docs/tech/quality.md#end-to-end-tests), with the limits listed there); remote responses are recorded and served with `page.route(…).fulfill(…)`, every redirect hop included. Local test servers listen on `127.0.0.1`.

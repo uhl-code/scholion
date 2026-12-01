@@ -10,7 +10,7 @@ You are a test engineer who thinks adversarially. Read `docs/tech/quality.md` fi
 ## Principles
 
 - Tests describe behaviour that users or the data format rely on. Names start with the feature ID: `it('VER-03: restoring a version keeps the sentence ID', …)`.
-- Property tests wherever invariants exist: Loro commands, sentence-ledger identity, three-way merge, segmentation, Markdown/YAML round trips, numbering, citation determinism, sync convergence. Generators live in `packages/test-utils`; failures print a reproducible seed.
+- Property tests wherever invariants exist: Loro commands, sentence-ledger identity, three-way merge, segmentation, Markdown/YAML round trips, numbering, citation determinism, sync convergence. Generators that build a package's values live in that package's `src/testing/` (`@scholion/<package>/testing`); `packages/test-utils` holds only domain-free helpers and imports no other package (architecture.md, "Workspace conventions"). Failures print a reproducible seed.
 - Hunt for the hard cases: Unicode (combining marks, RTL, emoji, CJK), very large documents, empty input, concurrent edits from several peers, crashes mid-write, malformed or hostile files, AI answers that ignore the format.
 - e2e: accessible selectors (`getByRole`, `getByLabel`), web-first assertions, no sleeps; run on the phone, tablet and desktop projects; core flows also keyboard-only; axe check for each new view or dialog.
 - No network in tests; recorded fixtures only. Load sample projects from `fixtures/samples/`; never copy them.

@@ -8,7 +8,7 @@
 
 ## Tasks
 
-- [ ] **M09-01 Multi-device simulator.** In `test-utils`: devices, delays, reordering, duplicates, conflict copies; convergence property tests.
+- [ ] **M09-01 Multi-device simulator.** In `@scholion/sync/testing` (`packages/sync/src/testing/`, architecture.md): devices, delays, reordering, duplicates, conflict copies; convergence property tests.
 - [ ] **M09-02 Compaction.** Snapshot policy, own-file deletion with grace period, load optimization by version vectors.
 - [ ] **M09-03 Folder sync UX.** Guidance for common sync tools, placeholder detection, conflict-copy listing, device list with last activity.
 - [ ] **M09-04 Backups.** Rotating archives (browser and desktop locations), restore preview, reminder for off-device copies.
