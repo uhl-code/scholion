@@ -41,6 +41,8 @@
         "$TURBO_ROOT$/packages/test-utils/src/engines.ts",
         "$TURBO_ROOT$/pnpm-lock.yaml"
       ],
+      "env": ["CI", "SCHOLION_WEBKIT"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
       "outputs": []
     },
     "test:prop": {

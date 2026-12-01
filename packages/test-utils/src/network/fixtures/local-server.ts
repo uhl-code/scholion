@@ -28,6 +28,4 @@ export async function serveLocally(): Promise<LocalServer> {
   };
 }
 
-/** TEST-NET-1 and the IPv6 documentation prefix never answer (RFC 5737, RFC 3849). */
-export const REMOTE = '192.0.2.1';
-export const REMOTE_V6 = '2001:db8::1';
+export { REMOTE, REMOTE_V6 } from './remote.ts';

@@ -1,7 +1,10 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { type AfterRunPlugin, LOOPBACK_BYPASS } from '@scholion/test-utils/network';
 import { afterEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
 import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projects.ts';
 import { fastCheckSettings, fixtureRun } from './settings.ts';
@@ -24,7 +27,7 @@ describe('the test projects', () => {
     expect(projectsOf('src/outline.test.js')).toEqual([]);
   });
 
-  it('M00-13, M00-13d the shared configuration has the four projects and their setup files, the network guard first', async () => {
+  it('M00-13, M00-13d, M00-13e the shared configuration has the four projects and their setup files, the network guard first', async () => {
     const { default: config } = await import('./config.ts');
     const projects = (config.test?.projects ?? []).flatMap((project) =>
       typeof project === 'object' && 'test' in project ? [project.test] : [],
@@ -40,12 +43,12 @@ describe('the test projects', () => {
       [project.setupFiles ?? []].flat().map((file) => path.basename(file)),
       [project.globalSetup ?? []].flat().map((file) => path.basename(file)),
     ]);
-    // The network guard comes first in every Node project, so that its after-hooks run last.
+    // The network guard comes first in every project, so that its after-hooks run last.
     expect(setup).toEqual([
       ['unit', ['network-setup.ts'], []],
       ['prop', ['network-setup.ts', 'property-setup.ts'], []],
       ['component', ['network-setup.ts', 'component-setup.ts'], []],
-      ['browser', [], ['engine-notice.ts']],
+      ['browser', ['network-browser-setup.ts'], ['engine-notice.ts']],
     ]);
     expect(config.test?.sequence?.hooks).toBe('stack');
     const files = projects.flatMap((project) => [
@@ -90,7 +93,96 @@ describe('the test projects', () => {
     expect(browser[0]).toMatchObject({ enabled: true, headless: true, screenshotFailures: false });
     expect(browser[0]?.ui).toBeUndefined();
   });
+
+  it("M00-13e requests that no test can report fail the run: Vitest's main process and the browsers' traps after the last test", async () => {
+    const { default: config } = await import('./config.ts');
+    const names = (config.plugins ?? [])
+      .flat()
+      .map((plugin) =>
+        typeof plugin === 'object' && plugin !== null && 'name' in plugin ? plugin.name : undefined,
+      );
+    expect(names).toEqual(['scholion:network-guard-after-run']);
+  });
+
+  it('M00-13e every browser instance runs behind a trap of its own, its test files one after another', async () => {
+    const { enginesHere } = await import('@scholion/test-utils/engines');
+    const instances = await browserInstances();
+    expect(instances.map(({ engine }) => engine)).toEqual(enginesHere().engines);
+    expect(instances.map(({ fileParallelism }) => fileParallelism)).toEqual(
+      instances.map(() => false),
+    );
+    const proxies = instances.map(({ proxy }) => proxy);
+    expect(proxies.every((server) => /^http:\/\/127\.0\.0\.1:\d+$/.test(server))).toBe(true);
+    expect(new Set(proxies).size).toBe(proxies.length);
+  });
+
+  // Last in this file: it closes the configuration's traps.
+  it("M00-13e a request that reaches a browser's trap after the last test fails the run", async () => {
+    const { default: config } = await import('./config.ts');
+    const plugin = (config.plugins ?? []).flat().find(isAfterRunPlugin);
+    const handlers: (() => Promise<void>)[] = [];
+    plugin?.configureVitest({
+      vitest: {
+        onClose: (handler) => {
+          handlers.push(handler);
+        },
+      },
+    });
+    expect(handlers).toHaveLength(1);
+
+    const [first] = await browserInstances();
+    expect(first).toBeDefined();
+    if (first === undefined) return;
+    // What a page would send through its proxy while Vitest closes it.
+    const { hostname, port } = new URL(first.proxy);
+    await new Promise<void>((resolve, reject) => {
+      get({ host: hostname, port, path: 'http://192.0.2.1/after-the-last-test' }, (response) => {
+        response.resume();
+        resolve();
+      }).on('error', reject);
+    });
+    await expect(handlers[0]?.()).rejects.toThrow(
+      [
+        'Network guard: after the last test of a browser, 1 request(s) went to an address outside loopback and were stopped. Tests use recorded responses, never the network (docs/tech/quality.md):',
+        `  ${first.engine}: GET http://192.0.2.1/after-the-last-test`,
+      ].join('\n'),
+    );
+  });
 });
+
+/** The browser instances of the shared configuration: engine, file parallelism, trap address. */
+async function browserInstances(): Promise<
+  { engine: string; fileParallelism: boolean | undefined; proxy: string }[]
+> {
+  const { default: config } = await import('./config.ts');
+  const launch = z.object({
+    launchOptions: z.object({
+      proxy: z.object({ server: z.string(), bypass: z.literal(LOOPBACK_BYPASS) }),
+    }),
+  });
+  return (config.test?.projects ?? [])
+    .flatMap((project) =>
+      typeof project === 'object' && 'test' in project
+        ? (project.test.browser?.instances ?? [])
+        : [],
+    )
+    .map((instance) => ({
+      engine: instance.browser,
+      fileParallelism: instance.fileParallelism,
+      proxy: launch.parse(instance.provider?.options).launchOptions.proxy.server,
+    }));
+}
+
+function isAfterRunPlugin(plugin: unknown): plugin is AfterRunPlugin {
+  return (
+    typeof plugin === 'object' &&
+    plugin !== null &&
+    'name' in plugin &&
+    plugin.name === 'scholion:network-guard-after-run' &&
+    'configureVitest' in plugin &&
+    typeof plugin.configureVitest === 'function'
+  );
+}
 
 describe('the test-project guard', () => {
   let root = '';

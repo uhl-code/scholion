@@ -16,7 +16,7 @@ const REFUSAL = 'Blocked by the network guard of the tests (docs/tech/quality.md
  */
 export const LOOPBACK_BYPASS = 'localhost,127.0.0.1,[::1]';
 
-export interface NetworkTrap extends Pick<RequestLog, 'beginTest' | 'endTest'> {
+export interface NetworkTrap extends RequestLog {
   /** Proxy address for the browser and for Playwright's request contexts. */
   readonly server: string;
   /** Stops the trap and returns what arrived outside any test, such as a beacon sent on close. */
@@ -52,6 +52,9 @@ export async function startNetworkTrap(): Promise<NetworkTrap> {
       resolve();
     });
   });
+  // A trap never keeps its process alive by itself: the Vitest configuration starts one per engine
+  // even for runs without browser tests, and only a run with browser tests closes them.
+  server.unref();
   const address = server.address();
   if (address === null || typeof address === 'string') {
     throw new Error('The network trap is not listening on TCP.');
@@ -61,6 +64,7 @@ export async function startNetworkTrap(): Promise<NetworkTrap> {
     server: `http://127.0.0.1:${String(address.port)}`,
     beginTest: log.beginTest,
     endTest: log.endTest,
+    takeOutsideTests: log.takeOutsideTests,
     close: async () => {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) => {

@@ -4,6 +4,11 @@
 // (which would need Node types next to code such as packages/core that must not see them).
 import { fileURLToPath } from 'node:url';
 import { enginesHere } from '@scholion/test-utils/engines';
+import {
+  failRunOnLateRequests,
+  guardNodeNetwork,
+  startBrowserNetworkGuard,
+} from '@scholion/test-utils/network';
 import type { FastCheckSettings } from '@scholion/test-utils/vitest-settings';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
@@ -23,8 +28,31 @@ const files = (project: ProjectName): { include: string[]; exclude: string[] } =
 
 // Registered first, so that its after-hooks run last (docs/tech/quality.md#no-live-network).
 const networkGuard = setupFile('network-setup.ts');
+const fixtureSetup = fileURLToPath(
+  new URL(
+    '../../../packages/test-utils/src/network/fixtures/main-process-setup.ts',
+    import.meta.url,
+  ),
+);
+
+// Vitest's own process loads this file first: from here on its connections outside loopback —
+// of plugins, globalSetup files and browser commands — are stopped too.
+const mainGuard = guardNodeNetwork();
+
+// A trap proxy for each engine of the browser project, started here because each instance's
+// launch options name its trap and Vitest launches browsers early, before any setup file or
+// plugin hook runs. Traps never keep a process alive, so runs without browser tests end as usual.
+const { engines } = enginesHere();
+const browserGuard = await startBrowserNetworkGuard(engines);
 
 export default defineConfig({
+  // What no test could report fails the run, once Vitest has closed the browser pages.
+  plugins: [
+    failRunOnLateRequests([
+      { when: "in Vitest's main process", take: mainGuard.takeOutsideTests },
+      { when: 'after the last test of a browser', take: browserGuard.close },
+    ]),
+  ],
   test: {
     // After-hooks run in reverse order of registration (Vitest's default, pinned): the network
     // guard's, registered first by its setup file, run last.
@@ -37,6 +65,8 @@ export default defineConfig({
           environment: 'node',
           ...files('unit'),
           setupFiles: [networkGuard],
+          // The self-test also proves that a request from Vitest's own process fails the run.
+          ...(kind === 'fixtures' ? { globalSetup: [fixtureSetup] } : {}),
         },
       },
       {
@@ -63,15 +93,22 @@ export default defineConfig({
         test: {
           name: 'browser',
           ...files('browser'),
+          setupFiles: [setupFile('network-browser-setup.ts')],
           // Runs only when this project does, so a missing engine is said once per run.
           globalSetup: [fileURLToPath(new URL('./engine-notice.ts', import.meta.url))],
           browser: {
             enabled: true,
-            provider: playwright(),
             // Vitest opens visible windows outside CI unless told otherwise.
             headless: true,
             screenshotFailures: false,
-            instances: enginesHere().engines.map((browser) => ({ browser })),
+            commands: browserGuard.commands,
+            // Each engine behind its own trap, its test files one after another, so that the trap
+            // knows which test a request belongs to.
+            instances: engines.map((browser) => ({
+              browser,
+              fileParallelism: false,
+              provider: playwright({ launchOptions: { proxy: browserGuard.proxyFor(browser) } }),
+            })),
           },
         },
       },
