@@ -17,4 +17,19 @@ describe('the Playwright configuration', () => {
     expect(config.forbidOnly).toBe(true);
     expect(config.retries).toBe(0);
   });
+
+  it('M00-13b screen comparisons allow no tolerance and never overwrite a baseline unasked', () => {
+    // ADR-0015: the container renders the same pixels everywhere, so any difference beyond
+    // Playwright's per-pixel colour threshold is a real change; baselines change only with
+    // --update-snapshots on the command line.
+    expect(config.expect?.toHaveScreenshot).toEqual({
+      scale: 'css',
+      animations: 'disabled',
+      caret: 'hide',
+    });
+    expect(config.updateSnapshots).toBeUndefined();
+    expect(config.snapshotPathTemplate).toBe(
+      '{testDir}/{testFileDir}/__screenshots__/{testFileName}/{projectName}/{arg}{ext}',
+    );
+  });
 });

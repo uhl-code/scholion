@@ -49,7 +49,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 | `pnpm build` | Production build of all apps |
 | `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests (`FC_NUM_RUNS` raises the runs, `FC_SEED` replays a failure); the network guard's self-test in `test-utils` launches the browsers, so install them as for `test:browser` |
 | `pnpm test:browser` | Tests in real browsers (Vitest browser mode): Chromium and Firefox, WebKit in CI and on Ubuntu, Debian, macOS and Windows; browsers once per Playwright version with `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` |
-| `pnpm e2e` | Builds the web app, then Playwright: every engine here × phone/tablet/desktop against the production build; filter with `--project chromium-phone` and `--grep` |
+| `pnpm e2e` | Builds the web app, then Playwright: every engine here × phone/tablet/desktop against the production build, plus visual projects (browsers in Playwright's Docker image, ADR-0015) and `perf`; filter with `--project chromium-phone`, `--project 'visual-*'` and `--grep`; new screen baselines with `--update-snapshots`. The visual projects need Docker and, once per Playwright version, `pnpm --filter @scholion/e2e exec node support/browser-server.ts pull` |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |

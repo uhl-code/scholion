@@ -7,7 +7,7 @@ import {
   type PlaywrightWorkerOptions,
   type Project,
 } from '@playwright/test';
-import type { Engine } from '@scholion/test-utils/engines';
+import { ENGINES, type Engine } from '@scholion/test-utils/engines';
 
 export const FORM_FACTORS = ['phone', 'tablet', 'desktop'] as const;
 export type FormFactor = (typeof FORM_FACTORS)[number];
@@ -66,19 +66,64 @@ export function deviceOptions(engine: Engine, formFactor: FormFactor): DeviceOpt
   };
 }
 
+/** Starts the container of the visual projects before them and stops it after them. */
+export const BROWSER_SERVER = 'browser-server';
+const BROWSER_SERVER_TEARDOWN = 'browser-server-teardown';
+
+/** Projects whose names start with this compare screens (e2e/support/visual.ts). */
+export const VISUAL_PREFIX = 'visual-';
+
+/** Folders whose specs run in projects of their own, not on every device. */
+const OWN_PROJECTS = ['guards/**', 'visual/**', 'perf/**'];
+
 /**
- * `chromium-phone` … `webkit-desktop` for the engines that run here, and `guards`: the self-test
- * of the guards starts its own browsers in every engine, so it runs once, without a device.
+ * The projects of a run:
+ * - `chromium-phone` … `webkit-desktop` for the engines that run here;
+ * - `visual-chromium-phone` … `visual-webkit-desktop` for the specs in visual/, in every engine,
+ *   because their browsers run in Playwright's container (ADR-0015): at scale 1 (components.md,
+ *   "Gallery and visual regression") and with reduced motion, after `browser-server` started them;
+ * - `perf` for the specs in perf/: Chromium as a phone (its DevTools Protocol throttles the CPU),
+ *   one test at a time so that measurements do not disturb each other;
+ * - `guards`: the self-test of the guards starts its own browsers in every engine, so it runs once,
+ *   without a device.
  */
-export function projects(engines: readonly Engine[]): Project[] {
+export function projects(
+  engines: readonly Engine[],
+  browserServer: string,
+): Project<PlaywrightTestOptions, PlaywrightWorkerOptions>[] {
   return [
     ...engines.flatMap((engine) =>
       FORM_FACTORS.map((formFactor) => ({
         name: `${engine}-${formFactor}`,
-        testIgnore: 'guards/**',
+        testIgnore: OWN_PROJECTS,
         use: deviceOptions(engine, formFactor),
       })),
     ),
+    ...ENGINES.flatMap((engine) =>
+      FORM_FACTORS.map((formFactor) => ({
+        name: `${VISUAL_PREFIX}${engine}-${formFactor}`,
+        testMatch: 'visual/**/*.spec.ts',
+        dependencies: [BROWSER_SERVER],
+        use: {
+          ...deviceOptions(engine, formFactor),
+          deviceScaleFactor: 1,
+          reducedMotion: 'reduce' as const,
+          connectOptions: { wsEndpoint: browserServer, timeout: 30_000 },
+        },
+      })),
+    ),
+    {
+      name: BROWSER_SERVER,
+      testMatch: 'support/browser-server.setup.ts',
+      teardown: BROWSER_SERVER_TEARDOWN,
+    },
+    { name: BROWSER_SERVER_TEARDOWN, testMatch: 'support/browser-server.teardown.ts' },
+    {
+      name: 'perf',
+      testMatch: 'perf/**/*.spec.ts',
+      workers: 1,
+      use: deviceOptions('chromium', 'phone'),
+    },
     // One nested run serves all of its tests, so they share a worker and its beforeAll.
     { name: 'guards', testMatch: 'guards/*.spec.ts', fullyParallel: false, timeout: 120_000 },
   ];

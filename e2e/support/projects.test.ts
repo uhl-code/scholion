@@ -2,9 +2,15 @@ import { ENGINES } from '@scholion/test-utils/engines';
 import { describe, expect, it } from 'vitest';
 import { deviceOptions, FORM_FACTORS, projects, SIZES } from './projects.ts';
 
+const SERVER = 'ws://127.0.0.1:4391/';
+const OWN_PROJECTS = ['browser-server', 'browser-server-teardown', 'perf', 'guards'];
+const VISUAL = ENGINES.flatMap((engine) =>
+  FORM_FACTORS.map((formFactor) => `visual-${engine}-${formFactor}`),
+);
+
 describe('the Playwright projects', () => {
   it('M00-13a nine device projects and the guards self-test where every engine runs', () => {
-    expect(projects(ENGINES).map(({ name }) => name)).toEqual([
+    expect(projects(ENGINES, SERVER).map(({ name }) => name)).toEqual([
       'chromium-phone',
       'chromium-tablet',
       'chromium-desktop',
@@ -14,19 +20,22 @@ describe('the Playwright projects', () => {
       'webkit-phone',
       'webkit-tablet',
       'webkit-desktop',
-      'guards',
+      ...VISUAL,
+      ...OWN_PROJECTS,
     ]);
   });
 
   it('M00-13a without WebKit the other six device projects remain', () => {
-    expect(projects(['chromium', 'firefox']).map(({ name }) => name)).toEqual([
+    expect(projects(['chromium', 'firefox'], SERVER).map(({ name }) => name)).toEqual([
       'chromium-phone',
       'chromium-tablet',
       'chromium-desktop',
       'firefox-phone',
       'firefox-tablet',
       'firefox-desktop',
-      'guards',
+      // The visual projects keep WebKit: their browsers run in Playwright's container.
+      ...VISUAL,
+      ...OWN_PROJECTS,
     ]);
   });
 
@@ -56,10 +65,48 @@ describe('the Playwright projects', () => {
   });
 
   it('M00-13a device projects leave the guards self-test to its own project', () => {
-    const all = projects(ENGINES);
-    expect(all.filter(({ name }) => name !== 'guards').map(({ testIgnore }) => testIgnore)).toEqual(
-      Array.from({ length: 9 }, () => 'guards/**'),
+    const all = projects(ENGINES, SERVER);
+    expect(all.slice(0, 9).map(({ testIgnore }) => testIgnore)).toEqual(
+      Array.from({ length: 9 }, () => ['guards/**', 'visual/**', 'perf/**']),
     );
     expect(all.at(-1)).toMatchObject({ name: 'guards', testMatch: 'guards/*.spec.ts' });
+  });
+
+  it('M00-13b visual projects render in the container at scale 1 with reduced motion', () => {
+    const visual = projects(ENGINES, SERVER).filter(({ name }) => name?.startsWith('visual-'));
+    expect(visual).toHaveLength(9);
+    for (const project of visual) {
+      expect(project).toMatchObject({
+        testMatch: 'visual/**/*.spec.ts',
+        dependencies: ['browser-server'],
+        use: { deviceScaleFactor: 1, reducedMotion: 'reduce' },
+      });
+      // Exactly these: `exposeNetwork` would replace the trap proxy with the server's own.
+      expect(project.use?.connectOptions).toEqual({ wsEndpoint: SERVER, timeout: 30_000 });
+    }
+    expect(visual[0]?.use).toMatchObject({
+      ...deviceOptions('chromium', 'phone'),
+      deviceScaleFactor: 1,
+    });
+  });
+
+  it('M00-13b the browser server starts before the visual projects and stops after them', () => {
+    const all = projects(ENGINES, SERVER);
+    expect(all.find(({ name }) => name === 'browser-server')).toMatchObject({
+      testMatch: 'support/browser-server.setup.ts',
+      teardown: 'browser-server-teardown',
+    });
+    expect(all.find(({ name }) => name === 'browser-server-teardown')).toMatchObject({
+      testMatch: 'support/browser-server.teardown.ts',
+    });
+  });
+
+  it('M00-13b performance specs run one at a time in Chromium as a phone', () => {
+    expect(projects(ENGINES, SERVER).find(({ name }) => name === 'perf')).toEqual({
+      name: 'perf',
+      testMatch: 'perf/**/*.spec.ts',
+      workers: 1,
+      use: deviceOptions('chromium', 'phone'),
+    });
   });
 });

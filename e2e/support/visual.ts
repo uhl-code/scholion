@@ -1,0 +1,48 @@
+// Screen comparison for the specs in e2e/visual/ (docs/tech/quality.md#visual-tests). The visual
+// projects fix everything that would make two runs differ: browsers from Playwright's container
+// (ADR-0015), scale 1, reduced motion; the configuration adds CSS pixels, stopped animations and a
+// hidden caret. This helper adds what a project cannot: every font has loaded, none failed.
+import { expect, type Locator, type Page } from '@playwright/test';
+import { VISUAL_PREFIX } from './projects.ts';
+import { test } from './test.ts';
+
+export interface ScreenOptions {
+  /** The visible window only; by default the whole page. */
+  readonly viewportOnly?: boolean;
+  /** Parts that legitimately change between runs (a clock, a random ID), painted over. */
+  readonly mask?: readonly Locator[];
+}
+
+/** File names stay portable and readable: `gallery-button-dark`. */
+const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Compares the page with its baseline `<name>.png` of the current visual project. */
+export async function expectScreen(
+  page: Page,
+  name: string,
+  options: ScreenOptions = {},
+): Promise<void> {
+  const project = test.info().project.name;
+  if (!project.startsWith(VISUAL_PREFIX)) {
+    throw new Error(
+      `expectScreen compares screens only in the visual projects, whose browsers run in Playwright's container (ADR-0015); "${project}" is not one. Put the spec in e2e/visual/.`,
+    );
+  }
+  if (!NAME.test(name)) {
+    throw new Error(`Screen names are lowercase words joined by hyphens, not "${name}".`);
+  }
+  const state = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const failed: string[] = [];
+    document.fonts.forEach((face) => {
+      if (face.status === 'error') failed.push(`${face.family} ${face.style} ${face.weight}`);
+    });
+    return { failed, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  });
+  expect(state.failed, 'fonts that failed to load').toEqual([]);
+  expect(state.reducedMotion, 'the page prefers reduced motion').toBe(true);
+  await expect(page).toHaveScreenshot(`${name}.png`, {
+    fullPage: options.viewportOnly !== true,
+    ...(options.mask === undefined ? {} : { mask: [...options.mask] }),
+  });
+}
