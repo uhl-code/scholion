@@ -10,6 +10,12 @@ packages:
 allowBuilds:
   # Optional file watcher of Vite on macOS; ships a prebuilt binary, so its node-gyp rebuild is not needed.
   fsevents: false
+  # The next three come with wrangler (apps/web, deployment only, M00-15). Their scripts only check or
+  # fetch binaries that wrangler's static-asset deployment never runs: esbuild bundles Worker code
+  # (we deploy no code), workerd runs Workers locally (`wrangler dev`), sharp transforms images.
+  esbuild: false
+  workerd: false
+  sharp: false
 strictDepBuilds: true
 # Versions younger than three days are not installed, transitive ones included (same rule as Renovate).
 minimumReleaseAge: 4320
@@ -25,6 +31,18 @@ saveExact: true
 peerDependencyRules:
   allowedVersions:
     eslint-plugin-jsx-a11y>eslint: '10'
+
+# sharp (through wrangler's miniflare) ships its native code in optional @img/* packages, the libvips
+# binaries among them under LGPL-3.0. Deploying static assets never loads sharp, so they are not
+# installed and never enter the lockfile (docs/tech/architecture.md#dependency-policy, M00-15).
+ignoredOptionalDependencies:
+  - '@img/*'
+
+# miniflare (through wrangler, apps/web) pins ws 8.21.0, which has GHSA-37g9-w4hg-h9qr (memory exhaustion
+# through automatic pong replies). The deployment never opens a WebSocket, but `pnpm audit` gates CI;
+# 8.23.0 fixes it and is what the rest of the workspace uses. Remove once miniflare requires ws >= 8.23.0.
+overrides:
+  miniflare>ws: 8.23.0
 
 # Scripts use `VAR=value command`, which the built-in shell runs on every OS.
 shellEmulator: true
@@ -58,5 +76,7 @@ catalog:
   typescript-eslint: 8.74.0
   vite: 8.4.0
   vitest: 5.1.2
+  # Cloudflare's deploy tool (M00-15); 4.170.0 is younger than three days.
+  wrangler: 4.169.1
   yaml: 2.9.1
   zod: 4.6.7

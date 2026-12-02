@@ -1,0 +1,92 @@
+# Deploys the web app to Cloudflare Workers static assets (docs/tech/platforms-release.md#web-app-pwa):
+# every push to main becomes the beta, every pull request the repository owner opens from a branch
+# of this repository gets a preview. Pull requests from forks and from bots such as Renovate get
+# none, so that their code never runs where the Cloudflare token is.
+#
+# The token reaches only the two wrangler steps of the deploy job. That job builds and tests
+# nothing: it deploys what the build job, which sees no secret, built. Neither job restores a
+# cache (docs/tech/security-privacy-legal.md#supply-chain). scripts/src/ci/workflows.test.ts
+# keeps these rules.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+concurrency:
+  # One deployment of the beta at a time, the newest waiting; a new push to a pull request
+  # replaces its running preview.
+  group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'beta' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+    if: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+      - name: Build
+        run: pnpm build
+      - name: Keep the built app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: apps/web/dist/
+          # .assetsignore is hidden, and it keeps the Vite manifest out of the deployment.
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+      - name: Fetch the built app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+          path: apps/web/dist/
+      # wrangler.jsonc in apps/web names the Worker; wrangler sends no metrics and, without its
+      # banner, makes no update check.
+      - name: Deploy the beta
+        if: ${{ github.event_name == 'push' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+        run: pnpm --filter @scholion/web exec wrangler deploy
+      # A new version of the Worker that does not replace the beta, reachable under its alias:
+      # pr-<number>-scholion-beta.<subdomain>.workers.dev.
+      - name: Deploy the preview
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: pnpm --filter @scholion/web exec wrangler versions upload --preview-alias "pr-$PULL_REQUEST"

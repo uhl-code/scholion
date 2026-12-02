@@ -1,0 +1,2 @@
+# Built files that are not deployed: the Vite manifest is for the budget check (M00-04) only.
+.vite

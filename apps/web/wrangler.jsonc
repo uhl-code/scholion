@@ -1,0 +1,20 @@
+// Cloudflare Workers static assets: the beta channel from `main` and a preview per pull request
+// (docs/tech/platforms-release.md#web-app-pwa). Only CI deploys (.github/workflows/deploy.yml).
+// No Worker code: Cloudflare serves the files of dist/ with the headers of dist/_headers, and
+// dist/.assetsignore keeps the Vite manifest out. A test in config/ keeps these settings.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "scholion-beta",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": true,
+  // No usage metrics from wrangler, whatever the machine's own wrangler settings say.
+  "send_metrics": false,
+  // No request logs kept by Cloudflare for this Worker (docs/tech/security-privacy-legal.md).
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist",
+    // The app routes on the client; unknown paths get index.html.
+    "not_found_handling": "single-page-application",
+  },
+}

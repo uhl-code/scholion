@@ -1,0 +1,28 @@
+# Headers of the deployed app (Cloudflare Workers static assets), from
+# docs/tech/security-privacy-legal.md#headers-and-content-security-policy with two deliberate steps
+# on the way there: Trusted Types only report until M12 enforces them (no report address, so the
+# reports stay in the browser's console), and HSTS has no `preload` until the own domain exists.
+# config/headers.test.ts compares this file with the spec.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://doi.org https://api.crossref.org https://openlibrary.org https://eutils.ncbi.nlm.nih.gov https://api.openalex.org https://api.zotero.org https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests
+  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Content-Type-Options: nosniff
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+
+# Vite names these files after their content, so a changed file always gets a new name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The page and, from M00-07, the service worker are checked with the server on every load, so that
+# a new version is never hidden behind an old copy.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache

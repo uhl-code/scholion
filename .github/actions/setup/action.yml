@@ -5,6 +5,12 @@
 name: Set up the workspace
 description: pnpm from packageManager, Node from .node-version, pnpm install with the frozen lockfile.
 
+inputs:
+  cache:
+    description: "'false' for jobs that publish something: they neither restore nor save the pnpm store cache (docs/tech/security-privacy-legal.md#supply-chain)."
+    required: false
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -13,8 +19,9 @@ runs:
       with:
         node-version-file: .node-version
         # The pnpm store, keyed by the lockfile. A pull request's cache is visible to that pull
-        # request only, so it cannot plant packages for main.
-        cache: pnpm
+        # request only, so it cannot plant packages for main; code on main writes the cache that
+        # every later run restores, so jobs that publish skip it.
+        cache: ${{ inputs.cache == 'false' && '' || 'pnpm' }}
     - name: Install
       shell: bash
       run: pnpm install --frozen-lockfile
