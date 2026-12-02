@@ -68,8 +68,11 @@ jobs:
         with:
           name: web
           path: apps/web/dist/
+      # wrangler follows symbolic links; the token must never become a published file.
+      - name: Check the built files
+        run: pnpm exec node scripts/src/deploy/cli.ts apps/web/dist
       # wrangler.jsonc in apps/web names the Worker; wrangler sends no metrics or error reports
-      # and, without its banner, makes no update check.
+      # and, without its banner, checks for updates only after a warning or an error.
       - name: Deploy the beta
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

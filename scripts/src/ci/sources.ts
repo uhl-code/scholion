@@ -25,6 +25,7 @@ export const Job = z.object({
   permissions: z.unknown().optional(),
   env: z.record(z.string(), z.string()).optional(),
   container: z.object({ image: z.string(), options: z.string().optional() }).optional(),
+  concurrency: z.object({ group: z.string(), 'cancel-in-progress': z.boolean() }).optional(),
   steps: z.array(Step),
 });
 export type Job = z.infer<typeof Job>;

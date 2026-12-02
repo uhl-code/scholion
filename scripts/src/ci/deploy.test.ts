@@ -13,7 +13,9 @@ const SECRETS = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
 const ENVIRONMENT = 'cloudflare';
 /** Pull requests of this repository whose build succeeded; forks get no preview. */
 const BUILT_HERE =
-  "${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.pull_requests[0].number }}";
+  "${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.pull_requests[0].base.repo.id == github.repository_id && github.event.workflow_run.actor.login == github.repository_owner }}";
+/** Refuses symbolic links in the built app before wrangler, which follows them, sees it. */
+const CHECK = 'pnpm exec node scripts/src/deploy/cli.ts apps/web/dist';
 
 const build = jobsOf('deploy.yml')['build'];
 const beta = jobsOf('deploy.yml')['beta'];
@@ -66,11 +68,13 @@ describe('the deployment', () => {
       // No ref: the pushed commit on main for the beta, the default branch for workflow_run.
       const checkout = job.steps.find(({ uses }) => uses?.startsWith('actions/checkout@'));
       expect(checkout?.with, file).toEqual({ 'persist-credentials': false });
-      expect(commandsOf(job), file).toHaveLength(1);
-      expect(commandsOf(job)[0], file).toMatch(new RegExp(`^${WRANGLER}`));
+      expect(commandsOf(job), file).toHaveLength(2);
+      expect(commandsOf(job)[0], file).toBe(CHECK);
+      expect(commandsOf(job)[1], file).toMatch(new RegExp(`^${WRANGLER}`));
     }
-    expect(commandsOf(beta)).toEqual([`${WRANGLER}deploy`]);
+    expect(commandsOf(beta)).toEqual([CHECK, `${WRANGLER}deploy`]);
     expect(commandsOf(preview)).toEqual([
+      CHECK,
       `${WRANGLER}versions upload --preview-alias "pr-$PULL_REQUEST"`,
     ]);
     const fetched = (job: Job | undefined): Record<string, unknown> | undefined =>
@@ -98,6 +102,11 @@ describe('the deployment', () => {
     });
     expect(Object.keys(workflow?.content.jobs ?? {})).toEqual(['preview']);
     expect(preview?.if).toBe(BUILT_HERE);
+    // At the job, so that a fork's branch of the same name cannot cancel a preview.
+    expect(preview?.concurrency).toEqual({
+      group: 'preview-${{ github.event.workflow_run.pull_requests[0].number }}',
+      'cancel-in-progress': true,
+    });
     const alias = preview?.steps.find(({ run }) => run?.startsWith(WRANGLER))?.env?.[
       'PULL_REQUEST'
     ];

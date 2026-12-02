@@ -22,16 +22,17 @@ permissions:
 env:
   TURBO_TELEMETRY_DISABLED: '1'
 
-concurrency:
-  group: preview-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: true
-
 jobs:
   preview:
     name: Deploy the preview
-    # Pull requests from forks get no preview: their pages would appear under our address.
-    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.pull_requests[0].number }}
+    # Pull requests of this repository whose latest push is the owner's: forks' pages would appear
+    # under our address, and Renovate's would put unreviewed dependency code there.
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.pull_requests[0].base.repo.id == github.repository_id && github.event.workflow_run.actor.login == github.repository_owner }}
     environment: cloudflare
+    # Per pull request, decided only for runs that pass the condition above.
+    concurrency:
+      group: preview-${{ github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -49,6 +50,9 @@ jobs:
           path: apps/web/dist/
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      # wrangler follows symbolic links; the token must never become a published file.
+      - name: Check the built files
+        run: pnpm exec node scripts/src/deploy/cli.ts apps/web/dist
       - name: Deploy the preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
