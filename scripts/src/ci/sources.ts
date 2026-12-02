@@ -19,6 +19,8 @@ export type Step = z.infer<typeof Step>;
 
 export const Job = z.object({
   if: z.string().optional(),
+  /** The GitHub environment whose secrets the job receives. */
+  environment: z.string().optional(),
   needs: z.union([z.string(), z.array(z.string())]).optional(),
   permissions: z.unknown().optional(),
   env: z.record(z.string(), z.string()).optional(),

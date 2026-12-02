@@ -15,13 +15,22 @@ runs:
   using: composite
   steps:
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    # Two steps rather than one expression: in GitHub's expressions an empty string is false, so
+    # `cond && '' || 'pnpm'` is always 'pnpm' (seen in M00-15).
+    - if: ${{ inputs.cache != 'false' }}
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: .node-version
         # The pnpm store, keyed by the lockfile. A pull request's cache is visible to that pull
         # request only, so it cannot plant packages for main; code on main writes the cache that
         # every later run restores, so jobs that publish skip it.
-        cache: ${{ inputs.cache == 'false' && '' || 'pnpm' }}
+        cache: pnpm
+    - if: ${{ inputs.cache == 'false' }}
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .node-version
+        # setup-node caches on its own only for npm (`package-manager-cache`); off for clarity.
+        package-manager-cache: false
     - name: Install
       shell: bash
       run: pnpm install --frozen-lockfile

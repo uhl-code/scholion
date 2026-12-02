@@ -1,0 +1,61 @@
+# Deploys the preview of a pull request from this repository once deploy.yml has built it
+# (docs/tech/platforms-release.md#web-app-pwa): a new version of the beta Worker under the alias
+# pr-<number>, which does not replace the beta.
+#
+# GitHub runs this workflow from the default branch, never from the pull request, and grants it
+# the environment `cloudflare`. The job checks out main's code and installs main's lockfile; the
+# pull request contributes only the static files it built, which wrangler uploads as data. So no
+# code of a pull request ever runs where the Cloudflare token is. scripts/src/ci/deploy.test.ts
+# keeps these rules.
+name: Preview
+
+on:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+
+permissions:
+  contents: read
+  # To download the artifact of the Deploy run that built the pull request.
+  actions: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+concurrency:
+  group: preview-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Deploy the preview
+    # Pull requests from forks get no preview: their pages would appear under our address.
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.pull_requests[0].number }}
+    environment: cloudflare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # The default branch: what a reviewed commit on main says, never the pull request's code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+      - name: Fetch the built pull request
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web
+          path: apps/web/dist/
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Deploy the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_SEND_ERROR_REPORTS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+          DO_NOT_TRACK: '1'
+          PULL_REQUEST: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: pnpm --filter @scholion/web exec wrangler versions upload --preview-alias "pr-$PULL_REQUEST"

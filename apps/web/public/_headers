@@ -2,7 +2,7 @@
 # docs/tech/security-privacy-legal.md#headers-and-content-security-policy with two deliberate steps
 # on the way there: Trusted Types only report until M12 enforces them (no report address, so the
 # reports stay in the browser's console), and HSTS has no `preload` until the own domain exists.
-# config/headers.test.ts compares this file with the spec.
+# config/deployment.test.ts compares this file with the spec.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://doi.org https://api.crossref.org https://openlibrary.org https://eutils.ncbi.nlm.nih.gov https://api.openalex.org https://api.zotero.org https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests

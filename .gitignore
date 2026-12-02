@@ -4,6 +4,8 @@ dist/
 build/
 .turbo/
 .vite/
+# wrangler's temporary files (apps/web, M00-15)
+.wrangler/
 coverage/
 *.tsbuildinfo
 

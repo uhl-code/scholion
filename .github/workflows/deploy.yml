@@ -1,12 +1,11 @@
-# Deploys the web app to Cloudflare Workers static assets (docs/tech/platforms-release.md#web-app-pwa):
-# every push to main becomes the beta, every pull request the repository owner opens from a branch
-# of this repository gets a preview. Pull requests from forks and from bots such as Renovate get
-# none, so that their code never runs where the Cloudflare token is.
+# Builds the web app for every push to main and every pull request, and deploys the beta from main
+# (docs/tech/platforms-release.md#web-app-pwa). Previews of pull requests are deployed by
+# preview.yml, which takes the files built here.
 #
-# The token reaches only the two wrangler steps of the deploy job. That job builds and tests
-# nothing: it deploys what the build job, which sees no secret, built. Neither job restores a
-# cache (docs/tech/security-privacy-legal.md#supply-chain). scripts/src/ci/workflows.test.ts
-# keeps these rules.
+# Only the beta job sees the Cloudflare token: from the environment `cloudflare`, which GitHub
+# grants to main only, and only in its wrangler step. That job builds and tests nothing; it deploys
+# what the build job, which sees no secret, built. Neither restores a cache
+# (docs/tech/security-privacy-legal.md#supply-chain). scripts/src/ci/deploy.test.ts keeps these rules.
 name: Deploy
 
 on:
@@ -22,14 +21,13 @@ env:
 
 concurrency:
   # One deployment of the beta at a time, the newest waiting; a new push to a pull request
-  # replaces its running preview.
+  # replaces its running build.
   group: deploy-${{ github.event_name == 'pull_request' && github.ref || 'beta' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Build
-    if: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -51,10 +49,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  deploy:
-    name: Deploy
+  beta:
+    name: Deploy the beta
     needs: build
-    if: ${{ github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == github.repository_owner) }}
+    if: ${{ github.event_name == 'push' }}
+    environment: cloudflare
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -69,24 +68,14 @@ jobs:
         with:
           name: web
           path: apps/web/dist/
-      # wrangler.jsonc in apps/web names the Worker; wrangler sends no metrics and, without its
-      # banner, makes no update check.
+      # wrangler.jsonc in apps/web names the Worker; wrangler sends no metrics or error reports
+      # and, without its banner, makes no update check.
       - name: Deploy the beta
-        if: ${{ github.event_name == 'push' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_SEND_ERROR_REPORTS: 'false'
           WRANGLER_HIDE_BANNER: 'true'
+          DO_NOT_TRACK: '1'
         run: pnpm --filter @scholion/web exec wrangler deploy
-      # A new version of the Worker that does not replace the beta, reachable under its alias:
-      # pr-<number>-scholion-beta.<subdomain>.workers.dev.
-      - name: Deploy the preview
-        if: ${{ github.event_name == 'pull_request' }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
-          WRANGLER_HIDE_BANNER: 'true'
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-        run: pnpm --filter @scholion/web exec wrangler versions upload --preview-alias "pr-$PULL_REQUEST"

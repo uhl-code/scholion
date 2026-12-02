@@ -27,6 +27,7 @@ describe('the CI workflows', () => {
       '.github/workflows/ci.yml',
       '.github/workflows/deploy.yml',
       '.github/workflows/nightly.yml',
+      '.github/workflows/preview.yml',
     ]);
     expect(actions.map(({ file }) => file)).toEqual(['.github/actions/setup/action.yml']);
   });
@@ -46,18 +47,25 @@ describe('the CI workflows', () => {
 
   it('M00-14 the token of every workflow can only read the repository', () => {
     for (const { file, content } of workflows) {
-      expect(content.permissions, file).toEqual({ contents: 'read' });
+      // The preview reads the artifact of the Deploy run that built the pull request.
+      const reads =
+        file === '.github/workflows/preview.yml'
+          ? { contents: 'read', actions: 'read' }
+          : { contents: 'read' };
+      expect(content.permissions, file).toEqual(reads);
       for (const [name, job] of Object.entries(content.jobs)) {
         expect(job.permissions, `${file}: job ${name} must not raise them`).toBeUndefined();
       }
     }
   });
 
-  it('M00-14 only our own pushes, pull requests, a schedule or a click start a workflow', () => {
-    // pull_request_target and workflow_run would run code of a fork with a token that can write.
+  it('M00-14, M00-15 only our own pushes, pull requests, a schedule, a click or a finished build start a workflow', () => {
+    // pull_request_target would run a fork's workflow with a token that can write. workflow_run
+    // runs main's workflow; only the preview may use it (deploy.test.ts keeps what it may do).
     const allowed = ['push', 'pull_request', 'workflow_dispatch', 'schedule'];
     for (const { file, content } of workflows) {
       for (const trigger of Object.keys(content.on)) {
+        if (file === '.github/workflows/preview.yml' && trigger === 'workflow_run') continue;
         expect(allowed, `${file}: on.${trigger}`).toContain(trigger);
       }
     }
