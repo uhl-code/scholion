@@ -35,7 +35,7 @@ jobs:
     concurrency:
       group: preview-${{ github.event.workflow_run.pull_requests[0].number }}
       cancel-in-progress: true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       # The default branch: what a reviewed commit on main says, never the pull request's code.
@@ -74,7 +74,7 @@ jobs:
     concurrency:
       group: preview-${{ github.event.workflow_run.pull_requests[0].number }}
       cancel-in-progress: true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Playwright's image for the installed version, pinned by the same digest as
     # e2e/support/browser-server.ts: it carries the browsers and their system libraries.
