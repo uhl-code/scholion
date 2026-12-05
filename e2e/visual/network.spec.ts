@@ -11,7 +11,13 @@ test('M00-13b the network trap stops remote requests from the browsers in the co
   // console errors about them, which the console guard of the `context` fixture would report.
   const context = await browser.newContext();
   const page = await context.newPage();
-  await page.goto(baseURL ?? '/');
+  // A page of the test's own, without the app's content security policy, whose connect-src would
+  // stop the requests before they reach the trap; WebKit's bypassCSP does not lift connect-src.
+  const blank = new URL('/trap-check', baseURL).href;
+  await page.route(blank, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+  );
+  await page.goto(blank);
   await page.evaluate(async () => {
     await Promise.allSettled([
       fetch('http://192.0.2.1/plain.json'),

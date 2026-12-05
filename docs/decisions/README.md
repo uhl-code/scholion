@@ -22,7 +22,7 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 
 ## Maintainer decisions
 
-D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29.
+D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -35,6 +35,7 @@ D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026
 | D-07 | German form of address | **Impersonal phrasing** ("Projekt anlegen"); "du" only where direct address is unavoidable. |
 | D-08 | Licence of sample projects and templates | **CC0 1.0**, so that users can build their own work on them without credit or conditions ([ADR-0013](0013-cc0-samples-and-templates.md)). |
 | D-09 | Licences that development tools brought in | **BlueOak-1.0.0, CC0-1.0 and CC-BY-4.0 in development tools only**; in the app each needs a new decision, and `pnpm licenses:check` fails until then ([dependency policy](../tech/architecture.md#dependency-policy), M00-03c). |
+| D-10 | "HTTPS only" while the app lives on `workers.dev` | **HSTS plus the `.dev` top-level domain**, which browsers know as HTTPS-only, until the own domain exists: `workers.dev` answers plain HTTP without a redirect, and a redirect would need Worker code. With the own domain, Cloudflare's "Always Use HTTPS" and a deployment test for the redirect ([encryption.md](../tech/encryption.md#in-transit-enc-09), M00-15c). |
 
 ## Writing an ADR
 
