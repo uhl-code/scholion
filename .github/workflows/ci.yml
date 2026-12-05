@@ -25,7 +25,7 @@ concurrency:
 jobs:
   checks:
     name: Checks
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -63,7 +63,7 @@ jobs:
 
   tests:
     name: Unit, property and browser tests
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Playwright's image for the installed version, pinned by the same digest as
     # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
@@ -92,7 +92,7 @@ jobs:
 
   e2e:
     name: End-to-end (${{ matrix.engine }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -126,7 +126,7 @@ jobs:
 
   guards:
     name: End-to-end guards
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     # Playwright's image for the installed version, pinned by the same digest as
     # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
@@ -153,7 +153,7 @@ jobs:
 
   visual:
     name: Visual comparison
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
