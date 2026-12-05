@@ -12,6 +12,7 @@ const Renovate = z.object({
   minimumReleaseAgeBuffer: z.string(),
   minimumReleaseAgeBehaviour: z.string().optional(),
   internalChecksFilter: z.string(),
+  rebaseWhen: z.string(),
   vulnerabilityAlerts: z.object({ minimumReleaseAge: z.string() }),
   customManagers: z.array(
     z.object({
@@ -62,6 +63,12 @@ describe('Renovate', () => {
     expect(withoutDates.map(({ matchPackageNames }) => matchPackageNames)).toEqual([
       ['mcr.microsoft.com/playwright'],
     ]);
+  });
+
+  it('M00-14 Renovate keeps its pull requests on the current main, so CI checks what a merge gives', () => {
+    // A pull request on an older main passed CI, yet merging it would have broken the lockfile
+    // (ESLint 10.16.0 after the cross-spawn fix, 2026-12-05).
+    expect(renovate?.content.rebaseWhen).toBe('behind-base-branch');
   });
 
   it('M00-14 Renovate never proposes a moved tag of a pinned action or image as an update', () => {

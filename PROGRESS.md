@@ -48,7 +48,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
-| Node.js | 26.13.1 (seit M00-14 auch exakt in `.node-version`, damit die CI dieselbe Version nutzt; LTS „Lithium“, lokal installiert; ohne Corepack, pnpm daher über `packageManager`) | MIT | 2026-11-29 |
+| Node.js | 26.14.0 in `.node-version` (seit M00-14, damit die CI genau diese Version nutzt; von Renovate am 2026-12-05 angehoben); lokal 26.13.1 aus dem CachyOS-Paket, bis es nachzieht – `engines` verlangt nur ≥ 26. LTS „Lithium“; ohne Corepack, pnpm daher über `packageManager` | MIT | 2026-12-05 |
 | pnpm | 12.23.0 | MIT | 2026-11-29 |
 | Turborepo | 2.11.13 | MIT | 2026-11-29 |
 | TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
@@ -87,7 +87,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | zod (prüft Eingaben; seit M00-03c in den Repo-Prüfungen, später in `core` und `crypto`) | 4.6.7 | MIT | 2026-11-29 |
 | Comlink | 4.4.2 | Apache-2.0 | 2026-11-29 |
 | Argon2id-Kandidaten | hash-wasm 4.13.0, `@noble/hashes` 2.4.0 – Wahl in M00-09a | MIT | 2026-11-29 |
-| wrangler (Cloudflare-Deploy, seit M00-15 im Einsatz) | 4.169.1 – ohne die `@img/*`-Binärdateien von sharp (LGPL), `ws` von miniflare per Override auf 8.23.0 (GHSA-37g9-w4hg-h9qr) | MIT oder Apache-2.0 | 2026-12-02 |
+| wrangler (Cloudflare-Deploy, seit M00-15 im Einsatz) | 4.169.1 – ohne die `@img/*`-Binärdateien von sharp (LGPL), `ws` von miniflare per Override auf 8.23.1 (GHSA-37g9-w4hg-h9qr; Renovate hebt den Override an) | MIT oder Apache-2.0 | 2026-12-02 |
 | Lighthouse CI (`@lhci/cli`) | 0.16.1 | Apache-2.0 | 2026-11-29 |
 | Yjs (nur Vergleich im Spike) | 13.6.33 | MIT | 2026-11-29 |
 | Tauri (CLI, API; ab M08) | 2.13.0 | Apache-2.0 oder MIT | 2026-11-29 |

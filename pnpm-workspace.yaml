@@ -40,7 +40,8 @@ ignoredOptionalDependencies:
 
 # miniflare (through wrangler, apps/web) pins ws 8.21.0, which has GHSA-37g9-w4hg-h9qr (memory exhaustion
 # through automatic pong replies). The deployment never opens a WebSocket, but `pnpm audit` gates CI;
-# 8.23.0 fixes it and is what the rest of the workspace uses. Remove once miniflare requires ws >= 8.23.0.
+# 8.23.0 fixes it; Renovate raises the pinned version like any other. Remove once miniflare requires
+# ws >= 8.23.0.
 overrides:
   miniflare>ws: 8.23.1
 

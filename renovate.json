@@ -5,6 +5,7 @@
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBuffer": "1 day",
   "internalChecksFilter": "strict",
+  "rebaseWhen": "behind-base-branch",
   "vulnerabilityAlerts": {
     "description": "Security fixes wait the same three days: pnpm would refuse a younger version anyway, and the nightly audit reports the advisory at once (docs/tech/security-privacy-legal.md#supply-chain)",
     "minimumReleaseAge": "3 days"
