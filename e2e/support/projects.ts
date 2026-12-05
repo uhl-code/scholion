@@ -73,8 +73,11 @@ const BROWSER_SERVER_TEARDOWN = 'browser-server-teardown';
 /** Projects whose names start with this compare screens (e2e/support/visual.ts). */
 export const VISUAL_PREFIX = 'visual-';
 
-/** Folders whose specs run in projects of their own, not on every device. */
-const OWN_PROJECTS = ['guards/**', 'visual/**', 'perf/**'];
+/**
+ * Folders whose specs run in projects of their own, not on every device; those of deployment/ in a
+ * configuration of their own, because they reach the network (docs/tech/quality.md#deployment-tests).
+ */
+const OWN_PROJECTS = ['guards/**', 'visual/**', 'perf/**', 'deployment/**'];
 
 /**
  * The projects of a run:

@@ -54,6 +54,8 @@ describe('the headers of the deployed app', () => {
       'Cross-Origin-Opener-Policy',
       'Cross-Origin-Resource-Policy',
       'Strict-Transport-Security',
+      // Without it Cloudflare adds its own NEL and Report-To on workers.dev (M00-15c).
+      'NEL',
     ]);
     for (const [name, value] of spec) {
       if (name === 'Content-Security-Policy' || name === 'Strict-Transport-Security') continue;

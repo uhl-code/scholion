@@ -64,11 +64,13 @@ describe('the Playwright projects', () => {
     expect(deviceOptions('chromium', 'desktop').isMobile).toBe(false);
   });
 
-  it('M00-13a device projects leave the guards self-test to its own project', () => {
+  it('M00-13a, M00-15c device projects leave the guards self-test and the deployment test alone', () => {
     const all = projects(ENGINES, SERVER);
     expect(all.slice(0, 9).map(({ testIgnore }) => testIgnore)).toEqual(
-      Array.from({ length: 9 }, () => ['guards/**', 'visual/**', 'perf/**']),
+      Array.from({ length: 9 }, () => ['guards/**', 'visual/**', 'perf/**', 'deployment/**']),
     );
+    // No project of the guarded configuration runs a spec that reaches the network.
+    for (const { testMatch } of all) expect(String(testMatch)).not.toMatch(/deployment/);
     expect(all.at(-1)).toMatchObject({ name: 'guards', testMatch: 'guards/*.spec.ts' });
   });
 

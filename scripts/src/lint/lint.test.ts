@@ -122,6 +122,15 @@ const FIXTURES: Readonly<Record<string, string>> = {
     'export const test = base;',
     'export { expect };',
   ].join('\n'),
+  'e2e/deployment/test.ts': [
+    "import { expect, test as base } from '@playwright/test';",
+    'export const test = base;',
+    'export { expect };',
+  ].join('\n'),
+  'e2e/deployment/headers.spec.ts': [
+    "import { expect, test } from '@playwright/test';",
+    'export const check = () => [expect, test];',
+  ].join('\n'),
   'e2e/support/helper.ts': [
     "import { chromium, devices, expect, test } from '@playwright/test';",
     "import playwright from '@playwright/test';",
@@ -316,6 +325,10 @@ describe('the guards of tests and output', () => {
       `2:${rule}`,
     ]);
     expect(reported('e2e/support/test.ts', rule)).toEqual([]);
+    // The deployment test's own test file, which reaches one deployment instead (M00-15c); its
+    // specs still take test from it.
+    expect(reported('e2e/deployment/test.ts', rule)).toEqual([]);
+    expect(reported('e2e/deployment/headers.spec.ts', rule)).toEqual([`1:${rule}`]);
   });
 
   it('M00-03a rejects console.log in apps and packages, not in scripts', () => {

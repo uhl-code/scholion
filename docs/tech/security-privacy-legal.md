@@ -41,11 +41,13 @@ X-Content-Type-Options: nosniff
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Resource-Policy: same-origin
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+NEL: {"max_age":0}
 ```
 
 - `style-src 'unsafe-inline'` is needed for KaTeX and editor inline styles; scripts stay strict.
 - Trusted Types are enforced with named policies for DOMPurify output and math rendering (hardening in M12; report-only earlier: until then `require-trusted-types-for 'script'` stands in a `Content-Security-Policy-Report-Only` header with `report-to nowhere`, a report group that no `Reporting-Endpoints` or `Report-To` header defines, so violations show in the console and in end-to-end tests, and nothing is sent. Without any `report-to`, WebKit ignores a report-only policy and logs an error on every page (seen in M00-15b); Firefox and WebKit log Trusted Types reports as errors, which the console guard counts, Chromium at the info level, which it does not).
 - HSTS is sent without `preload` until the own domain exists; `workers.dev` belongs to the `.dev` top-level domain, which browsers already know as HTTPS-only.
+- `NEL` with `max_age` 0 tells browsers to keep no Network Error Logging policy for the site (W3C Network Error Logging; only Chromium-based browsers implement it). Without it, Cloudflare adds its own `NEL` and `Report-To` headers on `workers.dev`, and Chromium would send reports of failed requests to `a.nel.cloudflare.com` without opt-in; when the response carries a `NEL` header, Cloudflare adds neither (measured on a preview, M00-15c). Cloudflare's `! NEL` in `_headers` removes nothing, because it acts only on headers that earlier `_headers` rules set. The deployment test proves both on every deployment. With the own domain, the zone's Network Error Logging switch can go off too.
 - `apps/web/public/_headers` carries this policy with these two steps; a test reads the block above and compares (`apps/web/config/deployment.test.ts`).
 - `connect-src` lists only fixed opt-in services. Features that talk to user-chosen hosts (WebDAV, own AI endpoints) run in the desktop app through the Tauri HTTP plugin, because a static web CSP cannot allow arbitrary hosts.
 - HTML previews (review packages, HTML export preview) render in sandboxed iframes without `allow-scripts`, from `blob:` URLs.

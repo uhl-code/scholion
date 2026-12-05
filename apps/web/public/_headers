@@ -4,6 +4,9 @@
 # until the own domain exists. The reports go to the group `nowhere`, which no Reporting-Endpoints
 # header defines, so nothing is sent and they stay in the console: without any report-to, WebKit
 # ignores the report-only policy and logs an error on every page (seen in M00-15b).
+# NEL with max_age 0 asks browsers to keep no Network Error Logging policy for this site: without it,
+# Cloudflare adds its own NEL and Report-To on workers.dev, and Chromium would report network errors
+# to Cloudflare; given this one, Cloudflare adds neither, while `! NEL` here removes nothing (M00-15c).
 # config/deployment.test.ts compares this file with the spec.
 
 /*
@@ -15,6 +18,7 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   Strict-Transport-Security: max-age=63072000; includeSubDomains
+  NEL: {"max_age":0}
 
 # Vite names these files after their content, so a changed file always gets a new name.
 /assets/*

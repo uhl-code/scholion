@@ -2,7 +2,8 @@
 // docs/tech/security-privacy-legal.md#supply-chain) as tests: the Cloudflare token lives in the
 // environment `cloudflare` and reaches only the wrangler step of two jobs; neither runs code of a
 // pull request, builds or tests anything, or restores a cache; previews are deployed by main's
-// workflow from the files a pull request of this repository built; and wrangler stays quiet.
+// workflow from the files a pull request of this repository built; wrangler stays quiet; and after
+// each deployment a job without secrets checks the deployed site against those files.
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../workspace.ts';
@@ -20,6 +21,14 @@ const CHECK = 'pnpm exec node scripts/src/deploy/cli.ts apps/web/dist';
 const build = jobsOf('deploy.yml')['build'];
 const beta = jobsOf('deploy.yml')['beta'];
 const preview = jobsOf('preview.yml')['preview'];
+const checkBeta = jobsOf('deploy.yml')['check'];
+const checkPreview = jobsOf('preview.yml')['check'];
+
+const DEPLOYMENT_TEST = 'pnpm e2e:deployment';
+/** The beta's address; a preview's is the same Worker under the alias `pr-<number>`. */
+const BETA = 'https://scholion-beta.uhl-code-apps.workers.dev';
+const PREVIEW =
+  'https://pr-${{ github.event.workflow_run.pull_requests[0].number }}-scholion-beta.uhl-code-apps.workers.dev';
 
 /** Every job that names an environment, as [workflow file, job name, job]. */
 const withEnvironment: [string, string, Job][] = workflows.flatMap(({ file, content }) =>
@@ -39,6 +48,10 @@ function secretMentions(text: string): number {
 
 const commandsOf = (job: Job | undefined): string[] =>
   (job?.steps ?? []).flatMap(({ run }) => (run === undefined ? [] : [run.trim()]));
+
+/** What a job downloads as the built app. */
+const fetched = (job: Job | undefined): Record<string, unknown> | undefined =>
+  job?.steps.find(({ uses }) => uses?.startsWith('actions/download-artifact@'))?.with;
 
 describe('the deployment', () => {
   it('M00-15 only the beta and the preview job get the environment with the Cloudflare secrets', () => {
@@ -77,8 +90,6 @@ describe('the deployment', () => {
       CHECK,
       `${WRANGLER}versions upload --preview-alias "pr-$PULL_REQUEST"`,
     ]);
-    const fetched = (job: Job | undefined): Record<string, unknown> | undefined =>
-      job?.steps.find(({ uses }) => uses?.startsWith('actions/download-artifact@'))?.with;
     expect(fetched(beta)).toEqual({ name: 'web', path: 'apps/web/dist/' });
     expect(fetched(preview)).toEqual({
       name: 'web',
@@ -100,7 +111,7 @@ describe('the deployment', () => {
     expect(workflow?.content.on).toEqual({
       workflow_run: { workflows: ['Deploy'], types: ['completed'] },
     });
-    expect(Object.keys(workflow?.content.jobs ?? {})).toEqual(['preview']);
+    expect(Object.keys(workflow?.content.jobs ?? {})).toEqual(['preview', 'check']);
     expect(preview?.if).toBe(BUILT_HERE);
     // At the job, so that a fork's branch of the same name cannot cancel a preview.
     expect(preview?.concurrency).toEqual({
@@ -136,8 +147,8 @@ describe('the deployment', () => {
     ]);
   });
 
-  it('M00-15 jobs that publish restore no cache', () => {
-    for (const [name, job] of Object.entries({ build, beta, preview })) {
+  it('M00-15, M00-15c jobs that publish or check a deployment restore no cache', () => {
+    for (const [name, job] of Object.entries({ build, beta, preview, checkBeta, checkPreview })) {
       const setup = job?.steps.find(({ uses }) => uses === './.github/actions/setup');
       expect(setup?.with, name).toEqual({ cache: 'false' });
       expect(
@@ -145,6 +156,28 @@ describe('the deployment', () => {
         name,
       ).toEqual([]);
     }
+  });
+
+  it('M00-15c after each deployment, a job without secrets checks it against the same built files', () => {
+    for (const [job, deployment, address] of [
+      [checkBeta, 'beta', BETA],
+      [checkPreview, 'preview', PREVIEW],
+    ] as const) {
+      // Only after its deployment succeeded, and never with the environment of the token.
+      expect(job?.needs, deployment).toBe(deployment);
+      expect(job?.if, deployment).toBeUndefined();
+      expect(job?.environment, deployment).toBeUndefined();
+      // main's code: the pushed commit, or the default branch for workflow_run.
+      const checkout = job?.steps.find(({ uses }) => uses?.startsWith('actions/checkout@'));
+      expect(checkout?.with, deployment).toEqual({ 'persist-credentials': false });
+      expect(commandsOf(job), deployment).toEqual([DEPLOYMENT_TEST]);
+      const test = job?.steps.find(({ run }) => run === DEPLOYMENT_TEST);
+      expect(test?.env, deployment).toEqual({ SCHOLION_DEPLOYMENT_URL: address });
+    }
+    expect(fetched(checkBeta)).toEqual(fetched(beta));
+    expect(fetched(checkPreview)).toEqual(fetched(preview));
+    // A newer push to the pull request cancels the check of a preview it replaces.
+    expect(checkPreview?.concurrency).toEqual(preview?.concurrency);
   });
 
   it('M00-15 wrangler sends no metrics or error reports and makes no update check', () => {

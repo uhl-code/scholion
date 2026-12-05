@@ -166,7 +166,7 @@ function browserImage(): string | undefined {
 }
 
 /** Commands that launch browsers on the machine that runs them. */
-const LAUNCHES_BROWSERS = /^pnpm (test|test:browser|e2e)(?: |$)/;
+const LAUNCHES_BROWSERS = /^pnpm (test|test:browser|e2e|e2e:deployment)(?: |$)/;
 /** The visual comparison starts the image as a container of its own, from the runner. */
 const VISUAL = "pnpm e2e --project 'visual-*'";
 

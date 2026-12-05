@@ -182,7 +182,8 @@ export function createLintConfig(root: string): Linter.Config[] {
     {
       // A spec or helper that imports Playwright's own `test` runs without the guards.
       files: ['e2e/**'],
-      ignores: ['e2e/support/test.ts'],
+      // The deployment test's own `test` reaches one deployment instead (docs/tech/quality.md).
+      ignores: ['e2e/support/test.ts', 'e2e/deployment/test.ts'],
       rules: {
         '@typescript-eslint/no-restricted-imports': [
           'error',
