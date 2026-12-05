@@ -42,7 +42,7 @@ ignoredOptionalDependencies:
 # through automatic pong replies). The deployment never opens a WebSocket, but `pnpm audit` gates CI;
 # 8.23.0 fixes it and is what the rest of the workspace uses. Remove once miniflare requires ws >= 8.23.0.
 overrides:
-  miniflare>ws: 8.23.0
+  miniflare>ws: 8.23.1
 
 # Scripts use `VAR=value command`, which the built-in shell runs on every OS.
 shellEmulator: true
