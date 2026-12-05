@@ -138,7 +138,7 @@ describe('what is deployed', () => {
       preview_urls: true,
       send_metrics: false,
       observability: { enabled: false },
-      assets: { directory: './dist', not_found_handling: 'single-page-application' },
+      assets: { directory: './dist', not_found_handling: 'none' },
     });
   });
 });

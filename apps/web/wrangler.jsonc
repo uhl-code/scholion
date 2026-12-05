@@ -14,7 +14,9 @@
   "observability": { "enabled": false },
   "assets": {
     "directory": "./dist",
-    // The app routes on the client; unknown paths get index.html.
-    "not_found_handling": "single-page-application",
+    // A missing file is a 404. Cloudflare's single-page fallback would answer a missing hashed
+    // script with index.html under the immutable cache rule of /assets/* (seen on the beta in
+    // M00-15); how in-app paths reach index.html is decided with the router (M00-05a).
+    "not_found_handling": "none",
   },
 }
