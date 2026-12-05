@@ -22,9 +22,18 @@ export default defineConfig({
   projects: [
     // Requests from Node: no browser starts.
     { name: 'headers', testMatch: 'headers.spec.ts' },
-    // WebKit is left out: Playwright's build does not use the TLS stack of Safari.
-    { name: 'chromium', testMatch: 'key-exchange.spec.ts', use: { browserName: 'chromium' } },
-    { name: 'firefox', testMatch: 'key-exchange.spec.ts', use: { browserName: 'firefox' } },
+    // WebKit is left out: Playwright's build does not use the TLS stack of Safari. The browsers
+    // read one plain-text page and run no script at all (./test.ts).
+    {
+      name: 'chromium',
+      testMatch: 'key-exchange.spec.ts',
+      use: { browserName: 'chromium', javaScriptEnabled: false },
+    },
+    {
+      name: 'firefox',
+      testMatch: 'key-exchange.spec.ts',
+      use: { browserName: 'firefox', javaScriptEnabled: false },
+    },
   ],
   webServer: {
     // The model: the same build with the headers of its _headers, as the end-to-end tests see it.

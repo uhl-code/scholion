@@ -107,5 +107,7 @@ describe('comparing the deployment with its local model', () => {
       ),
     ).toBe('/assets/index-P2Xu9kJm.js');
     expect(firstScript('<p>no script</p>')).toBeUndefined();
+    // A line break would let the name start a workflow command in the CI log.
+    expect(firstScript('<script src="/assets/x\n::error::forged\n.js"></script>')).toBeUndefined();
   });
 });

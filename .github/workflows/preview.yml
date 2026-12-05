@@ -95,6 +95,9 @@ jobs:
           path: apps/web/dist/
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
+      # vite preview and the _headers reader follow symbolic links; the built files must be plain.
+      - name: Check the built files
+        run: pnpm exec node scripts/src/deploy/cli.ts apps/web/dist
       - name: Deployment test
         env:
           SCHOLION_DEPLOYMENT_URL: https://pr-${{ github.event.workflow_run.pull_requests[0].number }}-scholion-beta.uhl-code-apps.workers.dev

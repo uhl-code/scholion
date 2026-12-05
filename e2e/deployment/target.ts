@@ -148,7 +148,11 @@ export function parseTrace(text: string): Map<string, string> {
   );
 }
 
-/** The first hashed script that a built `index.html` loads. */
+/**
+ * The first hashed script that a built `index.html` loads. Only Vite's file names are taken: the
+ * name ends up in step titles and messages of a CI log, where a line break from a pull request's
+ * page could start a workflow command.
+ */
 export function firstScript(html: string): string | undefined {
-  return /<script\b[^>]*\bsrc="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];
+  return /<script\b[^>]*\bsrc="(\/assets\/[\w.-]+\.js)"/.exec(html)?.[1];
 }

@@ -107,6 +107,9 @@ jobs:
         with:
           name: web
           path: apps/web/dist/
+      # vite preview and the _headers reader follow symbolic links; the built files must be plain.
+      - name: Check the built files
+        run: pnpm exec node scripts/src/deploy/cli.ts apps/web/dist
       - name: Deployment test
         env:
           SCHOLION_DEPLOYMENT_URL: https://scholion-beta.uhl-code-apps.workers.dev

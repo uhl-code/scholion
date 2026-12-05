@@ -170,7 +170,8 @@ describe('the deployment', () => {
       // main's code: the pushed commit, or the default branch for workflow_run.
       const checkout = job?.steps.find(({ uses }) => uses?.startsWith('actions/checkout@'));
       expect(checkout?.with, deployment).toEqual({ 'persist-credentials': false });
-      expect(commandsOf(job), deployment).toEqual([DEPLOYMENT_TEST]);
+      // The built files are plain files before vite preview reads them as the model.
+      expect(commandsOf(job), deployment).toEqual([CHECK, DEPLOYMENT_TEST]);
       const test = job?.steps.find(({ run }) => run === DEPLOYMENT_TEST);
       expect(test?.env, deployment).toEqual({ SCHOLION_DEPLOYMENT_URL: address });
     }

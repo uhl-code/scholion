@@ -2,9 +2,11 @@
 // own, without the guards of e2e/support/test.ts, which refuse every request outside loopback,
 // because this test exists to reach one deployment. Instead, every request goes to that origin or
 // to the local model on loopback: the spec's Node requests through the two request contexts here,
-// and the browsers only to Cloudflare's trace page — everything else they ask for is aborted, so
-// no page of the deployment, which may be a pull request's code, ever runs in a test browser. A lint
-// rule lets only this file and e2e/support/test.ts import Playwright's own `test`.
+// and the browsers only to Cloudflare's trace page, with JavaScript off — everything else they ask
+// for is aborted, so no page of the deployment, which may be a pull request's code, ever runs in a
+// test browser (in CI the preview's check runs in the default branch's context,
+// docs/tech/platforms-release.md). A lint rule lets only this file and e2e/support/test.ts import
+// Playwright's own `test`.
 import { type APIRequestContext, test as base, expect } from '@playwright/test';
 import {
   DEPLOYMENT_VARIABLE,
@@ -46,8 +48,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   build: [
     async ({ playwright, origin }, use) => {
-      const local = await playwright.request.newContext({ baseURL: LOCAL_ORIGIN });
-      const deployed = await playwright.request.newContext({ baseURL: origin });
+      const local = await playwright.request.newContext({ baseURL: LOCAL_ORIGIN, maxRedirects: 0 });
+      const deployed = await playwright.request.newContext({ baseURL: origin, maxRedirects: 0 });
       const page = await (await local.get('/')).text();
       const script = firstScript(page);
       if (script === undefined) throw new Error('The local build loads no hashed script.');

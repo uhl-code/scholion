@@ -97,7 +97,7 @@ From [docs/tech/quality.md](docs/tech/quality.md#definition-of-done-every-task):
 - No `any`, no `@ts-ignore` (use `@ts-expect-error` with a reason), no non-null `!` without a comment, no disabled lint rule without a reason.
 - Interactive UI uses React Aria Components; styles use design tokens; product name only through `APP_NAME`, never hard-coded in strings.
 - Work longer than 8 ms leaves the main thread or runs in idle slices; heavy modules load lazily; budgets in quality.md are tests.
-- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/` (`*.spec.ts`, importing `test` from `e2e/support/test.ts`); names start with the feature ID; no network in tests — recorded fixtures only.
+- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/` (`*.spec.ts`, importing `test` from `e2e/support/test.ts`; the deployment test from `e2e/deployment/test.ts`); names start with the feature ID; no network in tests — recorded fixtures only (the deployment test, which checks the deployed site, excepted: [quality.md](docs/tech/quality.md#deployment-tests)).
 - Comments explain why, not what. Keep files focused (split at ~400 lines).
 
 ## Security and trust boundaries

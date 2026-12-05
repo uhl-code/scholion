@@ -12,6 +12,11 @@ test('ENC-09 negotiates hybrid post-quantum key exchange', async ({ page, browse
   });
   const response = await page.goto(TRACE_PATH);
   expect(response?.status()).toBe(200);
+  // Cloudflare's own text, reached directly: a redirect or an HTML page here would be someone
+  // else's content in the test browser.
+  expect(response?.request().redirectedFrom()).toBeNull();
+  expect(response?.url()).toBe(new URL(TRACE_PATH, page.url()).href);
+  expect(await response?.headerValue('content-type')).toMatch(/^text\/plain\b/);
   const trace = parseTrace((await response?.text()) ?? '');
   expect(trace.get('visit_scheme')).toBe('https');
   expect(trace.get('tls')).toBe('TLSv1.3');

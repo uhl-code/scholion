@@ -42,10 +42,23 @@ test('ENC-09 serves the security headers and HTTPS only', async ({
       expect(response.status(), path).toBe(status);
       const headers = headersOf(response);
       served.push(headers);
+      // A browser that revalidates its copy takes the headers of the 304 into it: they must not
+      // bring back Cloudflare's NEL or a report address (checked below with the others).
+      const etag = headers.get('etag');
+      if (status === 200 && etag !== undefined) {
+        const revalidated = await deployed.get(path, { headers: { 'if-none-match': etag } });
+        expect(revalidated.status(), `${path} revalidated`).toBe(304);
+        served.push(headersOf(revalidated));
+      }
       const expected = expectedOnDeployment(policyHeaders((await local.get(path)).headersArray()));
-      // The model answers a missing file with index.html and its cache rule until M00-05a
-      // (docs/tech/security-privacy-legal.md#supply-chain); Cloudflare gives it the rule of its path.
-      if (path === MISSING) expected.delete('cache-control');
+      // The model answers a missing file with index.html and no-cache until M00-05a
+      // (docs/tech/security-privacy-legal.md#supply-chain); Cloudflare gives it the rule of its
+      // path, the year-long one of a hashed script, which browsers keep for a 404 too
+      // (docs/tech/platforms-release.md#web-app-pwa).
+      if (path === MISSING) {
+        const script = headerMap((await local.get(build.script)).headersArray());
+        expected.set('cache-control', script.get('cache-control') ?? '');
+      }
       expect(expected.size, `${path}: the model sends the policy`).toBeGreaterThan(5);
       for (const [name, value] of expected)
         expect(headers.get(name), `${path}: ${name}`).toBe(value);
