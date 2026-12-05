@@ -28,3 +28,11 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+
+# Experiment of M00-15c, never merged: can _headers remove Cloudflare's NEL and Report-To, or does
+# an own NEL with max_age 0 come first?
+/nel-detach
+  ! NEL
+  ! Report-To
+/nel-own
+  NEL: {"max_age":0}
