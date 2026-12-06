@@ -31,7 +31,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,7 @@ jobs:
     needs: build
     if: ${{ github.event_name == 'push' }}
     environment: cloudflare
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +89,7 @@ jobs:
   check:
     name: Check the beta
     needs: beta
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Playwright's image for the installed version, pinned by the same digest as
     # e2e/support/browser-server.ts: it carries the browsers and their system libraries.
@@ -120,7 +120,7 @@ jobs:
     name: Lighthouse on the beta
     # Once the deployment test has seen the beta serve this build.
     needs: check
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Chromium from the same image as the deployment test.
     container:
