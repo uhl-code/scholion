@@ -1,0 +1,23 @@
+# Headers of the deployed spike lab (M00-15e), stricter than the app's
+# (docs/tech/security-privacy-legal.md#headers-and-content-security-policy): the lab loads nothing
+# but its own files, so every source is 'self' or nothing; Trusted Types are enforced, because the
+# lab builds its pages with DOM calls only; COEP with COOP makes the lab cross-origin isolated,
+# which gives performance.now() a resolution of microseconds; and no search engine indexes it.
+# 'wasm-unsafe-eval' is for the WebAssembly of later spikes (Loro, Argon2id). `trusted-types 'none'`:
+# no script may create a policy, not even `default`. A spike that starts a Worker needs one named
+# policy here, because Chromium treats `new Worker(url)` as a sink; its browser tests run without
+# this policy and would not notice.
+# No Cache-Control: Cloudflare's default (public, max-age=0, must-revalidate) has every visit check
+# for a newer lab. `vite preview` serves the same headers; config/deployment.test.ts keeps them.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Content-Type-Options: nosniff
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  NEL: {"max_age":0}
+  X-Robots-Tag: noindex, nofollow

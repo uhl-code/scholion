@@ -22,10 +22,11 @@ function usesLine(text: string, uses: string): string | undefined {
 const SETUP = './.github/actions/setup';
 
 describe('the CI workflows', () => {
-  it('M00-14, M00-15 the workflows and the shared setup exist', () => {
+  it('M00-14, M00-15, M00-15e the workflows and the shared setup exist', () => {
     expect(workflows.map(({ file }) => file)).toEqual([
       '.github/workflows/ci.yml',
       '.github/workflows/deploy.yml',
+      '.github/workflows/lab.yml',
       '.github/workflows/nightly.yml',
       '.github/workflows/preview.yml',
     ]);

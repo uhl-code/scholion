@@ -1,6 +1,6 @@
 {
-  // The build configuration runs in Node, not in the browser; Node's module rules require the
-  // `.ts` ending on relative imports.
+  // The build configuration and its tests run in Node, not in the browser; Node's module rules
+  // require the `.ts` ending on relative imports.
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2024"],
@@ -8,5 +8,5 @@
     "module": "nodenext",
     "moduleResolution": "nodenext"
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "config"]
 }

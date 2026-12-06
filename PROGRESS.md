@@ -22,7 +22,7 @@ Arbeitsstand für den Maintainer und für Claude Code. Claude hält diese Datei 
   - Neue Hauptversionen (TypeScript 7, ESLint 10, Lingui 6), einige Plugins hinken hinterher → Umgehungen stehen in ADR-0014; ob sie tragen, zeigen M00-03, M00-03a und M00-08.
 - **Am Ende ausprobieren:** Beta-Adresse auf dem S21 FE, dem iPad und dem Laptop öffnen, installieren, im Flugmodus starten, Dunkelmodus und Sprachen umschalten, Spike-Ergebnisse lesen.
 - **Testgeräte:** Samsung Galaxy S21 FE mit Chrome (Referenz-Handy für alle Zeitvorgaben), iPad mit iPadOS 27.2.1, Laptop mit CachyOS.
-- **Aufgabe:** M00-15a erledigt (Spike-Labor als eigenes Paket `spikes/lab`, lokal mit `pnpm --filter @scholion/lab dev`; erste Seite AES-256-GCM), als Nächstes M00-15e (das Labor als eigener Worker `scholion-lab` im Netz, damit du es auf dem S21 FE und dem iPad öffnen kannst). Renovate: #4 (Playwright 1.65.2) und #13 (Ubuntu 26.04) am 2026-12-06 auf `main`, Doku zu 26.04 nachgezogen; #17 (Vite 8.4.1), #18 (setup-node 7.2.0), #19 (pnpm 12.26.0) folgen einzeln, sobald neu aufgesetzt und grün. #12 (TypeScript 7) am 2026-12-06 mit Verweis auf ADR-0014 geschlossen. Beta: https://scholion-beta.uhl-code-apps.workers.dev · Vorschau eines eigenen PRs: `https://pr-<nr>-scholion-beta.uhl-code-apps.workers.dev`
+- **Aufgabe:** M00-15e (Spike-Labor im Netz): gebaut, nach dem Push unter https://scholion-lab.uhl-code-apps.workers.dev. **Dein Teil:** auf dem S21 FE (Chrome) und dem iPad (Safari) öffnen → „AES-256-GCM with Web Crypto“ → Gerätename eintragen → „Run“ → „Copy results“ → das JSON hier einfügen; dann trage ich es ein und hake 15e ab. Danach M00-10 (Loro: Laden und Größe). Renovate: #4 (Playwright 1.65.2), #13 (Ubuntu 26.04), #17 (Vite 8.4.1) und #18 (setup-node 7.2.0) am 2026-12-06 auf `main`; #19 (pnpm 12.26.0) folgt, sobald neu aufgesetzt und grün. #12 (TypeScript 7) am 2026-12-06 mit Verweis auf ADR-0014 geschlossen. Beta: https://scholion-beta.uhl-code-apps.workers.dev · Vorschau eines eigenen PRs: `https://pr-<nr>-scholion-beta.uhl-code-apps.workers.dev`
 - **Wartet auf den Maintainer:** Einstellungen, die nur du ändern kannst (mein Token hat keine Administrator-Rechte; Schritte am 2026-12-06 bekommen): (1) Ruleset `main` – Restrict deletions, Block force pushes, Require a pull request (0 Approvals), Bypass „Repository admin“, Ziel Default-Branch; (2) Settings → Actions → General – „Require actions to be pinned to a full-length commit SHA“ an, Fork-Workflows „Require approval for all external contributors“, Workflow permissions nur lesen und „Allow GitHub Actions to create and approve pull requests“ aus; (3) Cloudflare → Billing ohne Zahlungsart. Sobald du „fertig“ sagst: beim nächsten Push prüfen, ob alles durchläuft, und hier abhaken. Erledigt am 2026-12-02/05: Renovate-App installiert (arbeitet: Dependency Dashboard #6, PRs #4 und #5); workers.dev-Subdomain auf `uhl-code-apps` geändert (die alte enthielt den Namen der privaten E-Mail-Adresse) und das Protokoll des ersten Beta-Laufs gelöscht; Environment `cloudflare` nur für `main`, neues Token „scholion-ci-deploy“ (nur Workers Scripts: Edit, 1 Jahr) als Environment-Secret, Repository-Secrets und altes Token gelöscht.
 - **Blocker:** keine
 
@@ -53,7 +53,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | pnpm | 12.25.1 (von Renovate am 2026-12-06 angehoben) | MIT | 2026-12-06 |
 | Turborepo | 2.11.13 | MIT | 2026-11-29 |
 | TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
-| Vite | 8.4.0 (mit `@vitejs/plugin-react` 6.3.0) | MIT | 2026-11-29 |
+| Vite | 8.4.1 (von Renovate am 2026-12-06 angehoben; mit `@vitejs/plugin-react` 6.3.0) | MIT | 2026-12-06 |
 | React, React DOM | 19.3.1 | MIT | 2026-11-29 |
 | React Aria Components | 1.22.1 | Apache-2.0 | 2026-11-29 |
 | Tailwind CSS, `@tailwindcss/vite` | 4.3.5 | MIT | 2026-11-29 |
@@ -93,7 +93,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | Yjs (nur Vergleich im Spike) | 13.6.33 | MIT | 2026-11-29 |
 | Tauri (CLI, API; ab M08) | 2.13.0 | Apache-2.0 oder MIT | 2026-11-29 |
 | Rust (lokal) | 1.91.1 – vor M08 `rustup update` | MIT oder Apache-2.0 | 2026-11-29 |
-| GitHub Actions (per Commit-SHA festgelegt) | `actions/checkout` 7.0.1, `actions/setup-node` 7.1.0, `pnpm/action-setup` 6.1.1, `actions/upload-artifact` 7.0.2; Jobs mit Browsern laufen im Playwright-Image (oben); Runner `ubuntu-26.04` seit Renovate #13 am 2026-12-06 | MIT | 2026-12-06 |
+| GitHub Actions (per Commit-SHA festgelegt) | `actions/checkout` 7.0.1, `actions/setup-node` 7.2.0 (Renovate #18, 2026-12-06), `pnpm/action-setup` 6.1.1, `actions/upload-artifact` 7.0.2; Jobs mit Browsern laufen im Playwright-Image (oben); Runner `ubuntu-26.04` seit Renovate #13 am 2026-12-06 | MIT | 2026-12-06 |
 
 ## Spike-Ergebnisse
 

@@ -13,7 +13,7 @@ packages:
 allowBuilds:
   # Optional file watcher of Vite on macOS; ships a prebuilt binary, so its node-gyp rebuild is not needed.
   fsevents: false
-  # The next three come with wrangler (apps/web, deployment only, M00-15). Their scripts only check or
+  # The next three come with wrangler (apps/web and spikes/lab, deployment only, M00-15). Their scripts only check or
   # fetch binaries that wrangler's static-asset deployment never runs: esbuild bundles Worker code
   # (we deploy no code), workerd runs Workers locally (`wrangler dev`), sharp transforms images.
   esbuild: false

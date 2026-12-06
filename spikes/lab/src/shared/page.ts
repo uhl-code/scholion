@@ -76,7 +76,7 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   const labelInput = element('input');
   labelInput.id = 'lab-label';
   labelInput.autocomplete = 'off';
-  labelInput.placeholder = 'e.g. S21 FE';
+  labelInput.placeholder = 'e.g. S21 FE, not a personal name';
   labelInput.value = storedLabel(options.storage);
   labelInput.addEventListener('change', () => {
     storeLabel(options.storage, labelInput.value.trim());

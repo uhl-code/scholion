@@ -1,0 +1,81 @@
+# Deploys the spike lab (spikes/lab, M00-15e) from every push to main, as the Worker scholion-lab
+# beside the beta, so that the maintainer can run its measurements on his phone and tablet over
+# HTTPS (docs/tech/platforms-release.md#web-app-pwa). Pull requests never deploy it. M00-16
+# removes this workflow with the lab.
+#
+# The same rules as deploy.yml: the build job sees no secret; the deploy job gets the Cloudflare
+# token from the environment `cloudflare`, which GitHub grants to main only, and only in its
+# wrangler step; it builds and tests nothing and restores no cache
+# (docs/tech/security-privacy-legal.md#supply-chain). scripts/src/ci/deploy.test.ts keeps them.
+name: Spike lab
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+concurrency:
+  # One deployment at a time, the newest waiting.
+  group: lab
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the lab
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+      # Not through turbo: no cache, and GITHUB_SHA names this commit in every pasted result.
+      - name: Build
+        run: pnpm --filter @scholion/lab build
+      - name: Keep the built lab
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lab
+          path: spikes/lab/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Deploy the lab
+    needs: build
+    environment: cloudflare
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache: 'false'
+      - name: Fetch the built lab
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lab
+          path: spikes/lab/dist/
+      # wrangler follows symbolic links; the token must never become a published file.
+      - name: Check the built files
+        run: pnpm exec node scripts/src/deploy/cli.ts spikes/lab/dist
+      # spikes/lab/wrangler.jsonc names the Worker; wrangler sends no metrics or error reports
+      # and, without its banner, checks for updates only after a warning or an error.
+      - name: Deploy the lab
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_SEND_ERROR_REPORTS: 'false'
+          WRANGLER_HIDE_BANNER: 'true'
+          DO_NOT_TRACK: '1'
+        run: pnpm --filter @scholion/lab exec wrangler deploy

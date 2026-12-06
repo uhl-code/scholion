@@ -1,15 +1,28 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { labHeaders } from './config/headers.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
-// Cross-origin isolation gives performance.now() a resolution of microseconds; without it browsers
-// round to 0.1 or 1 ms, as long as one run of a fast benchmark. The deployed lab sends the same
-// two headers (M00-15e).
-const ISOLATION = {
-  'Cross-Origin-Opener-Policy': 'same-origin',
-  'Cross-Origin-Embedder-Policy': 'require-corp',
+// `vite preview` serves the headers of the deployed lab (public/_headers), so that its policy can
+// be tried on the laptop. The dev server takes only the two that make the page cross-origin
+// isolated, which gives performance.now() a resolution of microseconds instead of 0.1 or 1 ms;
+// the rest would block Vite's own development helpers.
+const deployed = labHeaders();
+// Over plain HTTP on loopback, upgrade-insecure-requests would have WebKit ask for https://.
+const previewed = {
+  ...deployed,
+  'Content-Security-Policy': (deployed['Content-Security-Policy'] ?? '')
+    .split(';')
+    .map((directive) => directive.trim())
+    .filter((directive) => directive !== '' && directive !== 'upgrade-insecure-requests')
+    .join('; '),
 };
+const isolation = Object.fromEntries(
+  Object.entries(deployed).filter(([name]) =>
+    ['cross-origin-opener-policy', 'cross-origin-embedder-policy'].includes(name.toLowerCase()),
+  ),
+);
 
 export default defineConfig({
   define: {
@@ -29,11 +42,11 @@ export default defineConfig({
     // Next to the web app's 5173, so that both can run at once.
     port: 5174,
     strictPort: true,
-    headers: ISOLATION,
+    headers: isolation,
     fs: {
       // Serve only the lab and the modules it imports, not the whole repository.
       allow: [fromHere('.'), fromHere('../../node_modules')],
     },
   },
-  preview: { headers: ISOLATION },
+  preview: { headers: previewed },
 });

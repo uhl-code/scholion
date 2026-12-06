@@ -1,0 +1,21 @@
+// Cloudflare Workers static assets: the spike lab (M00-15e), a Worker of its own beside the beta,
+// deployed from every push to `main` by .github/workflows/lab.yml; M00-16 removes it. No Worker
+// code: Cloudflare serves the files of dist/ with the headers of dist/_headers.
+// config/deployment.test.ts keeps these settings.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "scholion-lab",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  // No previews: pull requests never deploy the lab.
+  "preview_urls": false,
+  // No usage metrics from wrangler, whatever the machine's own wrangler settings say.
+  "send_metrics": false,
+  // No request logs kept by Cloudflare for this Worker (docs/tech/security-privacy-legal.md).
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./dist",
+    // A missing file is a 404, not a page of the lab.
+    "not_found_handling": "none",
+  },
+}

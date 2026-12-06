@@ -11,6 +11,11 @@
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]
     },
+    "@scholion/lab#build": {
+      "dependsOn": ["transit"],
+      "outputs": ["dist/**"],
+      "env": ["GITHUB_SHA"]
+    },
     "typecheck": {
       "dependsOn": ["transit"],
       "outputs": []
