@@ -614,6 +614,30 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
 
+  spikes/lab:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.65.2)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1))(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(supports-color@10.2.2)
+      playwright:
+        specifier: 'catalog:'
+        version: 1.65.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(yaml@2.9.1))
+
 packages:
 
   '@axe-core/playwright@4.14.1':

@@ -18,6 +18,8 @@ const ALLOWED_ENDINGS: ReadonlySet<string> = new Set([
   '.wasm',
   '.txt',
   '.md',
+  // Read as text with `?raw`, as the spike lab's tests read its pages.
+  '.html',
   '.po',
 ]);
 

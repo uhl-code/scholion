@@ -243,6 +243,7 @@ describe('the TypeScript guards', () => {
     expect(importEndingProblem('../ui/Button.tsx')).toBeUndefined();
     expect(importEndingProblem('./worker.ts?worker')).toBeUndefined();
     expect(importEndingProblem('./font.woff2?url')).toBeUndefined();
+    expect(importEndingProblem('../../aes-gcm/index.html?raw')).toBeUndefined();
     expect(importEndingProblem('@scholion/core')).toBeUndefined();
     expect(importEndingProblem('node:fs')).toBeUndefined();
   });
@@ -372,9 +373,10 @@ describe('the configuration of this repository', () => {
     expect(configs).toEqual(['eslint.config.js']);
   });
 
-  // The rules cover TypeScript only; JavaScript in the product or the e2e tests would pass without them.
-  it('M00-03a apps, packages and e2e hold no JavaScript sources', () => {
-    const scripts = globSync(['{apps,packages,e2e}/**/*.{js,jsx,mjs,cjs}'], {
+  // The rules cover TypeScript only; JavaScript in the product, the spikes or the e2e tests would
+  // pass without them.
+  it('M00-03a apps, packages, spikes and e2e hold no JavaScript sources', () => {
+    const scripts = globSync(['{apps,packages,spikes,e2e}/**/*.{js,jsx,mjs,cjs}'], {
       cwd: REPO_ROOT,
       exclude: [
         '**/node_modules/**',

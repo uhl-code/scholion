@@ -1,0 +1,25 @@
+{
+  "name": "@scholion/lab",
+  "private": true,
+  "description": "Spike lab: measurement pages for the spikes of M00 on real devices, never part of the product (removed in M00-16)",
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "eslint": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

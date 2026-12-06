@@ -25,7 +25,7 @@ export interface DependencyReport {
 }
 
 /** The folders that hold workspace packages. */
-const SOURCE_DIRS = ['apps', 'packages', 'e2e', 'scripts'];
+const SOURCE_DIRS = ['apps', 'packages', 'spikes', 'e2e', 'scripts'];
 
 function cruiseOptions(root: string, rules: IForbiddenRuleType[]): ICruiseOptions {
   return {
@@ -36,7 +36,7 @@ function cruiseOptions(root: string, rules: IForbiddenRuleType[]): ICruiseOption
     tsPreCompilationDeps: true,
     // Anchored to whole path segments: a source file such as node_modules_shim.ts is still followed.
     doNotFollow: { path: '(^|/)node_modules(/|$)' },
-    exclude: { path: '^(apps|packages)/[^/]+/(dist|coverage)/' },
+    exclude: { path: '^(apps|packages|spikes)/[^/]+/(dist|coverage)/' },
     moduleSystems: ['es6', 'cjs'],
     enhancedResolveOptions: {
       exportsFields: ['exports'],

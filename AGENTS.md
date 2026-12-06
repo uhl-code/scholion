@@ -33,7 +33,7 @@ TypeScript 6 (strict) · Node 26 LTS · pnpm 12 workspaces + Turborepo · Vite 8
 ```
 apps/web  apps/desktop  apps/mcp  apps/mobile (M11)
 packages/core  vault  sync  crypto  markdown  editor  citations  export  ai-interop  ui  i18n  test-utils
-fixtures/samples  e2e  scripts  docs  .claude
+fixtures/samples  e2e  scripts  spikes (M00 only)  docs  .claude
 ```
 
 `packages/core` has no DOM and no I/O. UI never touches storage or Loro directly — it calls commands. Package imports follow the table in architecture.md (enforced by dependency-cruiser).
@@ -61,6 +61,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 | `pnpm verify` | Types, lint, unit, property and browser tests, build, dependency rules, licences, budgets, formatting — the commit gate |
 | `pnpm i18n:extract` / `pnpm i18n:compile` | Update and compile message catalogs |
 | `pnpm --filter @scholion/desktop tauri dev` | Desktop app |
+| `pnpm --filter @scholion/lab dev` | Spike lab on http://localhost:5174 (M00 only; phone and tablet open its deployment, which offers HTTPS, from M00-15e) |
 
 ## Reading order for a session
 

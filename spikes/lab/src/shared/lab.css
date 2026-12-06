@@ -1,0 +1,68 @@
+/* The lab is a tool, not the product: system fonts and colours, logical properties wherever CSS
+   has them (overflow-x has no logical form that every engine supports). */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+input,
+button,
+textarea {
+  font: inherit;
+}
+
+input,
+button {
+  min-block-size: 2.75rem;
+  padding-inline: 0.75rem;
+}
+
+button:disabled {
+  cursor: progress;
+}
+
+.lab-table {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  white-space: nowrap;
+}
+
+caption {
+  text-align: start;
+  padding-block-end: 0.5rem;
+}
+
+th,
+td {
+  padding-block: 0.25rem;
+  padding-inline: 0.375rem;
+  border-block-end: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+  text-align: start;
+}
+
+textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+}

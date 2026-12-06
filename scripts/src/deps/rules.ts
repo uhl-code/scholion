@@ -5,7 +5,7 @@ import type { IForbiddenRuleType } from 'dependency-cruiser';
  * this list and that table equal, so a change to either fails until the other follows.
  */
 export interface PackageRow {
-  /** Workspace directory: `packages/<name>`, `apps/<name>`, `e2e` or `scripts`. */
+  /** Workspace directory: `packages/<name>`, `apps/<name>`, `spikes/<name>`, `e2e` or `scripts`. */
   readonly dir: string;
   /** Names of the `packages/*` this one may import, or `all` of them. */
   readonly mayImport: readonly string[] | 'all';
@@ -41,6 +41,7 @@ export const DEPENDENCY_TABLE: readonly PackageRow[] = [
   },
   { dir: 'e2e', mayImport: ['test-utils', 'core'] },
   { dir: 'scripts', mayImport: 'all' },
+  { dir: 'spikes/lab', mayImport: 'all' },
 ];
 
 const SPEC = 'docs/tech/architecture.md#dependency-rules-enforced-with-dependency-cruiser-in-ci';
@@ -55,7 +56,7 @@ export const TEST_SUPPORT = String.raw`^(?:apps|packages)/[^/]+/src/testing/`;
 /** Build configuration of an app or package: runs in Node at build time, never ships. */
 export const TOOLING_FILE = String.raw`^(?:apps|packages)/[^/]+/(?:config/|[^/]+\.config\.ts$)`;
 /** Captures the workspace package a path belongs to as `$1`. */
-const PACKAGE_ROOT = String.raw`^((?:apps|packages)/[^/]+|e2e|scripts)/`;
+const PACKAGE_ROOT = String.raw`^((?:apps|packages|spikes)/[^/]+|e2e|scripts)/`;
 
 /**
  * The resolved path of an npm package. pnpm resolves into
@@ -180,18 +181,26 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
   },
   {
     name: 'not-to-app-or-scripts',
-    comment: `No package or e2e test imports from an app or from scripts, and no app from another app (${SPEC})`,
+    comment: `No package, spike or e2e test imports from an app or from scripts, and no app from another app (${SPEC})`,
     severity: 'error',
     // e2e tests reach the app only through the browser.
-    from: { path: String.raw`^((?:apps|packages)/[^/]+|e2e)/` },
+    from: { path: String.raw`^((?:apps|packages|spikes)/[^/]+|e2e)/` },
     to: { path: '^(apps/[^/]+|scripts)/', pathNot: '^$1/' },
+  },
+  {
+    // Spikes are throwaway code that M00-16 removes; nothing that stays may depend on them.
+    name: 'not-to-spikes',
+    comment: `Only spikes import from spikes/: the product, its tests and scripts never do (${SPEC})`,
+    severity: 'error',
+    from: { pathNot: '^spikes/' },
+    to: { path: '^spikes/' },
   },
   {
     name: 'test-utils-only-in-tests',
     comment: `Only test files and test support (src/testing/) import packages/test-utils (${SPEC})`,
     severity: 'error',
     from: {
-      path: '^(apps|packages)/',
+      path: '^(apps|packages|spikes)/',
       pathNot: [TEST_FILE, TEST_SUPPORT, '^packages/test-utils/'],
     },
     to: { path: '^packages/test-utils/' },

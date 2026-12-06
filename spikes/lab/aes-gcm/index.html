@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>AES-256-GCM · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>AES-256-GCM with Web Crypto</h1>
+      <p>
+        Encrypts and decrypts 1 MiB of random data 50 times after 5 warm-up rounds: once in one
+        call, once in the 64 KiB segments of the file format. Takes a few seconds; keep the page in
+        front while it runs.
+      </p>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/aes-gcm/main.ts"></script>
+  </body>
+</html>

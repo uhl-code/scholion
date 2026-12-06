@@ -3,6 +3,9 @@ packages:
   - packages/*
   - scripts
   - e2e
+  # Throwaway spikes of M00 and the spike lab; nothing outside spikes/ imports them, and M00-16
+  # removes them (docs/tech/architecture.md#repository-layout).
+  - spikes/*
 
 # Supply chain (docs/tech/security-privacy-legal.md#supply-chain).
 # Dependency lifecycle scripts never run unless the package is listed here after review, with a

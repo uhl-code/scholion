@@ -65,7 +65,13 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     },
   },
   'packages/vault': {
-    dependencies: ['@scholion/core', '@scholion/web', '@scholion/scripts', 'react'],
+    dependencies: [
+      '@scholion/core',
+      '@scholion/web',
+      '@scholion/scripts',
+      '@scholion/lab',
+      'react',
+    ],
     devDependencies: ['@scholion/test-utils', 'vitest'],
     files: {
       'index.ts': "export const VAULT = 1;\nexport { view } from './view.ts';",
@@ -74,6 +80,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'relative-core.ts': "export { APP } from '../../core/src/index.ts';",
       'uses-app.ts': "export { WEB } from '@scholion/web';",
       'uses-scripts.ts': "export { CHECK } from '@scholion/scripts';",
+      'uses-lab.ts': "export { LAB } from '@scholion/lab';",
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
       'uses-core-testing.ts': "export { APP } from '@scholion/core/testing';",
       'core-testing.test.ts': "export { APP } from '@scholion/core/testing';",
@@ -117,7 +124,13 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     },
   },
   'apps/web': {
-    dependencies: ['@scholion/core', '@scholion/ui', '@scholion/vault', '@scholion/mcp'],
+    dependencies: [
+      '@scholion/core',
+      '@scholion/ui',
+      '@scholion/vault',
+      '@scholion/mcp',
+      '@scholion/lab',
+    ],
     devDependencies: ['@scholion/test-utils', 'vite'],
     files: {
       'index.ts': [
@@ -128,6 +141,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       ].join('\n'),
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
       'uses-mcp.ts': "export { MCP } from '@scholion/mcp';",
+      'uses-lab.ts': "export { LAB } from '@scholion/lab';",
       'uses-virtual.ts': "export { registerSW } from 'virtual:pwa-register';",
       '../vite.config.ts': "export { defineConfig } from 'vite';\nexport { URL } from 'node:url';",
     },
@@ -141,19 +155,38 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     },
   },
   e2e: {
-    devDependencies: ['@scholion/core', '@scholion/test-utils', '@scholion/vault', '@scholion/web'],
+    devDependencies: [
+      '@scholion/core',
+      '@scholion/test-utils',
+      '@scholion/vault',
+      '@scholion/web',
+      '@scholion/lab',
+    ],
     files: {
       'uses-core.ts':
         "export { APP } from '@scholion/core';\nexport { fake } from '@scholion/test-utils';",
       'uses-vault.ts': "export { VAULT } from '@scholion/vault';",
       'uses-app.ts': "export { WEB } from '@scholion/web';",
+      'uses-lab.ts': "export { LAB } from '@scholion/lab';",
     },
   },
   scripts: {
-    dependencies: ['@scholion/web', '@scholion/core'],
+    dependencies: ['@scholion/web', '@scholion/core', '@scholion/lab'],
     files: {
       'index.ts': 'export const CHECK = 1;',
       'check.ts': "export { WEB } from '@scholion/web';\nexport { APP } from '@scholion/core';",
+      'uses-lab.ts': "export { LAB } from '@scholion/lab';",
+    },
+  },
+  'spikes/lab': {
+    dependencies: ['@scholion/core', '@scholion/web'],
+    devDependencies: ['@scholion/test-utils'],
+    files: {
+      'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
+      'lab.test.ts': "export { fake } from '@scholion/test-utils';",
+      'index.ts': "export { APP } from '@scholion/core';\nexport const LAB = 1;",
+      'uses-app.ts': "export { WEB } from '@scholion/web';",
+      'relative-core.ts': "export { APP } from '../../../packages/core/src/index.ts';",
     },
   },
 };
@@ -328,6 +361,39 @@ describe('the dependency rules on a fixture workspace', () => {
     ]);
   });
 
+  it('M00-15a rejects an import from an app into spikes', () => {
+    expect(reported('apps/web/src/uses-lab.ts')).toEqual([
+      'not-to-spikes → spikes/lab/src/index.ts',
+    ]);
+  });
+
+  it('M00-15a rejects imports from packages, e2e tests and scripts into spikes', () => {
+    for (const file of [
+      'packages/vault/src/uses-lab.ts',
+      'e2e/src/uses-lab.ts',
+      'scripts/src/uses-lab.ts',
+    ]) {
+      expect(reported(file), file).toEqual(['not-to-spikes → spikes/lab/src/index.ts']);
+    }
+  });
+
+  it('M00-15a a spike imports any package by name, but no app and nothing by a relative path', () => {
+    expect(reported('spikes/lab/src/index.ts')).toEqual([]);
+    expect(reported('spikes/lab/src/uses-app.ts')).toEqual([
+      'not-to-app-or-scripts → apps/web/src/index.ts',
+    ]);
+    expect(reported('spikes/lab/src/relative-core.ts')).toEqual([
+      'no-relative-import-across-packages → packages/core/src/index.ts',
+    ]);
+  });
+
+  it('M00-15a a spike imports test-utils only in its tests', () => {
+    expect(reported('spikes/lab/src/lab.test.ts')).toEqual([]);
+    expect(reported('spikes/lab/src/uses-test-utils.ts')).toEqual([
+      'test-utils-only-in-tests → packages/test-utils/src/index.ts',
+    ]);
+  });
+
   it('M00-03b keeps test-utils and test files out of production code', () => {
     expect(reported('packages/vault/src/uses-test-utils.ts')).toEqual([
       'test-utils-only-in-tests → packages/test-utils/src/index.ts',
@@ -452,6 +518,13 @@ describe('the dependency rules on a fixture workspace', () => {
       'packages/core/src/uses-testing.ts',
       'packages/vault/src/uses-core-testing.ts',
       'packages/vault/config/uses-testing.ts',
+      'apps/web/src/uses-lab.ts',
+      'packages/vault/src/uses-lab.ts',
+      'e2e/src/uses-lab.ts',
+      'scripts/src/uses-lab.ts',
+      'spikes/lab/src/uses-app.ts',
+      'spikes/lab/src/relative-core.ts',
+      'spikes/lab/src/uses-test-utils.ts',
     ]);
     expect(violations.filter(({ from }) => !expected.has(from))).toEqual([]);
   });
