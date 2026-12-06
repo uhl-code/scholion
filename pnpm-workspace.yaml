@@ -63,7 +63,7 @@ catalog:
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/compat': 2.1.1
   '@eslint/js': 10.0.1
-  '@playwright/test': 1.65.1
+  '@playwright/test': 1.65.2
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   '@types/node': 26.6.11
@@ -81,7 +81,7 @@ catalog:
   happy-dom: 21.0.4
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
   lighthouse: 13.7.0
-  playwright: 1.65.1
+  playwright: 1.65.2
   prettier: 3.10.1
   react: 19.3.1
   react-dom: 19.3.1

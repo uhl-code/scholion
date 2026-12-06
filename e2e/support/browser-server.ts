@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 
 /** Playwright's image for exactly the installed version, pinned by the digest of its index. */
 export const BROWSER_IMAGE =
-  'mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579';
+  'mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5';
 
 /** Next to the e2e server's 4390. */
 export const BROWSER_SERVER_PORT = 4391;
