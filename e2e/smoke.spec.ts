@@ -10,3 +10,14 @@ test('M00-13a the placeholder page opens and names the app', async ({ page }) =>
     page.getByRole('main').getByRole('heading', { level: 1, name: APP_NAME }),
   ).toBeVisible();
 });
+
+test('M00-15d the page names its icon, and the server has it', async ({ page }) => {
+  await page.goto('/');
+
+  // Without one, Chromium asks for /favicon.ico, whose 404 Lighthouse counts as a console error.
+  const href = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(href).toBe('/favicon.svg');
+  const icon = await page.request.get(href ?? '');
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()['content-type']).toMatch(/^image\/svg\+xml/);
+});

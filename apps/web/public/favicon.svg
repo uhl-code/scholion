@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Placeholder mark until M00-07 (docs/ux/design-system.md#imagery-app-icon-and-sound): the
+       monochrome variant, a page with one margin mark, in ink of the browser's colour scheme. -->
+  <style>
+    .page { fill: none; stroke: #1d2330; stroke-width: 2.5; }
+    .mark { fill: #1d2330; }
+    @media (prefers-color-scheme: dark) {
+      .page { stroke: #e6e4df; }
+      .mark { fill: #e6e4df; }
+    }
+  </style>
+  <rect class="page" x="6.25" y="2.25" width="19.5" height="27.5" rx="2.5" />
+  <rect class="mark" x="10" y="8" width="3" height="10" rx="1.5" />
+</svg>

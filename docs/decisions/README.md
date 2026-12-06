@@ -17,8 +17,9 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 | [0011](0011-hosting-and-repository.md) | Hosting and repository: GitHub and Cloudflare | Accepted (D-03, D-04; hosting product: 0014) |
 | [0012](0012-encryption.md) | Encryption at rest and in transit | Accepted (Argon2id build: M00 spike) |
 | [0013](0013-cc0-samples-and-templates.md) | CC0 for sample projects and templates (extends 0010) | Accepted (D-08) |
-| [0014](0014-toolchain-baseline-2026-11.md) | Toolchain baseline of November 2026: TypeScript 6, ESLint 10, Lingui 6, Vite 8, Node 26, Workers static assets | Accepted |
+| [0014](0014-toolchain-baseline-2026-11.md) | Toolchain baseline of November 2026: TypeScript 6, ESLint 10, Lingui 6, Vite 8, Node 26, Workers static assets | Accepted (Lighthouse CI: 0016) |
 | [0015](0015-visual-baselines-in-playwright-container.md) | Visual baselines render in Playwright's container | Accepted |
+| [0016](0016-lighthouse-without-lighthouse-ci.md) | Lighthouse without Lighthouse CI; one provenance exception for chromium-bidi | Accepted |
 
 ## Maintainer decisions
 

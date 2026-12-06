@@ -31,6 +31,28 @@ const UNGUARDED_PLAYWRIGHT = [
 const E2E_GUARDS =
   'Import test from e2e/support/test.ts, which adds the console and network guards (docs/tech/quality.md).';
 
+/** The Lighthouse run of a deployment, which may import Playwright's `chromium` for its path. */
+const LIGHTHOUSE_RUN = 'e2e/lighthouse/run.ts';
+
+/** Forbids the given Playwright exports, which would run without the guards of e2e/support/test.ts. */
+function restrictPlaywright(importNames: readonly string[]): Linter.RulesRecord {
+  return {
+    '@typescript-eslint/no-restricted-imports': [
+      'error',
+      {
+        paths: [
+          {
+            name: '@playwright/test',
+            importNames: [...importNames],
+            message: E2E_GUARDS,
+            allowTypeImports: true,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 const DETERMINISM =
   'packages/core is deterministic: take the clock or the random source as an argument (AGENTS.md, Code conventions).';
 
@@ -183,22 +205,14 @@ export function createLintConfig(root: string): Linter.Config[] {
       // A spec or helper that imports Playwright's own `test` runs without the guards.
       files: ['e2e/**'],
       // The deployment test's own `test` reaches one deployment instead (docs/tech/quality.md).
-      ignores: ['e2e/support/test.ts', 'e2e/deployment/test.ts'],
-      rules: {
-        '@typescript-eslint/no-restricted-imports': [
-          'error',
-          {
-            paths: [
-              {
-                name: '@playwright/test',
-                importNames: UNGUARDED_PLAYWRIGHT,
-                message: E2E_GUARDS,
-                allowTypeImports: true,
-              },
-            ],
-          },
-        ],
-      },
+      ignores: ['e2e/support/test.ts', 'e2e/deployment/test.ts', LIGHTHOUSE_RUN],
+      rules: restrictPlaywright(UNGUARDED_PLAYWRIGHT),
+    },
+    {
+      // The Lighthouse run takes only the path of Playwright's Chromium, which it starts without
+      // Playwright and resolving one host (docs/tech/quality.md#lighthouse); nothing else.
+      files: [LIGHTHOUSE_RUN],
+      rules: restrictPlaywright(UNGUARDED_PLAYWRIGHT.filter((name) => name !== 'chromium')),
     },
   );
 }

@@ -131,6 +131,14 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "import { expect, test } from '@playwright/test';",
     'export const check = () => [expect, test];',
   ].join('\n'),
+  'e2e/lighthouse/run.ts': [
+    "import { chromium, request, test } from '@playwright/test';",
+    'export const browser = [chromium.executablePath(), request, test];',
+  ].join('\n'),
+  'e2e/lighthouse/budget.ts': [
+    "import { chromium } from '@playwright/test';",
+    'export const browser = chromium;',
+  ].join('\n'),
   'e2e/support/helper.ts': [
     "import { chromium, devices, expect, test } from '@playwright/test';",
     "import playwright from '@playwright/test';",
@@ -315,7 +323,7 @@ describe('the guards of tests and output', () => {
     ]);
   });
 
-  it('M00-13a e2e code takes test from the guarded support/test.ts, never from Playwright', () => {
+  it('M00-13a, M00-15d e2e code takes test from the guarded support/test.ts, never from Playwright', () => {
     const rule = '@typescript-eslint/no-restricted-imports';
     expect(reported('e2e/open.spec.ts', rule)).toEqual([`1:${rule}`]);
     // test, chromium and the default export; devices, expect and types stay allowed.
@@ -329,6 +337,10 @@ describe('the guards of tests and output', () => {
     // specs still take test from it.
     expect(reported('e2e/deployment/test.ts', rule)).toEqual([]);
     expect(reported('e2e/deployment/headers.spec.ts', rule)).toEqual([`1:${rule}`]);
+    // The Lighthouse run may take `chromium` for the path of its browser (M00-15d), but not
+    // `request` or `test`; the rest of its folder not even `chromium`.
+    expect(reported('e2e/lighthouse/run.ts', rule)).toEqual([`1:${rule}`, `1:${rule}`]);
+    expect(reported('e2e/lighthouse/budget.ts', rule)).toEqual([`1:${rule}`]);
   });
 
   it('M00-03a rejects console.log in apps and packages, not in scripts', () => {

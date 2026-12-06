@@ -51,6 +51,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 | `pnpm test:browser` | Tests in real browsers (Vitest browser mode): Chromium and Firefox, WebKit in CI and on Ubuntu, Debian, macOS and Windows; browsers once per Playwright version with `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` |
 | `pnpm e2e` | Builds the web app, then Playwright: every engine here × phone/tablet/desktop against the production build, plus visual projects (browsers in Playwright's Docker image, ADR-0015) and `perf`; filter with `--project chromium-phone`, `--project 'visual-*'` and `--grep`; new screen baselines with `--update-snapshots`. The visual projects need Docker and, once per Playwright version, `pnpm --filter @scholion/e2e exec node support/browser-server.ts pull` |
 | `pnpm e2e:deployment` | Deployment test: a deployed site (`SCHOLION_DEPLOYMENT_URL`, the `https://` address of a preview or the beta) against the build in `apps/web/dist` it came from — headers, HTTPS, key exchange in Chromium and Firefox. Reaches the network; CI runs it after each deployment (quality.md) |
+| `pnpm e2e:lighthouse` | Lighthouse on a deployed site (`SCHOLION_DEPLOYMENT_URL`, as for the deployment test): three runs in Playwright's Chromium against the budget in quality.md, reports in `e2e/test-results/lighthouse/`. Reaches the network and runs the site's scripts, so only for the beta or a preview of reviewed code; CI runs it after each beta deployment |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |
@@ -97,7 +98,7 @@ From [docs/tech/quality.md](docs/tech/quality.md#definition-of-done-every-task):
 - No `any`, no `@ts-ignore` (use `@ts-expect-error` with a reason), no non-null `!` without a comment, no disabled lint rule without a reason.
 - Interactive UI uses React Aria Components; styles use design tokens; product name only through `APP_NAME`, never hard-coded in strings.
 - Work longer than 8 ms leaves the main thread or runs in idle slices; heavy modules load lazily; budgets in quality.md are tests.
-- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/` (`*.spec.ts`, importing `test` from `e2e/support/test.ts`; the deployment test from `e2e/deployment/test.ts`); names start with the feature ID; no network in tests — recorded fixtures only (the deployment test, which checks the deployed site, excepted: [quality.md](docs/tech/quality.md#deployment-tests)).
+- Tests sit next to code (`*.test.ts`, `*.prop.test.ts`), e2e in `e2e/` (`*.spec.ts`, importing `test` from `e2e/support/test.ts`; the deployment test from `e2e/deployment/test.ts`); names start with the feature ID; no network in tests — recorded fixtures only (the deployment test and the Lighthouse run, which check the deployed site, excepted: [quality.md](docs/tech/quality.md#deployment-tests), [Lighthouse](docs/tech/quality.md#lighthouse)).
 - Comments explain why, not what. Keep files focused (split at ~400 lines).
 
 ## Security and trust boundaries

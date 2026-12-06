@@ -63,6 +63,25 @@ describe('the root configuration', () => {
     expect(config['blockExoticSubdeps']).not.toBe(false);
   });
 
+  it('M00-15d exceptions from the provenance rule name exact, installed versions, never whole packages', () => {
+    // `name@1.2.3` or `@scope/name@1.2.3-pre.1`: no range, no `||`, no bare name.
+    const exact = /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+    for (const loose of ['chromium-bidi', 'chromium-bidi@157', 'a@1.0.0 || 2.0.0', 'a@^1.0.0']) {
+      expect(loose).not.toMatch(exact);
+    }
+    const config = readWorkspaceConfig();
+    // pnpm would also pass every version older than this many minutes.
+    expect(config['trustPolicyIgnoreAfter']).toBeUndefined();
+    const excluded: unknown = config['trustPolicyExclude'] ?? [];
+    expect(Array.isArray(excluded)).toBe(true);
+    // An exception goes once nothing installs its version any more.
+    const lockfile = readFileSync(path.join(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
+    for (const entry of excluded as unknown[]) {
+      expect(entry).toMatch(exact);
+      expect(lockfile, String(entry)).toContain(`\n  ${String(entry)}:`);
+    }
+  });
+
   it('M00-03 turbo neither checks for updates nor writes agent instructions', () => {
     const turbo: unknown = JSON.parse(readFileSync(path.join(REPO_ROOT, 'turbo.json'), 'utf8'));
     expect(turbo).toMatchObject({ noUpdateNotifier: true, agentGuidance: false });

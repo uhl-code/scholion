@@ -2,8 +2,9 @@
 // docs/tech/security-privacy-legal.md#supply-chain) as tests: the Cloudflare token lives in the
 // environment `cloudflare` and reaches only the wrangler step of two jobs; neither runs code of a
 // pull request, builds or tests anything, or restores a cache; previews are deployed by main's
-// workflow from the files a pull request of this repository built; wrangler stays quiet; and after
-// each deployment a job without secrets checks the deployed site against those files.
+// workflow from the files a pull request of this repository built; wrangler stays quiet; after
+// each deployment a job without secrets checks the deployed site against those files; and then
+// another measures the beta with Lighthouse and keeps the reports with the run.
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../workspace.ts';
@@ -23,8 +24,10 @@ const beta = jobsOf('deploy.yml')['beta'];
 const preview = jobsOf('preview.yml')['preview'];
 const checkBeta = jobsOf('deploy.yml')['check'];
 const checkPreview = jobsOf('preview.yml')['check'];
+const lighthouse = jobsOf('deploy.yml')['lighthouse'];
 
 const DEPLOYMENT_TEST = 'pnpm e2e:deployment';
+const LIGHTHOUSE = 'pnpm e2e:lighthouse';
 /** The beta's address; a preview's is the same Worker under the alias `pr-<number>`. */
 const BETA = 'https://scholion-beta.uhl-code-apps.workers.dev';
 const PREVIEW =
@@ -147,8 +150,15 @@ describe('the deployment', () => {
     ]);
   });
 
-  it('M00-15, M00-15c jobs that publish or check a deployment restore no cache', () => {
-    for (const [name, job] of Object.entries({ build, beta, preview, checkBeta, checkPreview })) {
+  it('M00-15, M00-15c, M00-15d jobs that publish or check a deployment restore no cache', () => {
+    for (const [name, job] of Object.entries({
+      build,
+      beta,
+      preview,
+      checkBeta,
+      checkPreview,
+      lighthouse,
+    })) {
       const setup = job?.steps.find(({ uses }) => uses === './.github/actions/setup');
       expect(setup?.with, name).toEqual({ cache: 'false' });
       expect(
@@ -179,6 +189,43 @@ describe('the deployment', () => {
     expect(fetched(checkPreview)).toEqual(fetched(preview));
     // A newer push to the pull request cancels the check of a preview it replaces.
     expect(checkPreview?.concurrency).toEqual(preview?.concurrency);
+  });
+
+  it('M00-15d after the beta’s check, a job without secrets measures the beta with Lighthouse', () => {
+    // Only once the deployment test has seen the beta serve this build.
+    expect(lighthouse?.needs).toBe('check');
+    expect(lighthouse?.if).toBeUndefined();
+    expect(lighthouse?.environment).toBeUndefined();
+    const checkout = lighthouse?.steps.find(({ uses }) => uses?.startsWith('actions/checkout@'));
+    expect(checkout?.with).toEqual({ 'persist-credentials': false });
+    expect(commandsOf(lighthouse)).toEqual([LIGHTHOUSE]);
+    const run = lighthouse?.steps.find(({ run }) => run === LIGHTHOUSE);
+    // Without Chrome's sandbox only here, in the container, which has none to offer.
+    expect(run?.env).toEqual({ SCHOLION_DEPLOYMENT_URL: BETA, SCHOLION_LIGHTHOUSE_SANDBOX: 'off' });
+    // Only for the beta: a preview may be a pull request's code, and Lighthouse runs its scripts.
+    for (const { file, text } of workflows) {
+      if (file !== '.github/workflows/deploy.yml') expect(text, file).not.toContain(LIGHTHOUSE);
+    }
+  });
+
+  it('M00-15d the Lighthouse reports stay with the run', () => {
+    const uses = (lighthouse?.steps ?? []).flatMap(({ uses }) =>
+      uses === undefined ? [] : [uses],
+    );
+    expect(uses.map((action) => action.split('@')[0])).toEqual([
+      'actions/checkout',
+      './.github/actions/setup',
+      'actions/upload-artifact',
+    ]);
+    const kept = lighthouse?.steps.find(({ uses }) => uses?.startsWith('actions/upload-artifact@'));
+    // Also when Lighthouse found the beta below the budget, which is when the reports matter.
+    expect(kept?.if).toBe('${{ !cancelled() }}');
+    expect(kept?.with).toEqual({
+      name: 'lighthouse',
+      path: 'e2e/test-results/lighthouse/',
+      'if-no-files-found': 'warn',
+      'retention-days': 30,
+    });
   });
 
   it('M00-15 wrangler sends no metrics or error reports and makes no update check', () => {

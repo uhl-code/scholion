@@ -23,6 +23,15 @@ minimumReleaseAge: 4320
 minimumReleaseAgeIgnoreMissingTime: false
 # Fail when a release has weaker provenance than earlier releases of the same package.
 trustPolicy: no-downgrade
+# Exceptions, each one exact version after review and with the maintainer's consent (a test refuses
+# whole packages):
+trustPolicyExclude:
+  # Through lighthouse > puppeteer-core (e2e only, M00-15d; agreed 2026-12-06). Its source moved into
+  # Chromium; since 157.0.8080-0 (2026-09-30) Chromium's release account chrome-devtools-npm, a
+  # maintainer of the package, publishes it without npm provenance, where 10.4.0 to 17.x came from
+  # GitHub Actions with provenance. Every puppeteer-core since 25.13.0 (itself with provenance) pins
+  # this version.
+  - chromium-bidi@157.0.8090-0
 saveExact: true
 
 # eslint-plugin-jsx-a11y declares ESLint <= 9; it runs under ESLint 10 through @eslint/compat (ADR-0014),
@@ -61,6 +70,8 @@ catalog:
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitest/browser-playwright': 5.1.2
+  # Starts Playwright's Chromium for the Lighthouse run (M00-15d).
+  chrome-launcher: 1.2.3
   dependency-cruiser: 18.9.0
   eslint: 10.16.0
   eslint-plugin-jsx-a11y: 6.10.2
@@ -68,6 +79,8 @@ catalog:
   eslint-plugin-react-hooks: 7.1.1
   fast-check: 4.11.0
   happy-dom: 21.0.4
+  # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
+  lighthouse: 13.7.0
   playwright: 1.65.1
   prettier: 3.10.1
   react: 19.3.1
