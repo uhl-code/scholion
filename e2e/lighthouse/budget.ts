@@ -164,19 +164,44 @@ export function keepsSandbox(value: string | undefined): boolean {
   throw new Error(`${SANDBOX_VARIABLE} is either unset or "off", not ${JSON.stringify(value)}`);
 }
 
+const DISABLE_FEATURES = '--disable-features=';
+
 /**
- * Chrome's switches for a run against `origin`: headless; resolving no host but the deployment's,
- * and sending WebRTC only through a proxy, of which there is none, so that neither the page nor
- * Chrome reaches anything else (a STUN request to an address needs no name, seen in the security
- * review of M00-15d); without the sandbox only when asked. chrome-launcher adds its defaults,
- * which switch off Chrome's background traffic (updates, sync, translation, safe browsing).
+ * Chrome features the run switches off besides chrome-launcher's. The spare renderer is a
+ * renderer process Chrome starts before any page needs it. The beta sends
+ * Cross-Origin-Opener-Policy, so its page cannot stay in the blank tab's renderer and moves to
+ * another process: with this feature, the spare one, started at about the time Lighthouse starts
+ * recording, sometimes so that the recording misses the page's navigationStart, and the run ends
+ * in NO_NAVSTART (CI, 2026-12-06: run 2 of 3, twice in about 25 runs; Lighthouse issue 15382).
+ * Without it, Chrome starts the page's renderer when the navigation needs it, after the
+ * recording began, as traces of both settings show. Real visitors' Chrome keeps its spare
+ * renderer, so the measurement is, if anything, a little slower than theirs.
  */
-export function chromeFlags(origin: string, { sandbox }: { sandbox: boolean }): string[] {
+export const DISABLED_CHROME_FEATURES = ['SpareRendererForSitePerProcess'] as const;
+
+/**
+ * Chrome's switches for a run against `origin`, added to chrome-launcher's `defaults`, which
+ * switch off Chrome's background traffic (updates, sync, translation, safe browsing): headless;
+ * resolving no host but the deployment's, and sending WebRTC only through a proxy, of which there
+ * is none, so that neither the page nor Chrome reaches anything else (a STUN request to an
+ * address needs no name, seen in the security review of M00-15d); the features above switched
+ * off; without the sandbox only when asked. Chrome reads only the last `--disable-features`, so
+ * this one repeats the features the defaults switch off.
+ */
+export function chromeFlags(
+  origin: string,
+  { sandbox, defaults }: { sandbox: boolean; defaults: readonly string[] },
+): string[] {
   const { hostname } = new URL(origin);
+  const disabled = defaults
+    .filter((flag) => flag.startsWith(DISABLE_FEATURES))
+    .flatMap((flag) => flag.slice(DISABLE_FEATURES.length).split(','))
+    .filter((feature) => feature !== '');
   return [
     '--headless',
     `--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ${hostname}`,
     '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+    `${DISABLE_FEATURES}${[...new Set([...disabled, ...DISABLED_CHROME_FEATURES])].join(',')}`,
     ...(sandbox ? [] : ['--no-sandbox']),
   ];
 }

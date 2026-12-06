@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { Launcher } from 'chrome-launcher';
 import { describe, expect, it } from 'vitest';
 import {
   BUDGET_ROW,
@@ -129,8 +130,17 @@ describe('judging the runs', () => {
 });
 
 describe('the browser and Lighthouse settings', () => {
+  const origin = 'https://scholion-beta.example.workers.dev';
+  const defaults = Launcher.defaultFlags();
+
+  /** The features one list of switches turns off; Chrome reads only the last such switch. */
+  function disabledFeatures(flags: readonly string[]): string[] {
+    const switches = flags.filter((flag) => flag.startsWith('--disable-features='));
+    return switches.at(-1)?.slice('--disable-features='.length).split(',') ?? [];
+  }
+
   it('M00-15d Chrome resolves no host but the deployment’s and sends WebRTC nowhere', () => {
-    const flags = chromeFlags('https://scholion-beta.example.workers.dev', { sandbox: true });
+    const flags = chromeFlags(origin, { sandbox: true, defaults });
     expect(flags).toContain(
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE scholion-beta.example.workers.dev',
     );
@@ -138,14 +148,28 @@ describe('the browser and Lighthouse settings', () => {
   });
 
   it('M00-15d Chrome keeps its sandbox unless the run says off', () => {
-    const origin = 'https://scholion-beta.example.workers.dev';
     expect(keepsSandbox(undefined)).toBe(true);
     expect(keepsSandbox('off')).toBe(false);
     for (const value of ['', '0', 'false', 'OFF', 'on']) {
       expect(() => keepsSandbox(value), value).toThrow(/SCHOLION_LIGHTHOUSE_SANDBOX/);
     }
-    expect(chromeFlags(origin, { sandbox: true })).not.toContain('--no-sandbox');
-    expect(chromeFlags(origin, { sandbox: false })).toContain('--no-sandbox');
+    expect(chromeFlags(origin, { sandbox: true, defaults })).not.toContain('--no-sandbox');
+    expect(chromeFlags(origin, { sandbox: false, defaults })).toContain('--no-sandbox');
+  });
+
+  // Regression: NO_NAVSTART in CI on 2026-12-06 (runs 47642610732 and 47647450239).
+  it('M00-15d Chrome starts no spare renderer and keeps chrome-launcher’s disabled features', () => {
+    const fromLauncher = disabledFeatures(defaults);
+    expect(fromLauncher).toContain('Translate');
+    const flags = chromeFlags(origin, { sandbox: true, defaults });
+    expect(flags.filter((flag) => flag.startsWith('--disable-features='))).toHaveLength(1);
+    expect(disabledFeatures([...defaults, ...flags])).toEqual([
+      ...fromLauncher,
+      'SpareRendererForSitePerProcess',
+    ]);
+    expect(disabledFeatures(chromeFlags(origin, { sandbox: true, defaults: [] }))).toEqual([
+      'SpareRendererForSitePerProcess',
+    ]);
   });
 
   it('M00-15d Lighthouse measures the budgeted categories and sends no error report', () => {

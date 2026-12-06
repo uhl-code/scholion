@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 // started through Playwright, so its guards have nothing to watch here (scripts/src/lint/config.ts).
 import { chromium } from '@playwright/test';
 import { guardNodeNetwork } from '@scholion/test-utils/network';
-import { launch } from 'chrome-launcher';
+import { Launcher, launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import { DEPLOYMENT_VARIABLE, deploymentOrigin } from '../deployment/target.ts';
 import {
@@ -48,7 +48,7 @@ for (let run = 1; run <= RUNS; run += 1) {
   // A fresh Chrome with a fresh profile per run, so that no run starts with another's cache.
   const chrome = await launch({
     chromePath: chromium.executablePath(),
-    chromeFlags: chromeFlags(origin, { sandbox }),
+    chromeFlags: chromeFlags(origin, { sandbox, defaults: Launcher.defaultFlags() }),
     logLevel: 'error',
   });
   try {
