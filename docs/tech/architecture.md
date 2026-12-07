@@ -60,7 +60,7 @@ scholion/
 │   └── test-utils/   domain-free test helpers: Vitest setup, network guards, engines, fixture loader, fake clock
 ├── fixtures/samples/ example projects (also tutorial content and test data)
 ├── e2e/              Playwright tests (workspace package `@scholion/e2e`, quality.md)
-├── spikes/           throwaway spikes of M00 and the spike lab (`spikes/lab`), removed in M00-16
+├── spikes/           throwaway spikes of M00 (`spikes/crdt` …) and the spike lab (`spikes/lab`), removed in M00-16
 ├── scripts/          repository checks and build scripts (licences, budgets) with their tests
 ├── docs/             specifications
 └── .claude/          Claude Code configuration
@@ -99,6 +99,7 @@ scholion/
 | `apps/mcp` | `core`, `vault`, `crypto`, `markdown`, `citations`, `ai-interop` — never React |
 | `e2e` | `test-utils`, `core` (for `APP_NAME`); the app only through the browser, never by import |
 | `scripts` | any workspace package (to check it), Node built-ins, tooling |
+| `spikes/crdt` | any workspace package, by name — and only spikes import from `spikes/` |
 | `spikes/lab` | any workspace package, by name — and only spikes import from `spikes/` |
 
 No package, spike or e2e test imports from an app or from `scripts`, and nothing outside `spikes/` imports from a spike: the spikes of M00 and their lab are throwaway code, which M00-16 removes without touching anything that stays. They are maintainer tools that never ship: English only, plain DOM or whatever a spike measures, system styles; the rules for the product's interface — localization, design tokens, React Aria Components, end-to-end, axe and screen tests — do not apply to them. They still make no request beyond their own origin and stay usable by keyboard. UI components never touch storage directly; they call commands.
@@ -166,7 +167,7 @@ Workers communicate through a small typed RPC layer (Comlink or equivalent); bin
 The first keystroke must not wait for WebAssembly or storage.
 
 - The app shell (≤ 180 KB gzip JavaScript, critical CSS inline) renders the last-known screen from a tiny cache (project titles, last view) or the first-run page.
-- On first run, the question line is a plain controlled input; keystrokes are buffered in memory. Loro WASM loads with `WebAssembly.instantiateStreaming` in parallel; when ready, the project is created and the buffer is committed as the question.
+- On first run, the question line is a plain controlled input; keystrokes are buffered in memory. Loro WASM loads with `WebAssembly.instantiateStreaming` in parallel, through the package's `loro-crdt/web` entry: its default entry fetches and compiles the WASM with a synchronous request in browsers and would block input (M00-10). When ready, the project is created and the buffer is committed as the question.
 - For returning users the last project's newest snapshot loads first, then remaining update files; the editor becomes editable as soon as the snapshot is imported.
 - Heavy modules load lazily: Typst, Pandoc, MathLive, PDF.js, citeproc styles, canvas, Mermaid.
 

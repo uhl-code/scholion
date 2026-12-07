@@ -84,6 +84,8 @@ catalog:
   happy-dom: 21.0.4
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
   lighthouse: 13.7.0
+  # CRDT of the document state (ADR-0003); for now only the CRDT spike (M00-10) uses it.
+  loro-crdt: 1.20.0
   playwright: 1.65.2
   prettier: 3.10.1
   react: 19.3.1

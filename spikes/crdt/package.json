@@ -1,0 +1,27 @@
+{
+  "name": "@scholion/spike-crdt",
+  "private": true,
+  "description": "CRDT spike (M00-10, ADR-0003): a synthetic project generator, its files and their loading with Loro; throwaway, removed in M00-16",
+  "license": "MPL-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
+  },
+  "dependencies": {
+    "loro-crdt": "catalog:"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
+    "eslint": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

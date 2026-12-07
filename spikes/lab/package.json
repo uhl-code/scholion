@@ -13,6 +13,9 @@
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
+  "dependencies": {
+    "@scholion/spike-crdt": "workspace:*"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",

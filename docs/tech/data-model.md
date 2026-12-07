@@ -69,6 +69,8 @@ LoroDoc
 
 Rich text that users edit inside structured objects (debate theses, derivation steps, excerpts) is stored as `LoroText` with marks; longer structured text (notes, sketch, prose) uses ProseMirror documents bound through `loro-prosemirror`.
 
+A container that is created on first use under a key another peer may also use, such as a `ledgerIndex` list for a block, is a mergeable container (`ensureMergeableList` and its siblings on `LoroMap`): two peers creating an ordinary child container under the same key concurrently each make one, and the map keeps only one of them, which hides the other's entries. Loro deprecated `getOrCreateContainer` for this reason (found in M00-10).
+
 ## Entities
 
 Types below are the contract; the implementation defines them with zod in `packages/core/src/schema/` and derives TypeScript types from the schemas.

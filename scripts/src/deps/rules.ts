@@ -41,6 +41,7 @@ export const DEPENDENCY_TABLE: readonly PackageRow[] = [
   },
   { dir: 'e2e', mayImport: ['test-utils', 'core'] },
   { dir: 'scripts', mayImport: 'all' },
+  { dir: 'spikes/crdt', mayImport: 'all' },
   { dir: 'spikes/lab', mayImport: 'all' },
 ];
 
