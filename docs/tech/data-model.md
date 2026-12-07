@@ -87,7 +87,7 @@ interface Section {               // data of an outline tree node
   keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
   numberingOverride?: string;     // rarely used, e.g. "Exkurs"
   collapsed: boolean;
-  deletedAt?: string;             // set when moved to the trash node
+  deletedAt?: string;             // set when moved to the trash node; read only there (invariant 6)
 }
 
 interface CitationRef {
@@ -229,12 +229,12 @@ interface ChangeSet {               // see ai-interop.md
 
 ## Invariants (tested with property tests)
 
-1. Every outline node has exactly one `sketch:` and one `prose:` container.
+1. Every section node of the outline has exactly one `sketch:` and one `prose:` container; the trash node, which is no section, has neither.
 2. IDs are unique per project and their prefix matches their kind.
 3. Section numbers are derived from the tree and the numbering scheme; they are never stored (except `numberingOverride`).
 4. Every sentence of every prose block maps to exactly one `active` ledger record, and the record's latest version equals the current sentence text.
 5. A citation whose source no longer exists is shown as dangling and reported by a check; it is never silently dropped.
-6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash".
+6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash". Whether a section is deleted follows from its place in the tree alone: a move on another device at the same time can win over the deletion and leave the section outside the trash with its `deletedAt` (M00-10a). Readers therefore take `deletedAt` only from a section directly under the trash node and ignore it anywhere else.
 7. Attachments are referenced by SHA-256; a missing file is reported, never auto-removed from the data.
 
 ## Commands

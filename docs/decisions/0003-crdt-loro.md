@@ -39,3 +39,35 @@ Build a throwaway prototype and measure on a mid-range laptop and an Android pho
 | WASM transfer size (brotli) | Record; must not block first input |
 
 If Loro fails a must criterion, fall back to Yjs with an explicit outline-tree move algorithm and record a new ADR.
+
+## Results so far
+
+Loro 1.20.0. Open criteria are measured in M00-10 (phone), M00-10c, M00-10d and M00-11a.
+
+### Load and size (M00-10)
+
+The 300-page synthetic project (snapshot + 500 update files) opens in 256 ms in Chromium and 261 ms (median) in Firefox on the laptop; limit 1.5 s. WASM 4.57 MB raw, 1.06 MB brotli (level 11); it compiles off the main thread, which stays blocked for at most 7.7 ms, so first input does not wait. Phone and iPad: pending. Details: `PROGRESS.md`, Spike-Ergebnisse.
+
+### Concurrent move + edit of the same section (M00-10a): passed
+
+The outline as [data-model.md](../tech/data-model.md) lays it out (a `LoroTree`, the section's data in its node, a trash node), with the structural commands of M01 as one commit each (`spikes/crdt/src/outline.ts`). Two fast-check properties in `spikes/crdt/src/outline.prop.test.ts`, 1,000 runs each in every test run (10,000 also passed), 2–4 ms per run in Node:
+
+- *Focused:* one device moves a section to a random valid place while the other edits its title and status, and sometimes moves it too. Both devices converge, the outline is exactly the one the winning move's device saw, and the section holds exactly what the edits left.
+- *Random:* 1–40 random steps on two devices — commands (create, move, delete to trash, restore, insert and delete title words, set status) and one- and two-way syncs — from a random base outline of 3–12 sections, with both peer orders. Both devices converge (`toJSON` equal), every section ever created is in the tree exactly once, no node is deleted, every title holds exactly the words that were typed and that nobody deleted, and every device's words keep the order it saw them in.
+
+Check of the checks, in a one-off run not kept in the repository: with the move written as delete + insert, the way Yjs has to move, both properties failed at once, with minimal cases: the concurrent edit of the moved section is lost, and a section created inside it on the other device disappears.
+
+Behaviour found on the way:
+
+- Concurrent moves of one section: one move wins whole (Lamport time, then peer ID). A move that would close a cycle is dropped.
+- Deleting a section is a move to the trash, so a concurrent move can win over it: the section stays in the outline and still carries `deletedAt`. [data-model.md](../tech/data-model.md#invariants-tested-with-property-tests), invariant 6, now says that its place alone decides whether a section is deleted.
+- The spike keeps Loro's default sort keys, without fractional-index jitter. Whether the app turns jitter on (Loro seeds it from the peer ID) is left to M01.
+
+### Found in experiments, for M00-10c and M00-10d
+
+Found in small experiments before M00-10a, and still to be confirmed by those tasks' properties:
+
+- Undoing "create section" deletes the node and everything below it, including sections that another device has put there in the meantime. They stay in the history but vanish from the outline. A node that is deleted only through its parent can be moved back out, and a commit with an origin from `excludeOriginPrefixes` does that without becoming an undo step. The command layer has to do this rescue (M00-10c).
+- Undo takes back only the local peer's changes, and a collaborator's winning value stays. But undoing a deletion brings the text back even where the other device deleted the same text at the same time (M00-10c).
+- Undoing the move of a section out of a deleted parent threw (`TreeID … doesn't exist`) once that move was itself an undo step. The command layer catches errors from `undo()` and reports them as a typed result (M00-10c).
+- Cursors: when the anchored character is deleted, `getCursorPos` resolves to its former place and returns an `update` cursor on a surviving character. After undoing a deletion, a cursor into the restored text points at its end, because the restored characters are new. Cursors handed to the undo stack through `onPush` come back transformed in `onPop`. After a shallow snapshot, cursors on deleted characters no longer resolve (Loro prints a message and returns `undefined`), while updated ones still do. `getCursor` at the end of a text returns `undefined` (M00-10d).
