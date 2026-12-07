@@ -28,6 +28,8 @@ export interface LabPageOptions<Results> {
   /** Remembers the device name between visits; absent or failing storage only forgets it. */
   readonly storage: StorageLike | undefined;
   readonly clipboard: ClipboardLike | undefined;
+  /** Starts the run at once: for a page the lab reloaded to measure in a fresh one. */
+  readonly autoRun?: boolean;
 }
 
 const LABEL_KEY = 'scholion-lab:device-label';
@@ -172,6 +174,7 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   runButton.addEventListener('click', () => {
     void run();
   });
+  if (options.autoRun === true) void run();
   copyButton.addEventListener('click', () => {
     void copyText(json.value, json, options.clipboard).then((outcome) => {
       status.textContent = MESSAGES[outcome];

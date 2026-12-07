@@ -6,3 +6,9 @@ declare module '*?raw' {
   const content: string;
   export default content;
 }
+
+/** Vite's `?url` import, which @scholion/spike-crdt uses for Loro's WebAssembly. */
+declare module '*?url' {
+  const url: string;
+  export default url;
+}

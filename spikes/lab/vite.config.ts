@@ -35,6 +35,7 @@ export default defineConfig({
       input: {
         index: fromHere('index.html'),
         'aes-gcm': fromHere('aes-gcm/index.html'),
+        'crdt-load': fromHere('crdt-load/index.html'),
       },
     },
   },

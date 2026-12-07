@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Loro: open a 300-page project · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Loro: open a 300-page project</h1>
+      <p>
+        Generates a synthetic project of 300 pages with its history, stores it as one snapshot and
+        500 update files in the browser's private file system, then reloads the page and opens the
+        project five times, as the app opens the last project at its start. Takes up to a minute on
+        a phone the first time; keep the page in front while it runs. With
+        <a href="?pages=100">?pages=100</a> it measures a project of 100 pages.
+      </p>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/crdt-load/main.ts"></script>
+  </body>
+</html>
