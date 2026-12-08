@@ -46,7 +46,7 @@ Loro 1.20.0. Open criteria are measured in M00-10 (phone), M00-10c, M00-10d and 
 
 ### Load and size (M00-10)
 
-The 300-page synthetic project (snapshot + 500 update files) opens in 256 ms in Chromium and 261 ms (median) in Firefox on the laptop; limit 1.5 s. WASM 4.57 MB raw, 1.06 MB brotli (level 11); it compiles off the main thread, which stays blocked for at most 7.7 ms, so first input does not wait. Phone and iPad: pending. Details: `PROGRESS.md`, Spike-Ergebnisse.
+The 300-page synthetic project (snapshot + 500 update files) opens, as a median of five runs in a freshly loaded page, in 256 ms in Chromium and 261 ms in Firefox on the laptop (limit 1.5 s), in 576 ms on the Galaxy S21 FE (Brave 158, Chromium; limit 3 s) and in 339 ms on an iPad Air (Safari, iPadOS 27.2). **Passed.** Memory after opening is the same everywhere: a 67 MB document in 78 MB of WASM memory, 116 MB once the whole document has been read; budget 400 MB. WASM 4.57 MB raw; Cloudflare sends 1.39 MB (brotli). It compiles while it streams in: on the laptop and the phone the main thread stays blocked for at most 7.7 ms, so first input does not wait. On the iPad it was blocked once for 42 ms on the first start (13 ms from the cache), and this is still to be explained. Details: `PROGRESS.md`, Spike-Ergebnisse.
 
 ### Concurrent move + edit of the same section (M00-10a): passed
 
