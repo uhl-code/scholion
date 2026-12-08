@@ -1,11 +1,16 @@
 // The outline as M01 will keep it (docs/tech/data-model.md): a LoroTree whose nodes carry the data
 // of their section, and a trash node, a root of its own whose ID `meta.trashRootId` holds, under
-// which deleted sections wait. Every command is one commit, as a command of packages/core will be.
+// which deleted sections wait. Every command is one commit, as a command of packages/core will be;
+// creating a section is two, so that undoing it moves the section back instead of deleting it.
 // The property tests run this in Node, so it takes Loro's default entry; pages load Loro through
 // `loro-crdt/web` (loro.ts).
 import { type LoroDoc, LoroText, type LoroTree, type LoroTreeNode, type TreeID } from 'loro-crdt';
 
 export type SectionId = `sec-${string}`;
+
+/** Origins with this prefix are left out of the undo stack (history.ts). */
+export const SYSTEM_ORIGIN = 'sys:';
+
 export type SectionStatus = 'idea' | 'sketched' | 'drafted' | 'revised' | 'final';
 
 /** Where a section goes: under `parent` (null: top level), as its `index`-th child. */
@@ -110,10 +115,23 @@ export class Outline {
     return found;
   }
 
-  /** Sections directly under the trash node: the ones a user restores. */
+  /** Sections directly under the trash node: deleted and withdrawn ones. */
   trashed(): SectionId[] {
     const trash = this.#tree.getNodeByID(this.trashId);
     return (trash?.children() ?? []).map((node) => this.#sectionOf(node) ?? this.#never());
+  }
+
+  /** Sections deleted by a user: directly under the trash node, with `deletedAt`. */
+  deleted(): SectionId[] {
+    return this.trashed().filter((id) => this.#node(id).data.get('deletedAt') !== undefined);
+  }
+
+  /**
+   * Sections whose creation was undone: directly under the trash node, where they were born, and
+   * without `deletedAt`. Redo takes them back to their place.
+   */
+  withdrawn(): SectionId[] {
+    return this.trashed().filter((id) => this.#node(id).data.get('deletedAt') === undefined);
   }
 
   inTrash(id: SectionId): boolean {
@@ -209,12 +227,19 @@ export class Outline {
 
   // --- commands -------------------------------------------------------------------------------
 
+  /**
+   * A new section is born under the trash node in a commit the undo stack ignores, and then moved to
+   * its place. Undoing the creation undoes only the move: the section goes back to the trash, with
+   * whatever another device has put into it meanwhile, instead of being deleted with it (M00-10c).
+   */
   createSection(id: SectionId, place: Place, title: string): void {
-    const node = this.#tree.createNode(this.#parentId(place.parent), this.#index(place));
+    const node = this.#tree.createNode(this.trashId);
     node.data.set('id', id);
     node.data.set('status', 'idea' satisfies SectionStatus);
     node.data.setContainer('title', new LoroText()).insert(0, title);
     this.#nodes.set(id, node.id);
+    this.doc.commit({ origin: `${SYSTEM_ORIGIN}outline.bornSection` });
+    this.#tree.move(node.id, this.#parentId(place.parent), this.#index(place, id));
     this.#commit('outline.createSection');
   }
 
@@ -236,7 +261,7 @@ export class Outline {
   }
 
   restoreSection(id: SectionId, place: Place): void {
-    if (!this.trashed().includes(id)) throw new Error(`${id} is not directly in the trash`);
+    if (!this.deleted().includes(id)) throw new Error(`${id} is not a deleted section`);
     this.#checkTarget(id, place.parent);
     const node = this.#node(id);
     this.#tree.move(node.id, this.#parentId(place.parent), this.#index(place, id));

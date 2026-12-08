@@ -1,7 +1,7 @@
 {
   "name": "@scholion/spike-crdt",
   "private": true,
-  "description": "CRDT spike (M00-10, M00-10a, ADR-0003): a synthetic project generator, its files and their loading with Loro, and property tests of how Loro merges an outline; throwaway, removed in M00-16",
+  "description": "CRDT spike (M00-10, M00-10a, M00-10c, ADR-0003): a synthetic project generator, its files and their loading with Loro, and property tests of how Loro merges an outline and undoes its commands; throwaway, removed in M00-16",
   "license": "MPL-2.0",
   "type": "module",
   "sideEffects": false,

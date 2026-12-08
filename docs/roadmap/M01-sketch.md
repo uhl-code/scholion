@@ -8,8 +8,8 @@
 
 ## Tasks
 
-- [ ] **M01-01 Core schema.** zod schemas and Loro layout for meta, brief, outline (tree with trash node), sketch containers; ID generator; invariants 1–3 and 6 as property tests.
-- [ ] **M01-02 Command bus.** Named commands with origin, Loro transactions, undo manager (local peer, grouping, 500 ms merge); first commands: project, brief, outline, sketch block operations.
+- [ ] **M01-01 Core schema.** zod schemas and Loro layout for meta, brief, outline (tree with trash node; a new section is born under it and moved to its place, data-model.md invariant 6), sketch containers; ID generator; invariants 1–3 and 6 as property tests; decide when withdrawn sections (creation undone, no `deletedAt`) are purged, since they carry no date.
+- [ ] **M01-02 Command bus.** Named commands with origin, Loro transactions, undo manager (local peer, one undo group per command, 500 ms merge, excluded origin for the app's own commits; ADR-0003, M00-10c and M00-10e); first commands: project, brief, outline, sketch block operations.
 - [ ] **M01-03 Persistence.** Update-file writer (debounce 300 ms / max 1 s), snapshot writer, loader with checksum verification and report; reload restores exactly; kill-during-write tests.
 - [ ] **M01-04 Instant start.** First-run question line usable before Loro loads; buffer commit; budgets for first keystroke verified in the perf test.
 - [ ] **M01-05 First run.** Question line, settle animation (reduced-motion aware), first bullet, the three quiet text buttons (templates and examples / import / tour wired to placeholders until M10), language control.

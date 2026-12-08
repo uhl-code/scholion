@@ -113,6 +113,14 @@ export const step: fc.Arbitrary<Step> = fc.oneof(
   { weight: 1, arbitrary: fc.record({ sync: fc.constantFrom('a→b', 'b→a', 'both') }) },
 );
 
+/** A step on one device with an undo stack (M00-10c): a command, undo or redo. */
+export type HistoryStep = { readonly intent: Intent } | { readonly history: 'undo' | 'redo' };
+
+export const historyStep: fc.Arbitrary<HistoryStep> = fc.oneof(
+  { weight: 3, arbitrary: fc.record({ intent }) },
+  { weight: 2, arbitrary: fc.record({ history: fc.constantFrom('undo', 'redo') }) },
+);
+
 /** What a command did, for the test's own account of what the outline must hold. */
 export type Effect =
   | { readonly kind: 'created'; readonly section: SectionId; readonly word: string }
@@ -167,7 +175,8 @@ export function runIntent(
     }
     case 'move':
     case 'restore': {
-      const candidates = intent.kind === 'move' ? sections : outline.trashed();
+      // Only deleted sections are restored; withdrawn ones come back through redo.
+      const candidates = intent.kind === 'move' ? sections : outline.deleted();
       const section = choose(candidates, intent.section);
       if (section === undefined) return null;
       const inside = outline.subtree(section);

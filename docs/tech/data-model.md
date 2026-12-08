@@ -40,7 +40,8 @@ LoroDoc
 ├── brief           LoroMap   question (LoroText), thesis (LoroText), audience, scope (LoroText),
 │                             deadline, wordLimit, wordLimitCountsFootnotes, pageLimit,
 │                             citationStyleId, templateId, numberingScheme
-├── outline         LoroTree  nodes = sections (see below); a hidden trash node holds deleted sections
+├── outline         LoroTree  nodes = sections (see below); a hidden trash node holds deleted and
+│                             withdrawn sections (invariant 6)
 ├── sketch:<secId>  LoroMap   ProseMirror document (sketch schema) — one root container per section;
 │                             "sketch:root" holds blocks not yet placed in a section
 ├── prose:<secId>   LoroMap   ProseMirror document (prose schema) — one per section
@@ -87,7 +88,8 @@ interface Section {               // data of an outline tree node
   keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
   numberingOverride?: string;     // rarely used, e.g. "Exkurs"
   collapsed: boolean;
-  deletedAt?: string;             // set when moved to the trash node; read only there (invariant 6)
+  deletedAt?: string;             // set when moved to the trash node; read only there (invariant 6);
+                                  // a section under the trash node without it is withdrawn
 }
 
 interface CitationRef {
@@ -234,7 +236,7 @@ interface ChangeSet {               // see ai-interop.md
 3. Section numbers are derived from the tree and the numbering scheme; they are never stored (except `numberingOverride`).
 4. Every sentence of every prose block maps to exactly one `active` ledger record, and the record's latest version equals the current sentence text.
 5. A citation whose source no longer exists is shown as dangling and reported by a check; it is never silently dropped.
-6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash". Whether a section is deleted follows from its place in the tree alone: a move on another device at the same time can win over the deletion and leave the section outside the trash with its `deletedAt` (M00-10a). Readers therefore take `deletedAt` only from a section directly under the trash node and ignore it anywhere else.
+6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash". Whether a section is deleted follows from its place in the tree alone: a move on another device at the same time can win over the deletion and leave the section outside the trash with its `deletedAt` (M00-10a). Readers therefore take `deletedAt` only from a section directly under the trash node and ignore it anywhere else. Commands and undo never delete a tree node; only purge does. A new section is therefore born under the trash node, in a commit the undo stack ignores, and moved to its place in the same command: undoing the creation moves it back instead of deleting it with whatever another device has written into it meanwhile, and redo moves it to its place again (M00-10c). A section directly under the trash node without `deletedAt` is *withdrawn*: the trash view hides it unless another device has written into it (M00-10e), and one it shows is restored like a deleted section; a hidden one comes back only through redo. When withdrawn sections are purged is decided in M01 (M01-01).
 7. Attachments are referenced by SHA-256; a missing file is reported, never auto-removed from the data.
 
 ## Commands
@@ -242,7 +244,7 @@ interface ChangeSet {               // see ai-interop.md
 All mutations go through named commands in `packages/core/src/commands/` (`outline.moveSection`, `sketch.setBlockType`, `prose.sendToText`, `source.addByIdentifier`, `debate.addArgument`, `changeSet.apply` …). A command:
 
 - has a zod argument schema and a pure implementation `(doc, args, ctx) => result`;
-- runs inside one Loro transaction (`doc.commit` with origin and message);
-- is undoable through Loro's `UndoManager` (local peer only, merge interval 500 ms, explicit grouping for multi-step commands);
+- runs inside one Loro transaction (`doc.commit` with origin and message; the origin names the command, because the undo manager's `onPush` sees only the origin); `outline.createSection` makes two, the first with an origin the undo stack excludes (invariant 6);
+- is undoable through Loro's `UndoManager` (local peer only, merge interval 500 ms) as one undo step: every command runs in an undo group of its own, because within the merge interval Loro merges a commit made after a group into that group (M00-10c); commits the app makes on its own, such as the commit in which a section is born, carry an origin the undo stack excludes, and they leave the redo stack as it is;
 - records `ctx.origin` (`ui`, `ai`, `mcp`, `external`, `sync`, `import`, `template`) so that provenance and permissions are uniform;
 - declares who may call it (`ui`, `mcp-propose`, `mcp-apply`) — the MCP server can only call what is declared safe for it.
