@@ -1,0 +1,134 @@
+// What Loro's undo does to text that two devices edit, found by the sentence-anchor property
+// (M00-10d, ADR-0003) but independent of anchors.
+import { LoroDoc, type LoroText, UndoManager } from 'loro-crdt';
+import { describe, expect, it, vi } from 'vitest';
+import { History } from './history.ts';
+import { quietLoro } from './testing/anchor-oracle.ts';
+
+/** Two devices that open the snapshot of a third one's `text`. */
+function devices(
+  content: string,
+  styles?: Parameters<LoroDoc['configTextStyle']>[0],
+): [LoroDoc, LoroDoc] {
+  const origin = new LoroDoc();
+  origin.setPeerId(3n);
+  if (styles) origin.configTextStyle(styles);
+  origin.getText('text').insert(0, content);
+  origin.commit();
+  const snapshot = origin.export({ mode: 'snapshot' });
+  origin.free();
+  return [1n, 2n].map((peer) => {
+    const doc = LoroDoc.fromSnapshot(snapshot);
+    doc.setPeerId(peer);
+    if (styles) doc.configTextStyle(styles);
+    return doc;
+  }) as [LoroDoc, LoroDoc];
+}
+
+function sync(to: LoroDoc, from: LoroDoc): void {
+  to.import(from.export({ mode: 'update', from: to.oplogVersion() }));
+}
+
+describe('Loro’s undo of text edited on two devices', () => {
+  it('M00-10d after undoing a mark that an equal mark of the other device covers, doc.diff can report marks the text already had, so the undo names a step that changed nothing to see', () => {
+    const [a, b] = devices('xyz', { em: { expand: 'after' }, strong: { expand: 'after' } });
+    const [ta, tb] = [a.getText('text'), b.getText('text')];
+    const history = new History({ doc: b, text: tb });
+    const mark = (start: number, end: number, style: string): void => {
+      history.run(({ doc, text }: { doc: LoroDoc; text: LoroText }) => {
+        text.mark({ start, end }, style, true);
+        doc.commit({ origin: 'cmd:text.mark' });
+      });
+    };
+    try {
+      mark(0, 2, 'strong');
+      ta.mark({ start: 1, end: 2 }, 'em', true);
+      ta.delete(0, 1);
+      a.commit();
+      sync(b, a);
+      // Device b marks what device a's mark already covers: nothing to see changes.
+      const delta = tb.toDelta();
+      mark(0, 1, 'em');
+      expect(tb.toDelta()).toEqual(delta);
+      const before = b.frontiers();
+      expect(history.undo()).toEqual({ kind: 'undone', command: 'text.mark' });
+      expect(tb.toDelta()).toEqual(delta);
+      expect(b.diff(before, b.frontiers(), false).map(([, diff]) => diff)).toEqual([
+        { type: 'text', diff: [{ retain: 1, attributes: { em: true, strong: true } }] },
+      ]);
+    } finally {
+      history.free();
+      a.free();
+      b.free();
+    }
+  });
+
+  it('M00-10d Loro 1.20.0 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
+    // The smallest case the anchor property found (seed -686956390): every step is needed, and
+    // with a BMP character in place of the emoji nothing happens. No cursors are involved.
+    const run = (typed: string): string[] => {
+      const [a, b] = devices('ab');
+      const manager = new UndoManager(a, { mergeInterval: 0 });
+      const [ta, tb] = [a.getText('text'), b.getText('text')];
+      const seen: string[] = [];
+      const undo = (): void => {
+        manager.undo();
+        seen.push(ta.toString());
+      };
+      try {
+        ta.delete(0, 1);
+        a.commit();
+        tb.insert(0, `c${typed}`);
+        b.commit();
+        sync(a, b);
+        tb.delete(1, typed.length);
+        b.commit();
+        undo();
+        sync(b, a);
+        sync(a, b);
+        ta.insert(0, 'de');
+        a.commit();
+        tb.splice(0, tb.length, 'f');
+        b.commit();
+        sync(b, a);
+        sync(a, b);
+        undo();
+        undo();
+      } catch (error) {
+        seen.push(String(error));
+        // Broken: reading and exporting still work, but a local change traps in its commit (and is
+        // in the text all the same), undo and redo refuse, and neither the manager nor the
+        // document can be freed.
+        expect(ta.toString()).toBe('f');
+        expect(a.export({ mode: 'snapshot' }).length).toBeGreaterThan(0);
+        expect(() => {
+          ta.insert(0, 'g');
+          a.commit();
+        }).toThrow(/unreachable/);
+        expect(ta.toString()).toBe('gf');
+        expect(() => manager.undo()).toThrow(/recursive use/);
+        expect(() => {
+          a.free();
+        }).toThrow(/borrowed/);
+        b.free();
+        return seen;
+      }
+      manager.free();
+      a.free();
+      b.free();
+      return seen;
+    };
+    expect(run('X')).toEqual(['acXb', 'f', 'f']);
+    const messages = quietLoro();
+    try {
+      expect(run('😀')).toEqual(['ac😀b', 'f', 'RuntimeError: unreachable']);
+      expect(messages()).toEqual([
+        expect.stringMatching(/panicked at .*string_slice\.rs/),
+        // The commit after it: the undo manager's state is still borrowed.
+        expect.stringMatching(/panicked at .*undo\.rs.*\n.*RefCell already borrowed/),
+      ]);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});

@@ -9,7 +9,7 @@
 ## Tasks
 
 - [ ] **M04-01 Segmentation module.** Rules per language with corpus ≥ 300 sentences each for de/en/fr; accuracy gates in CI.
-- [ ] **M04-02 Ledger engine.** Commit triggers, anchor and similarity passes, split/merge, deleted records, cursor re-anchoring, coalescing and sealing; runs in idle slices.
+- [ ] **M04-02 Ledger engine.** Commit triggers, anchor and similarity passes, split/merge, deleted records, cursor re-anchoring, coalescing and sealing; runs in idle slices. Keeps the five anchor rules of [versioning.md](../tech/versioning.md#anchors-under-undo-sync-and-trimming) (M00-10d; the spike's code leaves with `spikes/` in M00-16 and stays in the git history): carries fresh cursors and sentence heads through every command, undo and redo, and decides which anchors a step carries — those of the active sentences in the blocks the step touches, which for an undo or redo must be known before it runs; re-anchors dead anchors at the block's next commit (a dead anchor resolves in about 500 µs, a living one in about 10 µs); sets the ledger's origin before every write. Its property test takes over the spike's oracle and invariants (`spikes/crdt/src/anchors.prop.test.ts` in the M00-10d commit).
 - [ ] **M04-03 Ledger property tests.** Invariants 1–5 of versioning.md with random edit scripts including concurrent peers.
 - [ ] **M04-04 History UI.** Mod+Shift+H popover and inspector tab: timeline, word-level diff, restore, copy; deleted-sentences view per block.
 - [ ] **M04-05 Variants.** Create, edit, switch (Alt+[ / Alt+]), compare side by side; paragraph-scope variants.
@@ -18,7 +18,7 @@
 - [ ] **M04-08 Compare.** Snapshot vs. snapshot or now, per section, side by side and inline, word-level.
 - [ ] **M04-09 Restore snapshot.** Non-destructive restore as new state.
 - [ ] **M04-10 Experiments.** Fork, banner, adopt, discard.
-- [ ] **M04-11 Comments.** Anchored comments, list, resolve, filter; review mode (comment-only).
+- [ ] **M04-11 Comments.** Anchored comments, list, resolve, filter; review mode (comment-only). Comment anchors are Loro cursors under the same rules as sentence anchors ([versioning.md](../tech/versioning.md#anchors-under-undo-sync-and-trimming)), re-anchored before any shallow snapshot.
 - [ ] **M04-12 Performance.** Ledger commit ≤ 5 ms for 1,000-sentence sections; history storage measurements on the 300-page generator.
 - [ ] **M04-13 Tests.** Scenario 6; restore/variant e2e on three viewports.
 

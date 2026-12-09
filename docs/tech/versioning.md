@@ -38,12 +38,24 @@ Algorithm for one block:
 5. **Split**: when one old sentence's text is largely contained in two consecutive new segments, the segment with the larger overlap keeps the ID; the other gets a new ID with `splitFrom`.
 6. **Merge**: when two old sentences are largely contained in one new segment, it keeps the first ID; the other record becomes `merged` with `mergedInto` (its history stays visible).
 7. Unmatched new segments get new IDs (provenance from the origin of the change); unmatched old IDs become `deleted` (restorable from "Deleted sentences").
-8. Re-anchor cursors at all segment starts; update `ledgerIndex`.
+8. Re-anchor: write a fresh cursor for every segment whose anchor is dead or does not sit at the segment's start; an anchor alive at its segment's start stays, so the ledger writes nothing it need not. Update `ledgerIndex`.
 9. **Record versions**: for every matched ID whose normalized text differs from its latest version, append a version `{ t, text, content (ProseMirror slice JSON), src, dev, ref }`.
 
 **Coalescing**: while the same person keeps typing in the same sentence, the latest version is replaced instead of appended until the version is *sealed* — when the caret leaves the sentence, after 10 s idle, at a snapshot, or when the origin changes. Whitespace-only differences never create versions.
 
 Moving a paragraph (cut/paste within the project, drag) keeps block and sentence IDs.
+
+### Anchors under undo, sync and trimming
+
+Loro cursors stay resolvable as anchors on every device, through syncs, reloads and any edit ([ADR-0003](../decisions/0003-crdt-loro.md#sentence-anchors-m00-10d-passed-under-five-rules-for-the-command-layer), M00-10d). They follow a sentence back through undo and redo, and survive trimmed history, only when the command layer keeps five rules:
+
+1. **Fresh cursors for the undo stack.** Just before a command, an undo or a redo, the command layer makes fresh cursors for the living anchors of the active sentences in the blocks concerned and hands them to the undo stack (`onPush`), which returns them moved (`onPop`). Loro moves a cursor by the position at which it was made, so a stored anchor would come back in the wrong place; without carrying, an anchor into text that undo brings back points at the end of that text.
+2. **Write back only for dead characters.** After an undo or redo, an anchor whose character at the time the step's cursors were made is dead now moves to where the step put its cursor, also when it was re-anchored since. An anchor whose character lives keeps it.
+3. **Check the sentence's head.** A step also carries the first four code points of every anchored sentence; the anchor moves only to where they are again — where Loro put the cursor, or the nearest place within 16 code points either side (Loro 1.20.0 misplaces a carried cursor by one for every character outside the BMP inserted in front of it since the step). Where they are not, the anchor stays dead and the similarity pass finds the sentence.
+4. **Re-anchor before trimming.** ADR-0003 allows shallow snapshots should history grow too large, but no spec uses them yet; compaction ([storage-sync.md](storage-sync.md)) only replaces update files with a snapshot. Before any shallow snapshot — one without the history before its frontier — every dead anchor is re-anchored at its former place, and so is every other cursor the project stores, such as comment anchors: a shallow snapshot cannot resolve a cursor on a character deleted before its frontier, and Loro 1.20.0 may panic on one.
+5. **Set the origin before every write.** Every write of the ledger sets its commit origin just before it writes and commits explicitly afterwards ([data-model.md](data-model.md#commands)): resolving a dead anchor commits what is pending, and a write committed without the ledger's origin would become an undo step of its own.
+
+Resolving a living anchor costs about 10 µs, a dead one about 500 µs (Loro replays history for it), so step 8 re-anchors dead anchors at the block's next commit.
 
 ## Variants
 
