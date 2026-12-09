@@ -11,14 +11,16 @@ import {
   type HistoryStep,
   historyStep,
   Names,
+  nextTask,
   runIntent,
   startDevices,
 } from './testing/outline-script.ts';
 
 // At least 1,000 runs (ADR-0003), more when FC_NUM_RUNS asks for more (nightly).
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
-// A run took about 10 ms on the laptop (1,000 runs 10 s); the limit leaves room for slower machines.
-const TIMEOUT_MS = RUNS * 50;
+// A run took about 18 ms on the laptop (1,000 runs 18 s, 10,000 runs 185 s); the limit leaves room
+// for slower machines and for the other test files running alongside.
+const TIMEOUT_MS = RUNS * 150;
 
 /** What a user sees: the outline and the deleted sections, not the withdrawn ones. */
 interface Visible {
@@ -26,10 +28,7 @@ interface Visible {
   readonly deleted: readonly SectionView[];
 }
 
-const visible = (view: OutlineView): Visible => ({
-  sections: view.sections,
-  deleted: view.trash.filter(({ deletedAt }) => deletedAt !== null),
-});
+const visible = (view: OutlineView): Visible => ({ sections: view.sections, deleted: view.trash });
 
 /** The command each effect comes from, as the undo result must name it. */
 const COMMANDS: Record<Effect['kind'], string> = {
@@ -55,12 +54,15 @@ interface Step {
 describe('random commands, undo and redo on one device', () => {
   it(
     'M00-10c restore exactly the state before and after each command, and never delete a node',
-    () => {
-      fc.assert(
-        fc.property(
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(
           baseOutline,
-          fc.array(historyStep, { minLength: 1, maxLength: 40 }),
-          (base, steps) => {
+          // size 'max': by default fast-check keeps an array to 2 × minLength + 10 elements (12
+          // here), whatever maxLength says (M00-10e).
+          fc.array(historyStep, { minLength: 1, maxLength: 40, size: 'max' }),
+          async (base, steps) => {
+            await nextTask();
             const names = new Names();
             const { a, b, base: made } = startDevices(base, false, names);
             b.doc.free();
@@ -77,10 +79,12 @@ describe('random commands, undo and redo on one device', () => {
                 const view = a.view();
                 expect(a.problems()).toEqual([]);
                 // Every section ever created is there exactly once: visible or withdrawn.
-                const ids = [...flatten(view.sections), ...flatten(view.trash)].map(({ id }) => id);
+                const ids = [view.sections, view.trash, view.withdrawn]
+                  .flatMap(flatten)
+                  .map(({ id }) => id);
                 expect(ids.toSorted()).toEqual([...sections].sort());
                 // A withdrawn section is as it was born: undo took back every later command first.
-                for (const section of view.trash.filter(({ deletedAt }) => deletedAt === null)) {
+                for (const section of view.withdrawn) {
                   expect(section).toEqual({
                     id: section.id,
                     title: born.get(section.id),

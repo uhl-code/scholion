@@ -24,7 +24,7 @@ function exchange(a: Outline, b: Outline): void {
 }
 
 describe('the outline of the spike', () => {
-  it('M00-10a puts a section at the index it is given, at the top level beside the trash node too', () => {
+  it('M00-10a puts a section at the index it is given, at the top level beside the hidden nodes too', () => {
     const doc = new LoroDoc();
     opened.push(doc);
     const outline = Outline.create(doc);

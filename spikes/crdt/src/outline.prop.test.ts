@@ -15,6 +15,7 @@ import {
   editIntent,
   type Effect,
   Names,
+  nextTask,
   runIntent,
   startDevices,
   step,
@@ -23,9 +24,9 @@ import {
 
 // At least 1,000 runs (ADR-0003), more when FC_NUM_RUNS asks for more (nightly).
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
-// A run took 2–4 ms on the laptop (1,000 runs 2.3 s, 10,000 runs 37–41 s); the limit leaves room
-// for slower machines.
-const TIMEOUT_MS = RUNS * 20;
+// A run took 4–6 ms on the laptop (1,000 runs 4.2 and 6.3 s, 10,000 runs 36 and 59 s); the limit
+// leaves room for slower machines and for the other test files running alongside.
+const TIMEOUT_MS = RUNS * 50;
 
 const pick = fc.nat({ max: 999 });
 
@@ -33,10 +34,8 @@ function flatten(sections: readonly SectionView[]): SectionView[] {
   return sections.flatMap((section) => [section, ...flatten(section.children)]);
 }
 
-const everySection = (view: OutlineView): SectionView[] => [
-  ...flatten(view.sections),
-  ...flatten(view.trash),
-];
+const everySection = (view: OutlineView): SectionView[] =>
+  [view.sections, view.trash, view.withdrawn].flatMap(flatten);
 
 interface Shape {
   readonly id: SectionId;
@@ -47,9 +46,10 @@ const shapeOf = (sections: readonly SectionView[]): Shape[] =>
   sections.map(({ id, children }) => ({ id, children: shapeOf(children) }));
 
 /** Where every section is, without what it holds. */
-const structure = (view: OutlineView): { sections: Shape[]; trash: Shape[] } => ({
+const structure = (view: OutlineView): Record<keyof OutlineView, Shape[]> => ({
   sections: shapeOf(view.sections),
   trash: shapeOf(view.trash),
+  withdrawn: shapeOf(view.withdrawn),
 });
 
 /** What every section holds, without where it is. */
@@ -85,16 +85,17 @@ function expectConverged(a: Outline, b: Outline): OutlineView {
 describe('one section, moved on one device and edited on the other at the same time', () => {
   it(
     'M00-10a ends up once, at the place it was moved to, holding every edit',
-    () => {
-      fc.assert(
-        fc.property(
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(
           baseOutline,
           fc.boolean(),
           fc.record({ section: pick, parent: pick, index: pick }),
           fc.array(editIntent, { minLength: 1, maxLength: 4 }),
           fc.option(fc.record({ parent: pick, index: pick }), { nil: undefined }),
           fc.boolean(),
-          (base, swap, move, edits, secondMove, aFirst) => {
+          async (base, swap, move, edits, secondMove, aFirst) => {
+            await nextTask();
             const names = new Names();
             const { a, b } = startDevices(base, swap, names);
             try {
@@ -134,13 +135,16 @@ describe('one section, moved on one device and edited on the other at the same t
 describe('random commands on two devices with random syncs', () => {
   it(
     'M00-10a converge, keep every section once and every word that nobody deleted, in order',
-    () => {
-      fc.assert(
-        fc.property(
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(
           baseOutline,
           fc.boolean(),
-          fc.array(step, { minLength: 1, maxLength: 40 }),
-          (base, swap, steps) => {
+          // size 'max': by default fast-check keeps an array to 2 × minLength + 10 elements (12
+          // here), whatever maxLength says (M00-10e).
+          fc.array(step, { minLength: 1, maxLength: 40, size: 'max' }),
+          async (base, swap, steps) => {
+            await nextTask();
             const names = new Names();
             const { a, b, base: made } = startDevices(base, swap, names);
             const devices = { a, b };

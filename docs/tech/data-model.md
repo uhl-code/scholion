@@ -36,12 +36,12 @@ The canonical state of a project is **one Loro document** (CRDT). Everything a u
 ```
 LoroDoc
 ├── meta            LoroMap   formatVersion, projectId, title, createdAt, contentLang,
-│                             packIds[], settings (LoroMap), trashRootId
+│                             packIds[], settings (LoroMap), trashRootId, nurseryRootId
 ├── brief           LoroMap   question (LoroText), thesis (LoroText), audience, scope (LoroText),
 │                             deadline, wordLimit, wordLimitCountsFootnotes, pageLimit,
 │                             citationStyleId, templateId, numberingScheme
-├── outline         LoroTree  nodes = sections (see below); a hidden trash node holds deleted and
-│                             withdrawn sections (invariant 6)
+├── outline         LoroTree  nodes = sections (see below); two hidden roots: the trash node holds
+│                             deleted sections, the nursery node new and withdrawn ones (invariant 6)
 ├── sketch:<secId>  LoroMap   ProseMirror document (sketch schema) — one root container per section;
 │                             "sketch:root" holds blocks not yet placed in a section
 ├── prose:<secId>   LoroMap   ProseMirror document (prose schema) — one per section
@@ -88,8 +88,9 @@ interface Section {               // data of an outline tree node
   keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
   numberingOverride?: string;     // rarely used, e.g. "Exkurs"
   collapsed: boolean;
-  deletedAt?: string;             // set when moved to the trash node; read only there (invariant 6);
-                                  // a section under the trash node without it is withdrawn
+  deletedAt?: string;             // dates the deletion; read only under the trash node (invariant 6)
+  born: { parent: `sec-${string}` | null; title: string };
+                                  // written once, in the commit of the birth (invariant 6)
 }
 
 interface CitationRef {
@@ -231,12 +232,12 @@ interface ChangeSet {               // see ai-interop.md
 
 ## Invariants (tested with property tests)
 
-1. Every section node of the outline has exactly one `sketch:` and one `prose:` container; the trash node, which is no section, has neither.
+1. Every section node of the outline has exactly one `sketch:` and one `prose:` container; the trash and nursery nodes, which are no sections, have neither.
 2. IDs are unique per project and their prefix matches their kind.
 3. Section numbers are derived from the tree and the numbering scheme; they are never stored (except `numberingOverride`).
 4. Every sentence of every prose block maps to exactly one `active` ledger record, and the record's latest version equals the current sentence text.
 5. A citation whose source no longer exists is shown as dangling and reported by a check; it is never silently dropped.
-6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash". Whether a section is deleted follows from its place in the tree alone: a move on another device at the same time can win over the deletion and leave the section outside the trash with its `deletedAt` (M00-10a). Readers therefore take `deletedAt` only from a section directly under the trash node and ignore it anywhere else. Commands and undo never delete a tree node; only purge does. A new section is therefore born under the trash node, in a commit the undo stack ignores, and moved to its place in the same command: undoing the creation moves it back instead of deleting it with whatever another device has written into it meanwhile, and redo moves it to its place again (M00-10c). A section directly under the trash node without `deletedAt` is *withdrawn*: the trash view hides it unless another device has written into it (M00-10e), and one it shows is restored like a deleted section; a hidden one comes back only through redo. When withdrawn sections are purged is decided in M01 (M01-01).
+6. Deleting a section moves it under the trash node with `deletedAt`; purge happens after 30 days or on explicit "empty trash". Whether a section is deleted follows from its place in the tree alone: a move on another device at the same time can win over the deletion and leave the section outside the trash with its `deletedAt` (M00-10a), and undo or redo on two devices can move a section under the trash node without restoring its `deletedAt` (M00-10e). Readers therefore take `deletedAt` only from a section directly under the trash node, ignore it anywhere else, and treat a section there without it as deleted all the same (when its purge falls is decided in M01, M01-01). Commands and undo never delete a tree node; only purge does. A new section is therefore born under the nursery node, in a commit the undo stack ignores, with `born` (the parent it goes to and its title), and moved to its place in the same command: undoing the creation moves it back instead of deleting it with whatever another device has written into it meanwhile, and redo moves it to its place again (M00-10c). A section directly under the nursery node is *withdrawn*. Sections inside a withdrawn one, which another device put there, are moved back into the outline after every undo and redo and every `doc.import` of updates (sync, load), in a commit the undo stack ignores: to the end of the section the withdrawn one was born in, or of the nearest section up the chain of `born` parents that is in the outline, or to the top level (M00-10e). The trash view lists the deleted sections and the withdrawn ones that hold more than they were born with — other words in the title, another status, content — because another device wrote into them before or after the undo; one it lists is restored like a deleted section, one as born stays hidden and comes back only through redo (M00-10e). When withdrawn sections are purged is decided in M01 (M01-01).
 7. Attachments are referenced by SHA-256; a missing file is reported, never auto-removed from the data.
 
 ## Commands
@@ -245,6 +246,6 @@ All mutations go through named commands in `packages/core/src/commands/` (`outli
 
 - has a zod argument schema and a pure implementation `(doc, args, ctx) => result`;
 - runs inside one Loro transaction (`doc.commit` with origin and message; the origin names the command, because the undo manager's `onPush` sees only the origin); `outline.createSection` makes two, the first with an origin the undo stack excludes (invariant 6);
-- is undoable through Loro's `UndoManager` (local peer only, merge interval 500 ms) as one undo step: every command runs in an undo group of its own, because within the merge interval Loro merges a commit made after a group into that group (M00-10c); commits the app makes on its own, such as the commit in which a section is born, carry an origin the undo stack excludes, and they leave the redo stack as it is;
+- is undoable through Loro's `UndoManager` (local peer only, merge interval 500 ms) as one undo step: every command runs in an undo group of its own, because within the merge interval Loro merges a commit made after a group into that group (M00-10c); commits the app makes on its own, such as the commit in which a section is born, carry an origin the undo stack excludes, and they leave the redo stack as it is. Undo and redo take back only this device's changes: a move or value another device set later stays. Loro still pops and reports a step that such a commit of this device left without effect, or whose operations change nothing, so the command layer passes over every step that leaves the document as it was (compared with `doc.diff` between the versions before and after, not with events, which report deleting an absent key as a change) and names only a step that changed something; after every undo and redo and every `doc.import` of updates it moves sections out of withdrawn ones (invariant 6, M00-10e);
 - records `ctx.origin` (`ui`, `ai`, `mcp`, `external`, `sync`, `import`, `template`) so that provenance and permissions are uniform;
 - declares who may call it (`ui`, `mcp-propose`, `mcp-apply`) — the MCP server can only call what is declared safe for it.

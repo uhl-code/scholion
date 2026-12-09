@@ -52,7 +52,7 @@ describe('the undo stack of the spike', () => {
     expect(outline.status(x)).toBe('idea');
   });
 
-  it('M00-10c undoing "create section" moves it back to the trash instead of deleting it, and redo puts it back in its place', () => {
+  it('M00-10c undoing "create section" moves it back to the nursery instead of deleting it, and redo puts it back in its place', () => {
     const outline = emptyOutline();
     const history = historyOf(outline);
     history.run((o) => {
@@ -71,7 +71,7 @@ describe('the undo stack of the spike', () => {
     expect(history.undo()).toEqual({ kind: 'undone', command: 'outline.moveSection' });
     expect(history.undo()).toEqual({ kind: 'undone', command: 'outline.createSection' });
     expect(outline.sections()).toEqual([x, y]);
-    // Withdrawn, not deleted: under the trash node, without deletedAt, and no node is gone.
+    // Withdrawn, not deleted: under the nursery node, and no node is gone.
     expect(outline.withdrawn()).toEqual([z]);
     expect(outline.deleted()).toEqual([]);
     expect(outline.problems()).toEqual([]);
@@ -142,7 +142,7 @@ describe('the undo stack of the spike', () => {
 });
 
 describe('undoing "create section" after another device wrote into it', () => {
-  it('M00-10c keeps what the other device wrote: the section goes back to the trash with it', () => {
+  it('M00-10c keeps what the other device wrote: the section goes back to the nursery with it', () => {
     const { a, b } = startDevices([{ parent: 0, words: 1 }], false, new Names());
     opened.push(a.doc, b.doc);
     const history = historyOf(a);

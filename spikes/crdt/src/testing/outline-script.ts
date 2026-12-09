@@ -34,10 +34,16 @@ export interface BaseSection {
   readonly words: number;
 }
 
-export const baseOutline: fc.Arbitrary<readonly BaseSection[]> = fc.array(
-  fc.record({ parent: pick, words: fc.integer({ min: 1, max: 3 }) }),
-  { minLength: 3, maxLength: 12 },
-);
+export const baseOutlineOf = (
+  minLength: number,
+  maxLength: number,
+): fc.Arbitrary<readonly BaseSection[]> =>
+  fc.array(fc.record({ parent: pick, words: fc.integer({ min: 1, max: 3 }) }), {
+    minLength,
+    maxLength,
+  });
+
+export const baseOutline = baseOutlineOf(3, 12);
 
 export type Intent =
   | { readonly kind: 'create'; readonly parent: number; readonly index: number }
@@ -121,9 +127,39 @@ export const historyStep: fc.Arbitrary<HistoryStep> = fc.oneof(
   { weight: 2, arbitrary: fc.record({ history: fc.constantFrom('undo', 'redo') }) },
 );
 
+/**
+ * A step on two devices with an undo stack each (M00-10e): a command, undo or redo up to four times
+ * in a row, or a sync. Undo comes in runs, so that a device often reaches a command it gave before
+ * the other device wrote into what that command made.
+ */
+export type PeerStep =
+  | { readonly device: Device; readonly intent: Intent }
+  | { readonly device: Device; readonly history: 'undo' | 'redo'; readonly times: number }
+  | { readonly sync: 'a→b' | 'b→a' | 'both' };
+
+const device = fc.constantFrom<Device>('a', 'b');
+
+export const peerStep: fc.Arbitrary<PeerStep> = fc.oneof(
+  { weight: 5, arbitrary: fc.record({ device, intent }) },
+  {
+    weight: 4,
+    arbitrary: fc.record({
+      device,
+      history: fc.constantFrom('undo', 'undo', 'redo'),
+      times: fc.integer({ min: 1, max: 4 }),
+    }),
+  },
+  { weight: 3, arbitrary: fc.record({ sync: fc.constantFrom('a→b', 'b→a', 'both') }) },
+);
+
 /** What a command did, for the test's own account of what the outline must hold. */
 export type Effect =
-  | { readonly kind: 'created'; readonly section: SectionId; readonly word: string }
+  | {
+      readonly kind: 'created';
+      readonly section: SectionId;
+      readonly parent: SectionId | null;
+      readonly word: string;
+    }
   | { readonly kind: 'moved'; readonly section: SectionId; readonly place: Place }
   | { readonly kind: 'trashed' | 'restored'; readonly section: SectionId }
   | { readonly kind: 'wordInserted'; readonly section: SectionId; readonly word: string }
@@ -171,12 +207,12 @@ export function runIntent(
       const word = names.word(device);
       const parent = choose([null, ...sections], intent.parent) ?? null;
       outline.createSection(section, { parent, index: intent.index }, word);
-      return { kind: 'created', section, word };
+      return { kind: 'created', section, parent, word };
     }
     case 'move':
     case 'restore': {
-      // Only deleted sections are restored; withdrawn ones come back through redo.
-      const candidates = intent.kind === 'move' ? sections : outline.deleted();
+      // What the trash view lists: deleted sections, and withdrawn ones another device wrote into.
+      const candidates = intent.kind === 'move' ? sections : outline.shownInTrash();
       const section = choose(candidates, intent.section);
       if (section === undefined) return null;
       const inside = outline.subtree(section);
@@ -231,8 +267,12 @@ export function syncInto(to: Outline, from: Outline): void {
 export interface Devices {
   readonly a: Outline;
   readonly b: Outline;
-  /** Every section of the base, in document order, and the words of each title. */
-  readonly base: readonly { readonly section: SectionId; readonly words: readonly string[] }[];
+  /** Every section of the base, in document order, where it was born and the words of its title. */
+  readonly base: readonly {
+    readonly section: SectionId;
+    readonly parent: SectionId | null;
+    readonly words: readonly string[];
+  }[];
 }
 
 /**
@@ -243,14 +283,14 @@ export function startDevices(base: readonly BaseSection[], swap: boolean, names:
   const originDoc = new LoroDoc();
   originDoc.setPeerId(3n);
   const origin = Outline.create(originDoc);
-  const made: { section: SectionId; words: string[] }[] = [];
+  const made: { section: SectionId; parent: SectionId | null; words: string[] }[] = [];
   base.forEach(({ parent, words: count }, index) => {
     const section = names.section();
     const words = Array.from({ length: count }, () => names.word('o'));
     const at = parent % (index + 1);
     const place = { parent: at === index ? null : (made[at]?.section ?? null), index: parent };
     origin.createSection(section, place, words.map((word) => ` ${word} `).join(''));
-    made.push({ section, words });
+    made.push({ section, parent: place.parent, words });
   });
   const snapshot = origin.doc.export({ mode: 'snapshot' });
   const open = (peer: bigint): Outline => {
@@ -261,4 +301,17 @@ export function startDevices(base: readonly BaseSection[], swap: boolean, names:
   };
   origin.doc.free();
   return { a: open(swap ? 2n : 1n), b: open(swap ? 1n : 2n), base: made };
+}
+
+/**
+ * Waits for the next task; a property awaits it once per run. `free()` releases a Loro document
+ * only once every JS handle into it, down to the nodes and texts a read returns, is finalized, and
+ * Node runs finalizers between tasks. A property that runs synchronously keeps the documents of all
+ * its runs: 3,000 runs took 876 MB of WASM memory, and 10,000 ran out of it; with this, 12 MB
+ * (M00-10e).
+ */
+export function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 }
