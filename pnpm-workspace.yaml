@@ -96,6 +96,6 @@ catalog:
   vite: 8.4.1
   vitest: 5.1.2
   # Cloudflare's deploy tool (M00-15); 4.170.0 is younger than three days.
-  wrangler: 4.170.0
+  wrangler: 4.171.1
   yaml: 2.9.1
   zod: 4.6.7
