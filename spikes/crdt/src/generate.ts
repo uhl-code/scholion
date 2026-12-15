@@ -3,6 +3,7 @@
 // and after it the update files of two devices that edited at once, offline, partly in the same
 // paragraph, so that loading has to merge. The same seed gives the same project everywhere.
 import { LoroDoc, type VersionVector } from 'loro-crdt/web';
+import type { Doc as YDoc } from 'yjs';
 import { Author, type Device, type Paragraph, type Section, type Shadow } from './author.ts';
 import { Handles, TEXT_STYLES } from './doc.ts';
 import { canonicalJson, type DocumentStats, documentStats } from './json.ts';
@@ -16,6 +17,7 @@ import {
 } from './prose.ts';
 import { encodeFile, type ProjectFile, snapshotPath, updatePath } from './files.ts';
 import { createRandom, type Random } from './random.ts';
+import type { YjsMirror, YjsProject } from './yjs/baseline.ts';
 import {
   addComment,
   addExcerpt,
@@ -32,6 +34,8 @@ export interface GenerateSettings {
   /** Persisted batches after the snapshot, half from each of two devices. */
   readonly updateFiles: number;
   readonly seed: number;
+  /** Also writes the project with Yjs, as the baseline of ADR-0003 (M00-10b). */
+  readonly yjs?: boolean;
 }
 
 export const GENERATE_DEFAULTS: GenerateSettings = { pages: 300, updateFiles: 500, seed: 20261207 };
@@ -83,6 +87,14 @@ export interface GeneratedProject {
   /** `canonicalJson` of the state every device reaches once it has all files. */
   readonly expectedJson: string;
   readonly stats: ProjectStats;
+  /** The same project written with Yjs, when the settings ask for it. */
+  readonly yjs?: YjsProject;
+}
+
+/** Both devices' documents after the update files, before they merge: for tests. */
+export interface DeviceDocuments {
+  readonly loro: LoroDoc;
+  readonly yjs: YDoc | undefined;
 }
 
 export interface GenerateEnvironment {
@@ -90,6 +102,7 @@ export interface GenerateEnvironment {
   readonly progress?: (note: string) => void;
   /** Lets the page paint between sessions; generating 300 pages takes seconds. */
   readonly yieldToBrowser?: () => Promise<void>;
+  readonly inspect?: (devices: readonly DeviceDocuments[]) => void;
 }
 
 interface SectionPlan {
@@ -293,6 +306,8 @@ export async function generateProject(
   const random = createRandom(settings.seed);
   const doc = new LoroDoc();
   doc.getTree('outline').enableFractionalIndex(0);
+  const baseline = settings.yjs === true ? await import('./yjs/baseline.ts') : undefined;
+  const mirrorA = baseline?.YjsMirror.start(doc);
   const a = new Author(random, newDevice(random, random.id('dev'), doc, emptyShadow(), START));
   const otherId = random.id('dev');
   const sessions = await writeHistory(a, settings, otherId, environment);
@@ -301,16 +316,22 @@ export async function generateProject(
   const snapshotTime = a.device.time;
   const snapshot = doc.export({ mode: 'snapshot' });
   const forkVersion = doc.oplogVersion();
+  const yjsState = mirrorA?.state();
   const docB = doc.fork();
+  const mirrorB = mirrorA?.fork(docB);
   const b = new Author(
     random,
     newDevice(random, otherId, docB, structuredClone(a.device.shadow), snapshotTime + 3600),
   );
   a.startSession(snapshotTime + 2 * 3600);
   const updates: { path: string; payload: Uint8Array }[] = [];
-  const written = new Map<Author, { version: VersionVector; counter: number; id: string }>([
-    [a, { version: forkVersion, counter: 0, id: a.device.id }],
-    [b, { version: forkVersion, counter: 0, id: b.device.id }],
+  const yjsUpdates: { path: string; payload: Uint8Array }[] = [];
+  const written = new Map<
+    Author,
+    { version: VersionVector; counter: number; id: string; mirror: YjsMirror | undefined }
+  >([
+    [a, { version: forkVersion, counter: 0, id: a.device.id, mirror: mirrorA }],
+    [b, { version: forkVersion, counter: 0, id: b.device.id, mirror: mirrorB }],
   ]);
   for (let index = 0; index < settings.updateFiles; index++) {
     const author = index % 2 === 0 ? a : b;
@@ -320,10 +341,21 @@ export async function generateProject(
     author.commit();
     const payload = author.device.doc.export({ mode: 'update', from: state.version });
     state.version = author.device.doc.oplogVersion();
-    updates.push({ path: updatePath(state.id, author.device.peer, state.counter++), payload });
+    const counter = state.counter++;
+    updates.push({ path: updatePath(state.id, author.device.peer, counter), payload });
+    if (state.mirror !== undefined) {
+      yjsUpdates.push({
+        path: updatePath(state.id, author.device.peer, counter, 'yjs'),
+        payload: state.mirror.takeUpdate(),
+      });
+    }
     if (index % 50 === 49) await environment.yieldToBrowser?.();
   }
 
+  environment.inspect?.([
+    { loro: doc, yjs: mirrorA?.doc },
+    { loro: docB, yjs: mirrorB?.doc },
+  ]);
   environment.progress?.('Merging and checking the project…');
   const merged = doc.fork();
   merged.import(docB.export({ mode: 'update', from: forkVersion }));
@@ -353,14 +385,32 @@ export async function generateProject(
     largestUpdateBytes: Math.max(0, ...sizes),
     compactedBytes: compacted.length,
   };
+  const compactedAt = new Date(a.device.time * 1000);
+  const yjs =
+    baseline === undefined ||
+    mirrorA === undefined ||
+    mirrorB === undefined ||
+    yjsState === undefined
+      ? undefined
+      : await baseline.yjsProject(crypto, {
+          a: mirrorA,
+          b: mirrorB,
+          state: {
+            path: snapshotPath(a.device.id, new Date(snapshotTime * 1000), 'yjs'),
+            payload: yjsState,
+          },
+          updates: yjsUpdates,
+          compactedPath: snapshotPath(a.device.id, compactedAt, 'yjs'),
+        });
   const result: GeneratedProject = {
     files,
     compacted: {
-      path: snapshotPath(a.device.id, new Date(a.device.time * 1000)),
+      path: snapshotPath(a.device.id, compactedAt),
       bytes: await encodeFile(crypto, 'snapshot', compacted),
     },
     expectedJson: canonicalJson(json),
     stats,
+    ...(yjs === undefined ? {} : { yjs }),
   };
   merged.free();
   docB.free();

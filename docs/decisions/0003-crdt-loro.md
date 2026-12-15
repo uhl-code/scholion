@@ -42,11 +42,30 @@ If Loro fails a must criterion, fall back to Yjs with an explicit outline-tree m
 
 ## Results so far
 
-Loro 1.20.0. The open criteria — typing latency, and undo across ProseMirror and structural commands — are measured in M00-11a.
+Loro 1.20.0, and Yjs 13.6.33 as the baseline (M00-10b, M00-10f). The open criteria — typing latency, and undo across ProseMirror and structural commands — are measured in M00-11a.
 
 ### Load and size (M00-10)
 
 The 300-page synthetic project (snapshot + 500 update files) opens, as a median of five runs in a freshly loaded page, in 256 ms in Chromium and 261 ms in Firefox on the laptop (limit 1.5 s), in 576 ms on the Galaxy S21 FE (Brave 158, Chromium; limit 3 s) and in 339 ms on an iPad Air (Safari, iPadOS 27.2). **Passed.** Memory after opening is the same everywhere: a 67 MB document in 78 MB of WASM memory, 116 MB once the whole document has been read; budget 400 MB. WASM 4.57 MB raw; Cloudflare sends 1.39 MB (brotli). It compiles while it streams in: on the laptop and the phone the main thread stays blocked for at most 7.7 ms, so first input does not wait. On the iPad it was blocked once for 42 ms on the first start (13 ms from the cache), and this is still to be explained. Details: `PROGRESS.md`, Spike-Ergebnisse.
+
+### Yjs baseline (M00-10b): writer, files and sizes
+
+The same project written with Yjs 13.6.33 (`spikes/crdt/src/yjs/`). A mirror writes every local commit of each device's Loro document into a Yjs document of the same device — one commit one transaction, a new Loro peer per session a new Yjs client — so the generator of M00-10 and its Loro numbers stay as they were. The Yjs document is laid out as a Yjs app would lay it out: ProseMirror documents as y-prosemirror stores them (`Y.XmlFragment`, a `Y.XmlElement` per node, a `Y.XmlText` per run of text, marks as formatting); the outline as a map of section records with a parent reference and an order key (Loro's fractional index), a move writing a copy of the record over the old one; the inbox as an array, a move as delete + insert of a copy; sentence anchors as relative positions; the version in a daily snapshot record as `Y.encodeSnapshot`, as y-prosemirror's version history stores it; garbage collection off. Files: a state file at the fork (update format 1, as y-indexeddb and y-websocket write it) and, for each Loro update file, the Yjs updates of the same batch merged into one. A loader opens them in the phases of Loro's, the updates in one transaction as y-indexeddb applies them. Browser tests (`spikes/crdt/src/yjs/*.browser.test.ts`) prove, case by case and on a 10-page project, that each device's Yjs document holds what its Loro document holds — marks, outline and anchors included — that the Yjs files open in any order to the merged state, and that after merging both CRDTs hold the same characters. The anchors of deleted sentences are left out of the comparison, because the two CRDTs may resolve them to different former places (below). The 300-page numbers below come from one run of these tests with `SMALL` set to `{ ...GENERATE_DEFAULTS, yjs: true }`, the sizes from the `stats` of both projects.
+
+| 300 pages | Loro 1.20.0 | Yjs 13.6.33 |
+|---|---|---|
+| Snapshot / state file | 7.26 MB | 9.18 MB (update format 2: 8.49 MB) |
+| of it, the versions of 257 daily snapshot records | frontiers, a few bytes each | 2.35 MB: each Yjs snapshot carries the document's whole delete set |
+| 500 update files | 318 KB, largest 2.1 KB | 291 KB, largest 2.2 KB |
+| Compacted | 7.54 MB | 9.46 MB (format 2: 8.73 MB) |
+
+A first impression of opening, not yet in the lab: in Vitest's Chromium on the laptop, in the page that generated the project, the Yjs files open in 270–336 ms (three runs: state file 238–303 ms, the 500 updates 11–17 ms, outline and first section 1–2 ms) and the compacted state in 248 ms, against Loro's 256 ms in the lab (snapshot 4 ms, updates 162 ms). Loro decodes its snapshot only as it is read — reading the whole document took 252 ms more — while Yjs integrates every item of the state file before the first screen. Load time, memory and transfer size in a fresh page on the laptop and the phone follow in M00-10f.
+
+Found on the way:
+
+- **Per device the mirror is exact**, in the 300-page project too: content, marks, the outline and every active sentence's anchor are equal. Only the anchors of 18 of 772 deleted sentences resolve elsewhere: where new text was typed into the gap their deleted first character left, Yjs places the dead anchor before that text and Loro after it. Both are a former place; the ledger re-anchors dead anchors anyway (M00-10d).
+- **After merging**, 471 of 472 root containers are equal. In one ProseMirror document, where both devices typed at the same place at once, Yjs orders the concurrent words differently, and a word Loro keeps in italics is not italic in Yjs (770 marked runs against 768). The characters are the same everywhere.
+- Moving with Yjs loses identity: M00-10a's check of the checks showed what that costs in the outline (a concurrent edit of the moved section lost, a section created inside it gone).
 
 ### Concurrent move + edit of the same section (M00-10a): passed
 

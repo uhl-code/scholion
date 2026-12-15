@@ -78,8 +78,18 @@ export function fileStamp(date: Date): string {
     .replace(/\.\d{3}/, '');
 }
 
-export const snapshotPath = (deviceId: string, at: Date): string =>
-  `.scholion/snapshots/${deviceId}-${fileStamp(at)}.loro`;
+/** Loro's files; the Yjs baseline (M00-10b) writes the same files as `.yjs`. */
+export type FileExtension = 'loro' | 'yjs';
 
-export const updatePath = (deviceId: string, peer: bigint, counter: number): string =>
-  `.scholion/sync/${deviceId}/${peer.toString()}-${String(counter)}.loro`;
+export const snapshotPath = (
+  deviceId: string,
+  at: Date,
+  extension: FileExtension = 'loro',
+): string => `.scholion/snapshots/${deviceId}-${fileStamp(at)}.${extension}`;
+
+export const updatePath = (
+  deviceId: string,
+  peer: bigint,
+  counter: number,
+  extension: FileExtension = 'loro',
+): string => `.scholion/sync/${deviceId}/${peer.toString()}-${String(counter)}.${extension}`;

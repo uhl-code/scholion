@@ -1,13 +1,16 @@
-// CRDT spike (M00-10, ADR-0003): a synthetic project, its files, and loading them with Loro.
+// CRDT spike (M00-10, ADR-0003): a synthetic project, its files, and loading them with Loro; the
+// Yjs baseline (M00-10b) loads from `@scholion/spike-crdt/yjs`.
 export {
   decodeFile,
   encodeFile,
+  type FileExtension,
   type FileKind,
   type ProjectFile,
   snapshotPath,
   updatePath,
 } from './files.ts';
 export {
+  type DeviceDocuments,
   GENERATE_DEFAULTS,
   type GenerateEnvironment,
   type GeneratedProject,
@@ -27,3 +30,4 @@ export {
 } from './load.ts';
 export { type LoroStartup, loroMemory, type MemoryUse, startLoro } from './loro.ts';
 export { canWriteFiles, readProjectFiles, removeProjectFiles, writeProjectFiles } from './opfs.ts';
+export type { YjsProject, YjsStats } from './yjs/baseline.ts';

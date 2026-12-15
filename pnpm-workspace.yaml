@@ -98,4 +98,6 @@ catalog:
   # Cloudflare's deploy tool (M00-15); 4.170.0 is younger than three days.
   wrangler: 4.170.0
   yaml: 2.9.1
+  # Baseline CRDT, only to compare with Loro in the CRDT spike (M00-10b, ADR-0003).
+  yjs: 13.6.33
   zod: 4.6.7
