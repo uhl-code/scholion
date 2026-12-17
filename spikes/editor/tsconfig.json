@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // loro-prosemirror imports the bare `loro-crdt`, which the lab and the browser tests resolve to
+    // `loro-crdt/web` (src/editor.ts); the types follow, so that both name one LoroDoc.
+    "paths": { "loro-crdt": ["./node_modules/loro-crdt/web/index.d.ts"] }
+  },
+  "include": ["src"]
+}

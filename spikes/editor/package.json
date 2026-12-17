@@ -1,0 +1,35 @@
+{
+  "name": "@scholion/spike-editor",
+  "private": true,
+  "description": "Editor spike (M00-11, ADR-0004): the sketch outliner with Tiptap 3 and prosemirror-flat-list, bound to Loro through loro-prosemirror; throwaway, removed in M00-16",
+  "license": "MPL-2.0",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./outliner.css": "./src/outliner.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
+  },
+  "dependencies": {
+    "@tiptap/core": "catalog:",
+    "@tiptap/pm": "catalog:",
+    "loro-crdt": "catalog:",
+    "loro-prosemirror": "catalog:",
+    "prosemirror-flat-list": "catalog:"
+  },
+  "devDependencies": {
+    "@scholion/spike-crdt": "workspace:*",
+    "@vitest/browser-playwright": "catalog:",
+    "eslint": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

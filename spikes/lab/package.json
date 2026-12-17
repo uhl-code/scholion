@@ -14,7 +14,9 @@
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
-    "@scholion/spike-crdt": "workspace:*"
+    "@scholion/spike-crdt": "workspace:*",
+    "@scholion/spike-editor": "workspace:*",
+    "loro-crdt": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

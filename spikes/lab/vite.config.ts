@@ -36,8 +36,14 @@ export default defineConfig({
         index: fromHere('index.html'),
         'aes-gcm': fromHere('aes-gcm/index.html'),
         'crdt-load': fromHere('crdt-load/index.html'),
+        outliner: fromHere('outliner/index.html'),
       },
     },
+  },
+  resolve: {
+    // Loro only through its web build (spikes/crdt/src/loro.ts), also where loro-prosemirror
+    // imports the bare package, so that the editor and its binding share one Loro (M00-11).
+    alias: [{ find: /^loro-crdt$/, replacement: 'loro-crdt/web' }],
   },
   server: {
     // Next to the web app's 5173, so that both can run at once.

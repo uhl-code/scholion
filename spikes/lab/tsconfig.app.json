@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // loro-prosemirror imports the bare `loro-crdt`, which vite.config.ts resolves to
+    // `loro-crdt/web` (spikes/editor/src/editor.ts); the types follow, so that both name one LoroDoc.
+    "paths": { "loro-crdt": ["./node_modules/loro-crdt/web/index.d.ts"] }
+  },
   "include": ["src"]
 }

@@ -1,0 +1,189 @@
+/* The sketch outliner of the editor spike (M00-11): system colours and logical properties, like
+   the lab. ProseMirror's own rules first, which Tiptap would inject. */
+.sketch-editor {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+  outline: none;
+  padding-block: 0.5rem;
+}
+
+.sketch-editor:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.sketch-editor [contenteditable='false'] {
+  white-space: normal;
+}
+
+.sketch-block {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sketch-block > li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  align-items: start;
+}
+
+.sketch-content {
+  min-inline-size: 0;
+}
+
+/* Children sit under the parent's text, so the marker column indents them. */
+.sketch-content > .sketch-block {
+  margin-inline-start: -0.25rem;
+}
+
+.sketch-line {
+  margin: 0;
+  padding-block: 0.375rem;
+  min-block-size: 1.5em;
+}
+
+.sketch-marker {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 0.125rem;
+  min-block-size: 2.25rem;
+  padding-inline-end: 0.375rem;
+  user-select: none;
+}
+
+.sketch-glyph {
+  inline-size: 1rem;
+  text-align: center;
+  font-weight: 600;
+  color: color-mix(in srgb, currentcolor 70%, transparent);
+}
+
+/* The letter of the type, with no text for assistive technology; a dot marks a thought. */
+.sketch-glyph::before {
+  content: attr(data-glyph) / '';
+}
+
+[data-block-type='thought'] > .sketch-marker > .sketch-glyph::before {
+  content: '•' / '';
+}
+
+.sketch-toggle {
+  min-block-size: 1.75rem;
+  min-inline-size: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.25rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.sketch-toggle::before {
+  content: '▾' / '';
+}
+
+[data-collapsed] > .sketch-marker > .sketch-toggle::before {
+  content: '▸' / '';
+}
+
+[dir='rtl'] [data-collapsed] > .sketch-marker > .sketch-toggle::before {
+  content: '◂' / '';
+}
+
+.sketch-toggle:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.sketch-toggle:focus-visible {
+  outline: 2px solid Highlight;
+}
+
+/* A collapsed block keeps its line; its children leave the screen and the accessibility tree. */
+[data-collapsed] > .sketch-content > .sketch-block {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Zoom (zoom.ts): outside the block nothing shows; ancestors keep only the way to it. */
+.is-zoom-hidden {
+  display: none;
+}
+
+.is-zoom-ancestor > li {
+  display: block;
+}
+
+.is-zoom-ancestor > li > .sketch-marker {
+  display: none;
+}
+
+.is-zoom-ancestor > li > .sketch-content > .sketch-block {
+  margin-inline-start: 0;
+}
+
+.is-zoom-root > li {
+  display: block;
+}
+
+/* The zoomed block keeps its type prefix for screen readers; glyph and toggle go. */
+.is-zoom-root > li > .sketch-marker {
+  display: contents;
+}
+
+.is-zoom-root > li > .sketch-marker > :not(.visually-hidden) {
+  display: none;
+}
+
+.is-zoom-root > li > .sketch-content > .sketch-line {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+/* Zoomed into a collapsed block, its children are what the reader asked for. */
+.is-zoom-root > [data-collapsed] > .sketch-content > .sketch-block {
+  display: block;
+}
+
+.sketch-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Separators between the entries shown: the last entry, the zoomed block, is visually hidden. They
+   are no text for assistive technology, which reads the list. */
+.sketch-breadcrumb li:not(:nth-last-child(-n + 2))::after {
+  content: '›' / '';
+  margin-inline-start: 0.25rem;
+}
+
+[dir='rtl'] .sketch-breadcrumb li:not(:nth-last-child(-n + 2))::after {
+  content: '‹' / '';
+}
+
+.sketch-breadcrumb button {
+  border: none;
+  background: none;
+  color: LinkText;
+  text-decoration: underline;
+  padding-inline: 0.25rem;
+  cursor: pointer;
+}

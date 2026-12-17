@@ -100,6 +100,7 @@ scholion/
 | `e2e` | `test-utils`, `core` (for `APP_NAME`); the app only through the browser, never by import |
 | `scripts` | any workspace package (to check it), Node built-ins, tooling |
 | `spikes/crdt` | any workspace package, by name — and only spikes import from `spikes/` |
+| `spikes/editor` | any workspace package, by name — and only spikes import from `spikes/` |
 | `spikes/lab` | any workspace package, by name — and only spikes import from `spikes/` |
 
 No package, spike or e2e test imports from an app or from `scripts`, and nothing outside `spikes/` imports from a spike: the spikes of M00 and their lab are throwaway code, which M00-16 removes without touching anything that stays. They are maintainer tools that never ship: English only, plain DOM or whatever a spike measures, system styles; the rules for the product's interface — localization, design tokens, React Aria Components, end-to-end, axe and screen tests — do not apply to them. They still make no request beyond their own origin and stay usable by keyboard. UI components never touch storage directly; they call commands.

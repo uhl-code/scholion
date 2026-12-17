@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Sketch outliner · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Sketch outliner</h1>
+      <p>
+        The sketch editor of M00-11: Tiptap with its own outliner commands, bound to Loro. Nothing
+        is stored; reloading starts again from the example.
+      </p>
+      <details>
+        <summary>Keys</summary>
+        <dl class="lab-keys">
+          <dt>Enter</dt>
+          <dd>
+            New block: below, as the first child when the children show, above at the start of a
+            block; in an empty indented block, outdent
+          </dd>
+          <dt>Backspace at the start, Delete at the end</dt>
+          <dd>Join with the block shown above, below</dd>
+          <dt>Tab, Shift+Tab</dt>
+          <dd>Indent, outdent, with the children</dd>
+          <dt>Alt+↑, Alt+↓</dt>
+          <dd>Move the block with its children</dd>
+          <dt>Ctrl+↑, Ctrl+↓ (⌘ on Apple devices)</dt>
+          <dd>Collapse, expand</dd>
+          <dt>Ctrl+Shift+. (⌘⇧.)</dt>
+          <dd>Zoom into the block; Esc leaves</dd>
+          <dt>Ctrl+Home, Ctrl+End</dt>
+          <dd>First, last block</dd>
+          <dt>Ctrl+Home, then Tab or Shift+Tab</dt>
+          <dd>Leave the editor (elsewhere Tab indents)</dd>
+          <dt>Ctrl+Z, Ctrl+Shift+Z</dt>
+          <dd>Undo, redo</dd>
+        </dl>
+      </details>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/outliner/main.ts"></script>
+  </body>
+</html>

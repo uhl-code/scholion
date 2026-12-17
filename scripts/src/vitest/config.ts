@@ -96,6 +96,12 @@ export default defineConfig({
       },
       {
         extends: true,
+        resolve: {
+          // Loro only through its web build (spikes/crdt/src/loro.ts), also where a library such
+          // as loro-prosemirror imports the bare package, so that both share one Loro (M00-11).
+          // M00-16 removes it with the spikes unless M01 binds the editor the same way (ADR-0004).
+          alias: [{ find: /^loro-crdt$/, replacement: 'loro-crdt/web' }],
+        },
         test: {
           name: 'browser',
           ...files('browser'),

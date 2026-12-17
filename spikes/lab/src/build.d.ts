@@ -7,6 +7,9 @@ declare module '*?raw' {
   export default content;
 }
 
+/** A stylesheet imported for its effect, as Vite bundles it (the outliner's). */
+declare module '*.css';
+
 /** Vite's `?url` import, which @scholion/spike-crdt uses for Loro's WebAssembly. */
 declare module '*?url' {
   const url: string;
