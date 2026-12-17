@@ -55,6 +55,15 @@ Die Befehle funktionieren so in Nushell und in Bash.
 3. Claude Code nutzt du schon in VS Code. Es läuft auch ohne VS Code im Terminal mit `claude`.
 4. Die Test-Browser installiert Claude in M00 selbst. Playwright unterstützt offiziell Ubuntu und Debian; unter Arch laufen Chromium und Firefox meist, WebKit oft nicht. Die WebKit-Tests laufen dann in der CI, und echtes Safari testest du auf dem iPad.
 
+## Arbeiten in der Cloud (seit 2026-12-17)
+
+Statt am Laptop kann Claude in einer Cloud-Sitzung auf claude.ai/code arbeiten – du brauchst dafür nur den Browser oder die App.
+
+- **Umgebung „Scholion“:** einmal eingerichtet (Netzwerk, Setup-Skript `.claude/cloud-setup.sh`). Die Versionen von Node, pnpm und Playwright liest das Skript aus dem Repository; neu laden musst du es nur, wenn sich das Skript selbst ändert – Claude legt dir die Änderung dann zur Freigabe vor.
+- **Ablauf:** Claude arbeitet auf einem eigenen Branch, öffnet einen Pull Request und mergt ihn selbst, wenn alles grün ist. Ansehen kannst du eine Änderung vorher über die Vorschau-Adresse des Pull Requests, danach auf der Beta.
+- **Modus:** „Auto“ neben dem Eingabefeld. Rückfragen kommen dann nur noch bei wenigen Befehlen.
+- **Zurück an den Laptop:** vorher im Projektordner `git switch main` und `git pull`.
+
 ## Loslegen
 
 1. Paket entpacken, zum Beispiel nach `~/Projekte`:
@@ -117,7 +126,7 @@ Einige Bausteine stammen von Microsoft: TypeScript und Playwright (Open Source, 
 
 ## Testen auf deinen Geräten
 
-- **Layout schnell prüfen:** `pnpm dev --host` und die angezeigte Adresse auf Handy oder iPad im selben WLAN öffnen.
+- **Layout schnell prüfen:** am Laptop `pnpm dev --host` und die angezeigte Adresse auf Handy oder iPad im selben WLAN öffnen. Arbeitet Claude in der Cloud, nimmst du stattdessen die Vorschau-Adresse des Pull Requests.
 - **Alles andere** – Speichern, Offline-Betrieb, Verschlüsselung – braucht HTTPS. Dafür gibt es ab M00 bei jedem Push eine Vorschau-Adresse.
 - **Installieren:** Android über das Chrome-Menü („App installieren“), iPad in Safari über Teilen → „Zum Home-Bildschirm“.
 - **Mac ohne Admin-Rechte:** reicht zum Testen in Safari; macOS- und iOS-Builds entstehen in der CI.
