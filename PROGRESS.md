@@ -51,11 +51,11 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
-| Node.js | 26.14.0 in `.node-version` (seit M00-14, damit die CI genau diese Version nutzt; von Renovate am 2026-12-05 angehoben); lokal 26.13.1 aus dem CachyOS-Paket, bis es nachzieht – `engines` verlangt nur ≥ 26. LTS „Lithium“; ohne Corepack, pnpm daher über `packageManager` | MIT | 2026-12-05 |
-| pnpm | 12.26.0 (von Renovate am 2026-12-06 angehoben, #19) | MIT | 2026-12-06 |
-| Turborepo | 2.11.13 | MIT | 2026-11-29 |
+| Node.js | 26.15.0 in `.node-version` (seit M00-14, damit die CI genau diese Version nutzt; von Renovate am 2026-12-17 angehoben, #9; die Cloud-Umgebung liest die Version von dort); lokal 26.13.1 aus dem CachyOS-Paket, bis es nachzieht – `engines` verlangt nur ≥ 26. LTS „Lithium“; ohne Corepack, pnpm daher über `packageManager` | MIT | 2026-12-17 |
+| pnpm | 12.29.0 (von Renovate am 2026-12-17 angehoben, #22) | MIT | 2026-12-17 |
+| Turborepo | 2.11.14 (von Renovate am 2026-12-17, #23) | MIT | 2026-12-17 |
 | TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
-| Vite | 8.4.1 (von Renovate am 2026-12-06 angehoben; mit `@vitejs/plugin-react` 6.3.0) | MIT | 2026-12-06 |
+| Vite | 8.4.2 (von Renovate am 2026-12-17 angehoben, #26; mit `@vitejs/plugin-react` 6.3.0) | MIT | 2026-12-17 |
 | React, React DOM | 19.3.1 | MIT | 2026-11-29 |
 | React Aria Components | 1.22.1 | Apache-2.0 | 2026-11-29 |
 | Tailwind CSS, `@tailwindcss/vite` | 4.3.5 | MIT | 2026-11-29 |
@@ -77,20 +77,20 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | Testing Library (`@testing-library/react`, `/dom`) | 16.3.3, 10.4.2 | MIT | 2026-11-29 |
 | `@types/react`, `@types/react-dom` | 19.3.3, 19.3.0 | MIT | 2026-11-29 |
 | `@vitest/browser-playwright` (Vitest-Browser-Modus) | 5.1.2 | MIT | 2026-11-29 |
-| Playwright, `@playwright/test` | 1.65.2 (von Renovate am 2026-12-06 angehoben; Chromium 159, Firefox 159; WebKit läuft auf CachyOS nicht) | Apache-2.0 | 2026-12-06 |
-| Playwright-Docker-Image (nur Bildvergleich, ADR-0015) | `mcr.microsoft.com/playwright:v1.65.2-noble`, per Digest festgelegt in `e2e/support/browser-server.ts`; Ubuntu 24.04 mit allen drei Browsern | Apache-2.0 (Playwright), Ubuntu-Pakete gemischt – nur Testwerkzeug, nie ausgeliefert | 2026-12-01 |
+| Playwright, `@playwright/test` | 1.66.0 (von Renovate am 2026-12-17 angehoben, #24; Chromium 160, Firefox 162, WebKit 27.2; WebKit läuft auf CachyOS nicht, in der Cloud schon) | Apache-2.0 | 2026-12-17 |
+| Playwright-Docker-Image (nur Bildvergleich, ADR-0015) | `mcr.microsoft.com/playwright:v1.66.0-noble` (mit #24), per Digest festgelegt in `e2e/support/browser-server.ts`; Ubuntu 24.04 mit allen drei Browsern | Apache-2.0 (Playwright), Ubuntu-Pakete gemischt – nur Testwerkzeug, nie ausgeliefert | 2026-12-01 |
 | `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
 | ESLint, `@eslint/js` | 10.16.0 (von Renovate am 2026-12-05), 10.0.1 | MIT | 2026-12-05 |
-| typescript-eslint | 8.74.0 | MIT | 2026-11-29 |
+| typescript-eslint | 8.75.0 (von Renovate am 2026-12-17, #25) | MIT | 2026-12-17 |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT | 2026-11-29 |
 | `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT, Compat Apache-2.0 | 2026-11-29 |
 | `@eslint-community/eslint-plugin-eslint-comments` (verlangt eine Begründung bei jeder abgeschalteten Regel) | 4.8.1 | MIT | 2026-11-29 |
-| Prettier | 3.10.1 | MIT | 2026-11-29 |
-| dependency-cruiser | 18.9.0 | MIT | 2026-11-29 |
+| Prettier | 3.10.2 (von Renovate am 2026-12-17, #20) | MIT | 2026-12-17 |
+| dependency-cruiser | 18.9.1 (von Renovate am 2026-12-17, #27) | MIT | 2026-12-17 |
 | zod (prüft Eingaben; seit M00-03c in den Repo-Prüfungen, später in `core` und `crypto`) | 4.6.7 | MIT | 2026-11-29 |
 | Comlink | 4.4.2 | Apache-2.0 | 2026-11-29 |
 | Argon2id-Kandidaten | hash-wasm 4.13.0, `@noble/hashes` 2.4.0 – Wahl in M00-09a | MIT | 2026-11-29 |
-| wrangler (Cloudflare-Deploy, seit M00-15 im Einsatz) | 4.170.0 – ohne die `@img/*`-Binärdateien von sharp (LGPL), `ws` von miniflare per Override auf 8.23.1 (GHSA-37g9-w4hg-h9qr; Renovate hebt den Override an) | MIT oder Apache-2.0 | 2026-12-02 |
+| wrangler (Cloudflare-Deploy, seit M00-15 im Einsatz) | 4.173.1 (von Renovate am 2026-12-17, #21) – ohne die `@img/*`-Binärdateien von sharp (LGPL), `ws` von miniflare per Override auf 8.23.2 (GHSA-37g9-w4hg-h9qr; Renovate hebt den Override an, #28) | MIT oder Apache-2.0 | 2026-12-17 |
 | Lighthouse (seit M00-15d, nur im CI und `e2e/`) | `lighthouse` 13.7.0 mit `chrome-launcher` 1.2.3 – statt Lighthouse CI (`@lhci/cli` 0.16.1: 323 Pakete samt Sentry); `chromium-bidi` 157.0.8090-0 (über Puppeteer) als einzige, mit dir abgestimmte Ausnahme von der Herkunftsregel | Apache-2.0 | 2026-12-06 |
 | Yjs (nur Vergleich im Spike) | 13.6.33 | MIT | 2026-11-29 |
 | Tauri (CLI, API; ab M08) | 2.13.0 | Apache-2.0 oder MIT | 2026-11-29 |
@@ -134,6 +134,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
+- 2026-12-17 · — · Für Nutzer nichts; die zehn liegengebliebenen Renovate-Updates sind eingespielt (Node 26.15, pnpm 12.29, Playwright 1.66, Vite 8.4.2, wrangler, Turbo, Prettier, typescript-eslint, dependency-cruiser, ws), jedes einzeln mit grüner CI auf `main`; dazu meldet der schwankende Firefox-Test jetzt bei einem Fehlschlag, wo der Cursor steht (#31) · `docs(progress): versions after the Renovate backlog`
 - 2026-12-17 · — · Für Nutzer nichts; `main` nimmt jetzt nur noch Pull Requests an, deren acht CI-Prüfungen grün sind (von dir eingestellt). Umzug in die Cloud geprüft: `pnpm verify` und alle e2e-Tests (auch die Bildtests in Docker und WebKit) laufen dort grün. Behoben: neue Sitzungen committen jetzt unter deiner noreply-Adresse statt als „Claude“ und ohne den Schlüssel, den GitHub als „Unverified“ zeigt; Docker startet von selbst; das Setup-Skript liest die Versionen aus dem Repository, damit Renovate-Updates es nicht veralten lassen (von dir in die Umgebung übernommen, wirkt ab der nächsten frischen Sitzung). Deployment-Test im Browser und Lighthouse laufen hinter dem Proxy der Cloud nicht aussagekräftig – sie bleiben in der CI · `chore(claude): verified cloud setup`
 - 2026-12-17 · — · Für Nutzer nichts; Arbeit in der Cloud: Claude mergt seine Pull Requests jetzt selbst, wenn sie erledigt und alle Prüfungen grün sind (deine Freigabe, D-11), und fragt für Routinearbeit nicht mehr nach (D-12: Pushes auf eigene Branches und `gh api` laufen ohne Rückfrage), und das Setup-Skript der Cloud-Umgebung installiert pnpm wieder (npm blockierte dessen Installationsskript) · `chore(claude): merge own pull requests when green`
 - 2026-12-17 · — · Für Nutzer nichts; Umzug in die Cloud vorbereitet: Setup-Skript für die Cloud-Umgebung (Node 26, pnpm, Playwright-Browser), ein Start-Hook, der in Cloud-Sitzungen die Abhängigkeiten installiert, Claudes drei lokale Notizen (noreply-Adresse, Renovate-Freigabe, Grenzen des GitHub-Tokens) jetzt im Repo, und die Regel: In der Cloud pusht Claude eigene Branches und öffnet PRs, auf `main` nur mit dir · `chore(claude): prepare cloud sessions`
