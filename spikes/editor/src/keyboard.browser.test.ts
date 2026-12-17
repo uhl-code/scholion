@@ -50,6 +50,48 @@ const editorBox = (index = 0) => page.getByRole('textbox', { name: 'Sketch' }).n
 const caretText = (sketch: SketchEditor): string =>
   sketch.editor.state.selection.$from.parent.textContent;
 const press = (keys: string) => userEvent.keyboard(keys);
+
+const describeNode = (node: Node | null): string => {
+  if (node === null) return 'none';
+  const name = node instanceof Element ? `${node.nodeName}.${node.className}` : node.nodeName;
+  return `${name} "${(node.textContent ?? '').slice(0, 24)}"`;
+};
+
+/**
+ * Waits for the caret in the block with `text`. Firefox in CI sometimes leaves it in "two" after
+ * two ↑, which no machine here reproduces (M00-11a); the failure then says where the browser and
+ * ProseMirror each see the caret, so that the next red run carries the evidence.
+ */
+async function expectCaretIn(sketch: SketchEditor, text: string): Promise<void> {
+  try {
+    await expect.poll(() => caretText(sketch)).toBe(text);
+  } catch (error) {
+    const selection = document.getSelection();
+    const anchor = selection?.anchorNode ?? null;
+    const blocks = [...document.querySelectorAll('.sketch-content')].map((element) => {
+      const box = element.getBoundingClientRect();
+      const own = element.firstChild?.textContent ?? '';
+      return `"${own}"@${String(Math.round(box.left))},${String(Math.round(box.top))}`;
+    });
+    const markers = [...document.querySelectorAll('.sketch-marker')].map((element) => {
+      const box = element.getBoundingClientRect();
+      return `${String(Math.round(box.left))}-${String(Math.round(box.right))}`;
+    });
+    throw new Error(
+      [
+        `caret not in "${text}"`,
+        `ProseMirror: "${caretText(sketch)}" at ${String(sketch.editor.state.selection.from)}`,
+        `DOM anchor: ${describeNode(anchor)} offset ${String(selection?.anchorOffset ?? -1)}`,
+        `in: ${describeNode(anchor?.parentNode ?? null)}`,
+        `focus: ${describeNode(document.activeElement)}`,
+        `fonts: ${document.fonts.status}`,
+        `blocks: ${blocks.join(' ')}`,
+        `markers: ${markers.join(' ')}`,
+      ].join('; '),
+      { cause: error },
+    );
+  }
+}
 // Arrow keys and Home move the caret natively; ProseMirror learns of it from `selectionchange`,
 // which Chromium dispatches a task later. A key pressed sooner than any person could would still
 // act on the old block, so the tests wait for the caret before the next structural key.
@@ -82,7 +124,7 @@ describe('the keyboard path', () => {
 
     // Up from the start of "three" through "two" to the start of "one"; collapse and expand it.
     await press('{ArrowUp}{ArrowUp}');
-    await expect.poll(() => caretText(sketch)).toBe('one');
+    await expectCaretIn(sketch, 'one');
     await press('{Control>}{ArrowUp}{/Control}');
     await expect.element(page.getByText('two', { exact: true })).not.toBeVisible();
     await expect
