@@ -24,7 +24,7 @@ Current state and next steps: [PROGRESS.md](PROGRESS.md). Plan: [docs/roadmap/](
 - Talk to the maintainer in **German**: short, concrete, in plain words. Explain a technical choice by its consequence for users. He tests on a Linux laptop, an Android phone and an iPad.
 - When you give him shell commands to run, write one command per line and avoid bash-only syntax (`&&`, `export`, `$(…)`); his terminal is Nushell.
 - Write code, comments, commit messages, specs, ADRs and test names in **English**. The maintainer's files — `PROGRESS.md`, `START-HIER.md`, `KICKOFF-PROMPT.md` — are German.
-- Ask before anything that is his decision: open decisions ([docs/decisions/README.md](docs/decisions/README.md); currently D-01, the final name), anything that costs money or creates accounts, publishing, pushing.
+- Ask before anything that is his decision: open decisions ([docs/decisions/README.md](docs/decisions/README.md); currently D-01, the final name), anything that costs money or creates accounts. Routine work — commands, pushes to your own branches, pull requests and their merge under [.claude/rules/github.md](.claude/rules/github.md) — needs no permission (D-12).
 
 ## Stack
 
