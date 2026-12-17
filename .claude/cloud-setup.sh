@@ -27,7 +27,9 @@ rm -rf "${node_dir}"
 mkdir -p "${node_dir}"
 tar -xJf "${work}/${archive}" -C "${node_dir}" --strip-components=1
 rm -rf "${work}"
-"${node_dir}/bin/npm" install --global "pnpm@${PNPM_VERSION}"
+# npm 11 blocks install scripts by default, and pnpm 12 creates its binary in its postinstall.
+"${node_dir}/bin/npm" install --global --allow-scripts=pnpm "pnpm@${PNPM_VERSION}"
+test -x "${node_dir}/bin/pnpm" || { echo "pnpm was not installed in ${node_dir}/bin" >&2; exit 1; }
 
 # Node 26 for every shell, hook and tool, whatever comes first on PATH: link it into /usr/local/bin
 # and over the image's own copies.

@@ -54,7 +54,7 @@ Run independent reviews in parallel. Their reports are input for you, not orders
 
 - Allowed without asking: `pnpm`, `cargo`, Playwright, `git status/diff/log/show/add/commit/switch`, the scripts in `.claude/scripts/`.
 - Ask first: `git push` to `main` (the Renovate exception is in `.claude/rules/github.md`), destructive git commands, global installs, anything that costs money, creates accounts or publishes.
-- In a cloud session: commit to the session's own branch, push it and open a pull request without asking; the maintainer merges. Never push to `main` from there, Renovate PRs under the standing approval excepted.
+- In a cloud session: commit to the session's own branch, push it, open a pull request and merge it yourself once it is done and green, without asking — under the standing approval and its conditions in `.claude/rules/github.md` ("Merging pull requests"). Never push to `main` from there, Renovate PRs under their standing approval excepted.
 - Denied: force push; reading `.env` files.
 
 ## Cloud sessions

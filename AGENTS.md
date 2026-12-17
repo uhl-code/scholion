@@ -74,7 +74,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 - Milestones M00–M12, tasks `Mxx-NN`, feature IDs such as `SKZ-07` (never renumber IDs; add new ones at the end).
 - One task at a time: plan → tests → implementation → verify → update `PROGRESS.md` → tick the checkbox → commit.
 - Conventional Commits; scope = package or area; IDs in parentheses: `feat(sketch): capture to parking lot from anywhere (M01-12, SKZ-07)`.
-- Small, green commits on `main`; a branch for spikes and risky refactors. Push only when the maintainer agrees.
+- Small, green commits on `main`; a branch for spikes and risky refactors. Push only when the maintainer agrees — except work through pull requests, which the agent may merge itself when the conditions in [.claude/rules/github.md](.claude/rules/github.md) hold (standing approval since 2026-12-17).
 
 ## Definition of done
 

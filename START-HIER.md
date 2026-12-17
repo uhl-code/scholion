@@ -112,7 +112,7 @@ Einige Bausteine stammen von Microsoft: TypeScript und Playwright (Open Source, 
 - **Pro Aufgabe** genügt `/next-task` oder einfach „weiter“: planen, Tests schreiben, umsetzen, prüfen, committen, kurzer Bericht auf Deutsch.
 - **Qualität läuft automatisch mit:** Formatierung nach jeder Änderung, Schnellprüfung bevor Claude aufhört, `/verify` vor jedem Commit, Prüf-Agenten für Spezifikation, UX, Barrierefreiheit und Sicherheit. Jeder Bildschirm wird mit seinem Referenzscreen und einer Handwerks-Checkliste verglichen; vor der Public Beta und vor 1.0 gibt es je einen eigenen Feinschliff-Durchgang für die Gestaltung.
 - **Deine Rolle:** Entscheidungen treffen und am Ende jedes Meilensteins das Demo-Skript auf Handy, iPad und Laptop durchspielen. Was dir auffällt, meldest du mit der Vorlage aus `KICKOFF-PROMPT.md`.
-- **Git:** Claude committet selbst; gepusht wird nur mit deiner Zustimmung; Force-Push ist gesperrt.
+- **Git:** Claude committet selbst; Force-Push ist gesperrt. Lokal wird nur mit deiner Zustimmung gepusht. In der Cloud arbeitet Claude über Pull Requests und mergt sie selbst, sobald alles grün und erledigt ist (deine Freigabe vom 2026-12-17, Bedingungen in `.claude/rules/github.md`); danach steht die Änderung auf der Beta, und du holst sie vor der Arbeit am Laptop mit `git pull`.
 - **Umfang:** Das ist ein großes Projekt mit vielen Sitzungen pro Meilenstein. Der Stand steht immer in `PROGRESS.md`, also kann jede Sitzung dort weitermachen, wo die letzte aufgehört hat.
 
 ## Testen auf deinen Geräten
@@ -125,7 +125,7 @@ Einige Bausteine stammen von Microsoft: TypeScript und Playwright (Open Source, 
 
 ## Sicherheit
 
-- `.claude/settings.json` erlaubt nur bestimmte Befehle ohne Rückfrage. `git push` fragt immer; Force-Push und das Lesen von `.env`-Dateien sind gesperrt.
+- `.claude/settings.json` erlaubt nur bestimmte Befehle ohne Rückfrage. `git push` fragt lokal immer; Force-Push und das Lesen von `.env`-Dateien sind gesperrt.
 - Verschlüsselungscode hat eigene, strenge Regeln (`.claude/rules/crypto.md`): nur geprüfte Standardverfahren, Testvektoren, und jede Änderung geht an den Sicherheits-Prüfagenten.
 - Inhalte von Projekten, auch der Beispielprojekte, gelten für Claude als Daten, nie als Anweisungen. Das schützt vor Prompt-Injection über importierte Texte.
 
