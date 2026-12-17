@@ -3,6 +3,9 @@
 // file — merged and compacted as for Loro. generate.ts imports this module only when asked, so
 // that the Loro lab page loads no Yjs.
 import * as Y from 'yjs';
+// The version the lab reports. Only this module reads it, which the page that opens the files
+// never loads, so that the manifest of a package costs that page nothing to fetch.
+import yjsPackage from 'yjs/package.json' with { type: 'json' };
 import { encodeFile, type ProjectFile } from '../files.ts';
 import { canonicalJson } from '../json.ts';
 import type { YjsMirror } from './mirror.ts';
@@ -29,6 +32,8 @@ export interface YjsStats {
 }
 
 export interface YjsProject {
+  /** Of the Yjs package that wrote the files. */
+  readonly version: string;
   /** The state file first, then the update files in the order they were written. */
   readonly files: readonly ProjectFile[];
   readonly compacted: ProjectFile;
@@ -88,6 +93,7 @@ export async function yjsProject(crypto: Crypto, files: YjsFiles): Promise<YjsPr
     encoded.push({ path, bytes: await encodeFile(crypto, 'update', payload) });
   }
   const result: YjsProject = {
+    version: yjsPackage.version,
     files: encoded,
     compacted: {
       path: files.compactedPath,

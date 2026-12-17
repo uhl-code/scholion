@@ -1,7 +1,7 @@
 // The project's files in the origin private file system, in the folders storage-sync.md names
 // (`.scholion/snapshots/`, `.scholion/sync/<deviceId>/`), written and read from the main thread.
 // The app will read them in its storage worker; for loading, the cost of reading is the same.
-import type { ProjectFile } from './files.ts';
+import type { FileExtension, ProjectFile } from './files.ts';
 
 /** Whether files can be written here: Safari has offered `createWritable` only in recent versions. */
 export function canWriteFiles(): boolean {
@@ -54,13 +54,14 @@ export async function writeProjectFiles(
 async function readFolder(
   directory: FileSystemDirectoryHandle,
   prefix: string,
+  extension: FileExtension,
 ): Promise<ProjectFile[]> {
   const reads: Promise<ProjectFile[]>[] = [];
   for await (const [name, handle] of directory.entries()) {
     const path = `${prefix}${name}`;
     if (handle instanceof FileSystemDirectoryHandle) {
-      reads.push(readFolder(handle, `${path}/`));
-    } else if (handle instanceof FileSystemFileHandle && name.endsWith('.loro')) {
+      reads.push(readFolder(handle, `${path}/`, extension));
+    } else if (handle instanceof FileSystemFileHandle && name.endsWith(`.${extension}`)) {
       reads.push(
         handle
           .getFile()
@@ -72,13 +73,17 @@ async function readFolder(
   return (await Promise.all(reads)).flat();
 }
 
-/** Every `.loro` file below `.scholion/` of the project folder `name`, in no particular order. */
+/**
+ * Every `.loro` file below `.scholion/` of the project folder `name`, in no particular order; the
+ * Yjs baseline's `.yjs` files with `extension` (M00-10f).
+ */
 export async function readProjectFiles(
   root: FileSystemDirectoryHandle,
   name: string,
+  extension: FileExtension = 'loro',
 ): Promise<ProjectFile[]> {
   const scholion = await folder(root, [name, '.scholion'], false);
-  return readFolder(scholion, '.scholion/');
+  return readFolder(scholion, '.scholion/', extension);
 }
 
 export async function removeProjectFiles(

@@ -28,6 +28,7 @@ function environment(
     schedule: messageScheduler(),
     resources: () => [],
     jsHeapBytes: () => null,
+    collectedMemoryBytes: () => Promise.resolve(null),
     storage,
     reload,
     reloaded: false,
@@ -137,9 +138,27 @@ describe('opening a stored project', () => {
       storage: 'memory',
       freshPage: false,
       start: { generatingPage: null },
+      memory: { afterOpenCollected: null },
     });
     expect(results.project.writeMs).toBeNull();
     expectOpened(results);
+  }, 60_000);
+
+  it('M00-10f reports the memory after a garbage collection, where the browser measures it', async () => {
+    const results = await benchmarkCrdtLoad(SMALL, {
+      ...environment(
+        () => Promise.resolve(undefined),
+        () => {
+          throw new Error('nothing stored, nothing to reload for');
+        },
+      ),
+      collectedMemoryBytes: () => Promise.resolve(90_000_000),
+    });
+    expect(results.memory.afterOpenCollected).toBe(90_000_000);
+    const rows = new Map(crdtLoadTable(results).rows.map(([name, value]) => [name, value]));
+    expect(rows.get('Memory after garbage collection')).toBe(
+      '90.0 MB with the project open (JavaScript of the page, WebAssembly not included)',
+    );
   }, 60_000);
 
   it('M00-10 a reloaded page that finds the stored files gone opens them from memory, without reloading again', async () => {
