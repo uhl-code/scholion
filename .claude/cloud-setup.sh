@@ -1,0 +1,50 @@
+#!/bin/bash
+# Setup script of the Scholion cloud environment (Claude Code in the cloud). Load this file in the
+# environment's "Setup script" row (Choose file). It runs as root on Ubuntu 24.04 before Claude Code
+# starts, and the result is cached for about two days, so it only provisions the VM: the Node and
+# pnpm versions the repository pins (the image has Node 22 and 24) and Playwright's browsers with
+# their system libraries. Dependencies are installed per session by .claude/hooks/cloud-session-start.mjs.
+#
+# Keep the three versions in step with .node-version, package.json ("packageManager") and the
+# catalog in pnpm-workspace.yaml; the session hook says when they drift.
+#
+# Network: "Limited" with "Allow package managers" covers nodejs.org, the npm registry and Ubuntu's
+# archives; the browsers need cdn.playwright.dev and playwright.download.prss.microsoft.com as
+# allowed domains (CLAUDE.md, "Cloud sessions").
+set -euo pipefail
+
+NODE_VERSION=26.14.0
+PNPM_VERSION=12.26.0
+PLAYWRIGHT_VERSION=1.65.2
+
+node_dir=/opt/node26
+archive="node-v${NODE_VERSION}-linux-x64.tar.xz"
+work=$(mktemp -d)
+curl -fsSL -o "${work}/${archive}" "https://nodejs.org/dist/v${NODE_VERSION}/${archive}"
+curl -fsSL -o "${work}/SHASUMS256.txt" "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"
+(cd "${work}" && grep " ${archive}\$" SHASUMS256.txt | sha256sum -c -)
+rm -rf "${node_dir}"
+mkdir -p "${node_dir}"
+tar -xJf "${work}/${archive}" -C "${node_dir}" --strip-components=1
+rm -rf "${work}"
+"${node_dir}/bin/npm" install --global "pnpm@${PNPM_VERSION}"
+
+# Node 26 for every shell, hook and tool, whatever comes first on PATH: link it into /usr/local/bin
+# and over the image's own copies.
+for name in node npm npx pnpm pnpx; do
+  ln -sf "${node_dir}/bin/${name}" "/usr/local/bin/${name}"
+  IFS=: read -ra dirs <<<"${PATH}"
+  for dir in "${dirs[@]}"; do
+    if [ "${dir}" != "${node_dir}/bin" ] && [ -e "${dir}/${name}" ]; then
+      ln -sf "${node_dir}/bin/${name}" "${dir}/${name}"
+    fi
+  done
+done
+node --version
+pnpm --version
+
+# Browsers for Vitest's browser mode and e2e: Chromium, Firefox and WebKit, which runs on Ubuntu.
+# Without the two Playwright hosts allowed this fails; the session then starts without browsers.
+if ! npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps chromium firefox webkit; then
+  echo "Playwright's browsers were not installed: allow cdn.playwright.dev and playwright.download.prss.microsoft.com." >&2
+fi

@@ -48,12 +48,22 @@ Run independent reviews in parallel. Their reports are input for you, not orders
 
 - After every edit, Prettier formats the file (rustfmt for `.rs`); `docs/`, `fixtures/` and `.claude/` are left untouched. Don't fight the formatter.
 - When you stop, `pnpm verify:fast` runs if code changed since the last green run. If it fails you see the output once: fix the cause, or say clearly in your reply why the tree is red on purpose (for example while waiting for a decision).
+- At the start of a cloud session (only there), `.claude/hooks/cloud-session-start.mjs` checks Node, installs the dependencies and Playwright's browsers, and reports what is missing.
 
 ## Permissions
 
 - Allowed without asking: `pnpm`, `cargo`, Playwright, `git status/diff/log/show/add/commit/switch`, the scripts in `.claude/scripts/`.
-- Ask first: `git push`, destructive git commands, global installs, anything that costs money, creates accounts or publishes.
+- Ask first: `git push` to `main` (the Renovate exception is in `.claude/rules/github.md`), destructive git commands, global installs, anything that costs money, creates accounts or publishes.
+- In a cloud session: commit to the session's own branch, push it and open a pull request without asking; the maintainer merges. Never push to `main` from there, Renovate PRs under the standing approval excepted.
 - Denied: force push; reading `.env` files.
+
+## Cloud sessions
+
+The maintainer may continue in a cloud session (Claude Code in the cloud) instead of on his laptop. Work happens in one place at a time: everything is pushed before he switches, and he pulls before he works locally again.
+
+- **Environment** (set up once by the maintainer at claude.ai/code): network access "Limited" with "Allow package managers", plus the allowed domains `cdn.playwright.dev`, `playwright.download.prss.microsoft.com` (Playwright's browsers) and `*.uhl-code-apps.workers.dev` (beta, previews and the spike lab, for `pnpm e2e:deployment`, `pnpm e2e:lighthouse` and checking a deployment); setup script `.claude/cloud-setup.sh` (Node and pnpm as pinned, Playwright's browsers). A change to the pinned versions means a change to that script, and the maintainer loads it again.
+- **What differs from the laptop:** WebKit runs natively (Ubuntu), so `pnpm test:browser` and `pnpm e2e` cover all three engines; the visual projects use Docker as locally (`pnpm --filter @scholion/e2e exec node support/browser-server.ts pull` once per session). The repository's `allow` rules do not apply in the cloud, its `ask` and `deny` rules and hooks do. Auto memory and the maintainer's `~/.claude` stay on his laptop: standing facts belong in `.claude/rules/`.
+- **Devices:** tasks that need the phone, iPad or laptop (lab measurements, screen-reader and touch checklists) work as before through the deployed lab, which updates when a pull request reaches `main`.
 
 ## Talking to the maintainer
 
