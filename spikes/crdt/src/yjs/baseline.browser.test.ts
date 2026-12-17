@@ -7,7 +7,9 @@ import { loadProject } from '../load.ts';
 import { startLoro } from '../loro.ts';
 import { createRandom } from '../random.ts';
 import { loroShape } from '../testing/loro-shape.ts';
-import { loadYjsProject } from './load.ts';
+import * as Y from 'yjs';
+import { decodeFile } from '../files.ts';
+import { byCounter, loadYjsProject } from './load.ts';
 import { type Shape, yjsShape } from './shape.ts';
 
 const SMALL: GenerateSettings = { pages: 10, updateFiles: 40, seed: 7, yjs: true };
@@ -80,6 +82,7 @@ describe('the Yjs baseline', () => {
     expect(yjs.stats.largestUpdateBytes).toBeGreaterThan(0);
     expect(yjs.stats.clients).toBe(project.stats.peers);
     expect(yjs.stats.versionBytes).toBeGreaterThan(0);
+    expect(yjs.version).toMatch(/^13\.\d+\.\d+$/);
   });
 
   it('M00-10b opens the Yjs files in any order to the merged state', async () => {
@@ -93,10 +96,50 @@ describe('the Yjs baseline', () => {
       expect(loaded.view.sections).toBe(project.stats.document.sections);
       expect(loaded.view.firstSectionChars).toBeGreaterThan(0);
       loaded.doc.destroy();
+      // Since M00-10f the loader sorts the updates, so Yjs itself merges them here in the
+      // shuffled order, updates that come before what they build on included.
+      const [state, ...updates] = shuffled(
+        await Promise.all(yjs.files.map((file) => decodeFile(crypto, file.bytes))),
+        seed,
+      ).sort(
+        (a, b) => Number(b.ok && b.kind === 'snapshot') - Number(a.ok && a.kind === 'snapshot'),
+      );
+      const doc = new Y.Doc({ gc: false });
+      doc.transact(() => {
+        for (const decoded of [state, ...updates]) {
+          if (decoded?.ok !== true) throw new Error('a file did not decode');
+          Y.applyUpdate(doc, decoded.payload);
+        }
+      });
+      expect(doc.store.pendingStructs).toBeNull();
+      expect(doc.store.pendingDs).toBeNull();
+      expect(canonicalJson(yjsShape(doc))).toBe(yjs.expectedJson);
+      doc.destroy();
     }
     const compacted = await loadYjsProject([yjs.compacted], environment);
     expect(canonicalJson(yjsShape(compacted.doc))).toBe(yjs.expectedJson);
     compacted.doc.destroy();
+  });
+
+  it('M00-10f applies the update files by their counters, whatever order they come in', async () => {
+    const yjs = project.yjs;
+    if (yjs === undefined) throw new Error('no Yjs project');
+    const [, ...updates] = yjs.files;
+    const byDevice = (paths: readonly string[]): Map<string, string[]> => {
+      const devices = new Map<string, string[]>();
+      for (const path of paths) {
+        const device = path.split('/').slice(0, -1).join('/');
+        devices.set(device, [...(devices.get(device) ?? []), path]);
+      }
+      return devices;
+    };
+    for (const seed of [3, 4]) {
+      const loaded = await loadYjsProject(shuffled(yjs.files, seed), environment);
+      expect(loaded.updateOrder).toEqual([...updates].sort(byCounter).map((file) => file.path));
+      // Each device's files come in the order that device wrote them.
+      expect(byDevice(loaded.updateOrder)).toEqual(byDevice(updates.map((file) => file.path)));
+      loaded.doc.destroy();
+    }
   });
 
   it('M00-10b holds after merging what Loro holds, concurrent typing perhaps in another order', async () => {

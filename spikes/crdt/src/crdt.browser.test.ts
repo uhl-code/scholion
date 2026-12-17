@@ -144,4 +144,22 @@ describe('the origin private file system', () => {
     }
     await expect(readProjectFiles(root, 'm00-10-test')).rejects.toThrow();
   });
+
+  it('M00-10f reads the files of one CRDT only: Loro by default, Yjs when asked', async () => {
+    const root = await navigator.storage.getDirectory();
+    const [loro, other] = project.files;
+    if (loro === undefined || other === undefined) throw new Error('the project has no files');
+    const yjs = { path: other.path.replace(/\.loro$/, '.yjs'), bytes: other.bytes };
+    try {
+      await writeProjectFiles(root, 'm00-10f-test', [loro, yjs]);
+      expect((await readProjectFiles(root, 'm00-10f-test')).map((file) => file.path)).toEqual([
+        loro.path,
+      ]);
+      expect(
+        (await readProjectFiles(root, 'm00-10f-test', 'yjs')).map((file) => file.path),
+      ).toEqual([yjs.path]);
+    } finally {
+      await removeProjectFiles(root, 'm00-10f-test');
+    }
+  });
 });
