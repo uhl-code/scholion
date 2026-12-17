@@ -79,7 +79,7 @@ catalog:
   '@vitest/browser-playwright': 5.1.2
   # Starts Playwright's Chromium for the Lighthouse run (M00-15d).
   chrome-launcher: 1.2.3
-  dependency-cruiser: 18.9.0
+  dependency-cruiser: 18.9.1
   eslint: 10.16.0
   eslint-plugin-jsx-a11y: 6.10.2
   eslint-plugin-lingui: 0.16.0
