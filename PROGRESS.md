@@ -44,6 +44,7 @@ Details und Begründungen: [docs/decisions/README.md](docs/decisions/README.md).
 | D-10 | „HTTPS only“ auf `workers.dev` | HSTS plus die `.dev`-Endung (in jedem Browser nur HTTPS) genügt bis zur eigenen Domain; dann „Always Use HTTPS“ bei Cloudflare und ein Test auf die Umleitung | 2026-12-05 |
 | D-11 | Wer mergt Pull Requests | Claude mergt eigene PRs selbst, sobald sie erledigt und grün sind („nach den lege artis“); Bedingungen in `.claude/rules/github.md` | 2026-12-17 |
 | D-12 | Fragt Claude um Erlaubnis | nein, für Routinearbeit nicht mehr (Befehle, Pushes auf eigene Branches, PRs, Merge nach D-11); deine Wahl bleiben offene Entscheidungen und alles, was Geld kostet oder Konten anlegt | 2026-12-17 |
+| D-13 | Netzwerk der Cloud-Umgebung | uneingeschränkt („unrestricted“); was die Arbeit mindestens braucht, steht in `CLAUDE.md` | 2026-12-17 |
 
 ## Werkzeugversionen
 

@@ -23,7 +23,7 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 
 ## Maintainer decisions
 
-D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 and D-12 on 2026-12-17.
+D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 to D-13 on 2026-12-17.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -39,6 +39,7 @@ D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026
 | D-10 | "HTTPS only" while the app lives on `workers.dev` | **HSTS plus the `.dev` top-level domain**, which browsers know as HTTPS-only, until the own domain exists: `workers.dev` answers plain HTTP without a redirect, and a redirect would need Worker code. With the own domain, Cloudflare's "Always Use HTTPS" and a deployment test for the redirect ([encryption.md](../tech/encryption.md#in-transit-enc-09), M00-15c). |
 | D-11 | Who merges pull requests | **The agent merges its own pull requests** once they are done and every check is green ("lege artis"), without asking; the conditions — own work only, up to date with `main`, all checks green, nothing unresolved, no open decision or repository setting touched — are in [.claude/rules/github.md](../../.claude/rules/github.md). Direct pushes to `main` still need the maintainer, Renovate excepted. |
 | D-12 | Asking for permission | **The agent does not ask for permission** for routine work: commands, pushes to its own branches, pull requests and their merge under D-11. It still asks for choices that are the maintainer's: open decisions, anything that costs money or creates accounts. `.claude/settings.json` lists what runs without a prompt; Claude Code's auto mode refused a blanket allow, so the list grows rule by rule. |
+| D-13 | Network of the cloud environment | **Unrestricted**, the maintainer's choice. The minimum the work needs is recorded in `CLAUDE.md` ("Cloud sessions"); the tests' network guards are unaffected. |
 
 ## Writing an ADR
 
