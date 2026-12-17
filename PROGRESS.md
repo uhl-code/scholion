@@ -43,6 +43,7 @@ Details und Begründungen: [docs/decisions/README.md](docs/decisions/README.md).
 | D-09 | Lizenzen, die Entwicklungswerkzeuge mitbringen | BlueOak-1.0.0, CC0-1.0 und CC-BY-4.0 nur in Werkzeugen erlaubt; in der App braucht jede eine neue Entscheidung (architecture.md, Dependency policy) | 2026-11-29 |
 | D-10 | „HTTPS only“ auf `workers.dev` | HSTS plus die `.dev`-Endung (in jedem Browser nur HTTPS) genügt bis zur eigenen Domain; dann „Always Use HTTPS“ bei Cloudflare und ein Test auf die Umleitung | 2026-12-05 |
 | D-11 | Wer mergt Pull Requests | Claude mergt eigene PRs selbst, sobald sie erledigt und grün sind („nach den lege artis“); Bedingungen in `.claude/rules/github.md` | 2026-12-17 |
+| D-12 | Fragt Claude um Erlaubnis | nein, für Routinearbeit nicht mehr (Befehle, Pushes auf eigene Branches, PRs, Merge nach D-11); deine Wahl bleiben offene Entscheidungen und alles, was Geld kostet oder Konten anlegt | 2026-12-17 |
 
 ## Werkzeugversionen
 
@@ -133,7 +134,7 @@ Wird in M00-10 bis M00-12 ausgefüllt: Kurzfassung der Messungen, Entscheidung, 
 
 Neueste Einträge oben. Format: `JJJJ-MM-TT · Aufgabe · Was ist für Nutzer neu · Commit`
 
-- 2026-12-17 · — · Für Nutzer nichts; Arbeit in der Cloud: Claude mergt seine Pull Requests jetzt selbst, wenn sie erledigt und alle Prüfungen grün sind (deine Freigabe, D-11), und das Setup-Skript der Cloud-Umgebung installiert pnpm wieder (npm blockierte dessen Installationsskript) · `chore(claude): merge own pull requests when green`
+- 2026-12-17 · — · Für Nutzer nichts; Arbeit in der Cloud: Claude mergt seine Pull Requests jetzt selbst, wenn sie erledigt und alle Prüfungen grün sind (deine Freigabe, D-11), und fragt für Routinearbeit nicht mehr nach (D-12: Pushes auf eigene Branches und `gh api` laufen ohne Rückfrage), und das Setup-Skript der Cloud-Umgebung installiert pnpm wieder (npm blockierte dessen Installationsskript) · `chore(claude): merge own pull requests when green`
 - 2026-12-17 · — · Für Nutzer nichts; Umzug in die Cloud vorbereitet: Setup-Skript für die Cloud-Umgebung (Node 26, pnpm, Playwright-Browser), ein Start-Hook, der in Cloud-Sitzungen die Abhängigkeiten installiert, Claudes drei lokale Notizen (noreply-Adresse, Renovate-Freigabe, Grenzen des GitHub-Tokens) jetzt im Repo, und die Regel: In der Cloud pusht Claude eigene Branches und öffnet PRs, auf `main` nur mit dir · `chore(claude): prepare cloud sessions`
 
 - 2026-12-17 · M00-11 · Für Nutzer nichts; für dich im Spike-Labor die Seite „Sketch outliner“: eine Beispiel-Gliederung, die sich ganz per Tastatur bedienen lässt (Tasten stehen auf der Seite). Bestanden in allen drei Browser-Engines, aber mit eigenen Befehlen statt denen von flat-list; schwerste Befunde: Bei gleichzeitiger Arbeit zweier Geräte an der Gliederung geht Text verloren oder Blöcke verdoppeln sich, und `loro-prosemirror` löscht Inhalte, die es nicht kennt – Entscheidung in M00-11b. Aufgabe geteilt: Touch und echte Screenreader sind M00-11c. Neue Abhängigkeiten nur im Spike: `@tiptap/core` und `@tiptap/pm` 3.35.2, `prosemirror-flat-list` 0.7.8, `loro-prosemirror` 0.4.4 (alle MIT). · `feat(spikes): sketch outliner with Tiptap, own commands and loro-prosemirror (M00-11)`
