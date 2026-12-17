@@ -5,8 +5,10 @@
 # pnpm versions the repository pins (the image has Node 22 and 24) and Playwright's browsers with
 # their system libraries. Dependencies are installed per session by .claude/hooks/cloud-session-start.mjs.
 #
-# Keep the three versions in step with .node-version, package.json ("packageManager") and the
-# catalog in pnpm-workspace.yaml; the session hook says when they drift.
+# The versions come from the checkout (the script starts in the folder that holds it), so that a
+# Renovate update of .node-version, package.json ("packageManager") or the catalog in
+# pnpm-workspace.yaml needs no new copy of this script in the environment; the values below are the
+# fallback when the checkout is missing.
 #
 # Network: "Limited" with "Allow package managers" covers nodejs.org, the npm registry and Ubuntu's
 # archives; the browsers need cdn.playwright.dev and playwright.download.prss.microsoft.com as
@@ -16,6 +18,19 @@ set -euo pipefail
 NODE_VERSION=26.14.0
 PNPM_VERSION=12.26.0
 PLAYWRIGHT_VERSION=1.65.2
+repo=scholion
+if [ -f "${repo}/.node-version" ]; then
+  NODE_VERSION=$(tr -d '[:space:]' <"${repo}/.node-version")
+fi
+if [ -f "${repo}/package.json" ]; then
+  found=$(sed -n 's/.*"packageManager": *"pnpm@\([0-9][0-9.]*\)".*/\1/p' "${repo}/package.json")
+  PNPM_VERSION=${found:-${PNPM_VERSION}}
+fi
+if [ -f "${repo}/pnpm-workspace.yaml" ]; then
+  found=$(sed -n 's/^  playwright: *\([0-9][0-9.]*\) *$/\1/p' "${repo}/pnpm-workspace.yaml")
+  PLAYWRIGHT_VERSION=${found:-${PLAYWRIGHT_VERSION}}
+fi
+echo "Node ${NODE_VERSION}, pnpm ${PNPM_VERSION}, Playwright ${PLAYWRIGHT_VERSION}"
 
 node_dir=/opt/node26
 archive="node-v${NODE_VERSION}-linux-x64.tar.xz"
