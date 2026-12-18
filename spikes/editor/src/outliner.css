@@ -8,6 +8,8 @@
   font-feature-settings: 'liga' 0;
   outline: none;
   padding-block: 0.5rem;
+  /* The gutter of the top-level blocks' toggles (.sketch-block > li). */
+  padding-inline-start: 1.75rem;
 }
 
 .sketch-editor:focus-visible {
@@ -25,10 +27,16 @@
   padding: 0;
 }
 
+/* The marker column holds the toggle and the type letter, which zooms into the block. It reaches
+   back into a gutter by a negative margin – for a child its parent's marker column beside it, for a
+   top-level block the editor's padding – so that both are targets of at least 24 px (WCAG 2.5.8)
+   while each level still indents by 2.5 rem. The toggle stays in the flow: positioned out of it,
+   Firefox's ↑ from the start of a block sometimes stayed in the block (M00-11c). */
 .sketch-block > li {
   display: grid;
-  grid-template-columns: 2.75rem 1fr;
+  grid-template-columns: 4.5rem 1fr;
   align-items: start;
+  margin-inline-start: -1.75rem;
 }
 
 .sketch-content {
@@ -50,17 +58,33 @@
   display: flex;
   align-items: center;
   justify-content: end;
-  gap: 0.125rem;
   min-block-size: 2.25rem;
   padding-inline-end: 0.375rem;
   user-select: none;
 }
 
 .sketch-glyph {
-  inline-size: 1rem;
-  text-align: center;
-  font-weight: 600;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.25rem;
+  background: none;
   color: color-mix(in srgb, currentcolor 70%, transparent);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.sketch-glyph:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.sketch-glyph:focus-visible {
+  outline: 2px solid Highlight;
 }
 
 /* The letter of the type, with no text for assistive technology; a dot marks a thought. */
@@ -73,8 +97,10 @@
 }
 
 .sketch-toggle {
-  min-block-size: 1.75rem;
-  min-inline-size: 1.75rem;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  min-inline-size: 0;
+  min-block-size: 0;
   padding: 0;
   border: none;
   border-radius: 0.25rem;
@@ -140,6 +166,11 @@
   display: block;
 }
 
+/* Without a marker column, ancestors and the zoomed block reach back into no gutter. */
+.sketch-block:is(.is-zoom-ancestor, .is-zoom-root) > li {
+  margin-inline-start: 0;
+}
+
 /* The zoomed block keeps its type prefix for screen readers; glyph and toggle go. */
 .is-zoom-root > li > .sketch-marker {
   display: contents;
@@ -180,10 +211,135 @@
 }
 
 .sketch-breadcrumb button {
+  min-block-size: 1.5rem;
   border: none;
   background: none;
   color: LinkText;
+  text-align: start;
   text-decoration: underline;
   padding-inline: 0.25rem;
   cursor: pointer;
+}
+
+/* Touch (M00-11c). Vertical scrolling and zooming stay with the browser; horizontal movement is the
+   block swipe's (touch.ts), which the browser would otherwise take as a pan and cancel. The sketch
+   must therefore never need to scroll sideways (ADR-0004, gap 11). */
+.sketch-editor {
+  touch-action: pan-y pinch-zoom;
+}
+
+/* The block a swipe will indent or outdent when the finger lifts. */
+li[data-swipe] > .sketch-content > .sketch-line {
+  background: color-mix(in srgb, Highlight 18%, transparent);
+  border-radius: 0.25rem;
+}
+
+li[data-swipe='indent'] > .sketch-marker {
+  translate: 0.5rem;
+}
+
+li[data-swipe='outdent'] > .sketch-marker {
+  translate: -0.5rem;
+}
+
+[dir='rtl'] li[data-swipe='indent'] > .sketch-marker {
+  translate: -0.5rem;
+}
+
+[dir='rtl'] li[data-swipe='outdent'] > .sketch-marker {
+  translate: 0.5rem;
+}
+
+/* Touch targets of 44 px (accessibility.md) where the primary pointer is a finger: every row is as
+   high, toggle and letter fill the marker column, and the gutter grows with it; each level still
+   indents by 2.5 rem. A mouse keeps the compact rows. */
+@media (pointer: coarse) {
+  .sketch-editor {
+    padding-inline-start: 2.75rem;
+  }
+
+  .sketch-block > li {
+    grid-template-columns: 5.5rem 1fr;
+    margin-inline-start: -2.75rem;
+  }
+
+  .sketch-marker {
+    min-block-size: 2.75rem;
+    padding-inline-end: 0;
+  }
+
+  .sketch-glyph,
+  .sketch-toggle {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .sketch-toggle {
+    font-size: 1rem;
+  }
+
+  .sketch-line {
+    padding-block: 0.625rem;
+  }
+
+  .sketch-breadcrumb button {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+}
+
+/* The keyboard accessory bar (accessory-bar.ts): on the bottom edge of the visual viewport, lifted
+   above the on-screen keyboard by a transform, inside the safe areas. */
+.sketch-accessory {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-block: 0.25rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
+  padding-inline: max(0.25rem, env(safe-area-inset-left, 0px))
+    max(0.25rem, env(safe-area-inset-right, 0px));
+  background: Canvas;
+  border-block-start: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+.sketch-accessory[hidden] {
+  display: none;
+}
+
+.sketch-accessory button {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.375rem;
+  background: none;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.sketch-accessory button:active {
+  background: color-mix(in srgb, currentcolor 15%, transparent);
+}
+
+.sketch-accessory button:disabled {
+  color: color-mix(in srgb, currentcolor 40%, transparent);
+  cursor: default;
+}
+
+/* Indent, outdent, undo and redo point the other way in right-to-left text. */
+[dir='rtl']
+  .sketch-accessory
+  :is([data-action='indent'], [data-action='outdent'], [data-action='undo'], [data-action='redo'])
+  > span {
+  display: inline-block;
+  scale: -1 1;
+}
+
+/* Room below the sketch for its last lines to scroll above the bar. */
+[data-accessory-bar] {
+  padding-block-end: 3.5rem;
 }

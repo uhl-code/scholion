@@ -79,6 +79,9 @@ export const VISUAL_PREFIX = 'visual-';
  */
 const OWN_PROJECTS = ['guards/**', 'visual/**', 'perf/**', 'deployment/**'];
 
+/** Folders whose specs need a touch screen, so only phone and tablet projects run them. */
+const TOUCH_ONLY = ['lab/**'];
+
 /**
  * The projects of a run:
  * - `chromium-phone` … `webkit-desktop` for the engines that run here;
@@ -98,7 +101,7 @@ export function projects(
     ...engines.flatMap((engine) =>
       FORM_FACTORS.map((formFactor) => ({
         name: `${engine}-${formFactor}`,
-        testIgnore: OWN_PROJECTS,
+        testIgnore: SIZES[formFactor].touch ? OWN_PROJECTS : [...OWN_PROJECTS, ...TOUCH_ONLY],
         use: deviceOptions(engine, formFactor),
       })),
     ),

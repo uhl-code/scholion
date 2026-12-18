@@ -1,5 +1,6 @@
 // One sketch editor (editor.md, "Editor instances"): a Tiptap editor bound with loro-prosemirror to
-// the Loro map of a sketch, with the outliner's keys, block IDs, zoom and what screen readers need.
+// the Loro map of a sketch, with the outliner's keys, its touch gestures and keyboard accessory bar,
+// block IDs, zoom and what screen readers need.
 // Tiptap's core extensions stay (editable state, focus events, clipboard text); its injected
 // stylesheet does not, because the lab's policy allows no inline styles (outliner.css has the
 // rules).
@@ -10,18 +11,20 @@
 import { Editor, Extension } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
-import { LoroSyncPlugin, LoroUndoPlugin } from 'loro-prosemirror';
+import { LoroSyncPlugin, LoroUndoPlugin, redo, undo } from 'loro-prosemirror';
 import {
   createListClipboardPlugin,
   createSafariInputMethodWorkaroundPlugin,
 } from 'prosemirror-flat-list';
+import { createAccessoryBar } from './accessory-bar.ts';
 import { collapsePlugin } from './collapse.ts';
-import { sketchKeys } from './commands.ts';
+import { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
 import { blockIds, type RandomBytes } from './ids.ts';
 import { ENGLISH_LABELS, ItemView, type SketchLabels } from './item-view.ts';
 import { sketchNodes } from './schema.ts';
 import { structurePlugin } from './structure.ts';
-import { createUndoManager, groupedKeys } from './undo.ts';
+import { swipePlugin } from './touch.ts';
+import { createUndoManager, grouped, groupedKeys } from './undo.ts';
 import { setZoom, zoomPath, zoomPlugin } from './zoom.ts';
 
 export interface SketchEditorOptions {
@@ -58,7 +61,7 @@ function breadcrumb(
   nav: HTMLElement,
   path: readonly { id: string; text: string }[],
   labels: SketchLabels,
-  zoomTo: (id: string | null) => void,
+  zoomTo: (id: string | null, focus: boolean) => void,
 ): void {
   const document = nav.ownerDocument;
   nav.hidden = path.length === 0;
@@ -74,8 +77,14 @@ function breadcrumb(
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = text;
+      let finger = false;
+      button.addEventListener('pointerdown', (event) => {
+        finger = event.pointerType === 'touch' || event.pointerType === 'pen';
+      });
       button.addEventListener('click', () => {
-        zoomTo(id);
+        // Keys and a mouse go back to the text; a finger does not open the on-screen keyboard.
+        zoomTo(id, !finger);
+        finger = false;
       });
       li.append(button);
     }
@@ -98,6 +107,15 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
   const mount = document.createElement('div');
   options.element.replaceChildren(nav, mount);
   const undoManager = createUndoManager(options.doc);
+  // Gestures and the accessory bar run the keys' commands, each an undo step of its own as a key's.
+  const touchCommands = {
+    indent: grouped(undoManager, indent),
+    outdent: grouped(undoManager, outdent),
+    moveUp: grouped(undoManager, moveUp),
+    moveDown: grouped(undoManager, moveDown),
+    undo,
+    redo,
+  };
 
   const Outliner = Extension.create({
     name: 'sketchOutliner',
@@ -106,6 +124,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     addProseMirrorPlugins() {
       return [
         keymap(groupedKeys(undoManager, sketchKeys)),
+        swipePlugin(touchCommands),
         blockIds(options.random),
         structurePlugin(),
         zoomPlugin(),
@@ -146,9 +165,12 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     },
   });
 
-  const zoomTo = (id: string | null): void => {
+  const accessoryBar = createAccessoryBar(editor, touchCommands, labels);
+  options.element.append(accessoryBar.element);
+
+  const zoomTo = (id: string | null, focus = true): void => {
     setZoom(id)(editor.state, editor.view.dispatch);
-    editor.view.focus();
+    if (focus) editor.view.focus();
   };
   let shown = '[]';
   const onTransaction = (): void => {
@@ -171,6 +193,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     zoomTo,
     destroy: () => {
       editor.off('transaction', onTransaction);
+      accessoryBar.destroy();
       editor.destroy();
       options.element.replaceChildren();
     },

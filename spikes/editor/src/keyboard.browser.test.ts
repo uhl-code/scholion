@@ -271,14 +271,16 @@ describe('what assistive technology learns', () => {
     const top = page.getByRole('listitem', { level: 1 });
     await expect.element(top.first()).toHaveAttribute('aria-posinset', '1');
     await expect.element(top.first()).toHaveAttribute('aria-setsize', '2');
-    // The visible "?" is drawn by CSS and hidden from assistive technology; the prefix comes
-    // before the text. Each block's list says it is one, for WebKit.
+    // The visible "?" is drawn by CSS with empty alternative text on the marker, a button that
+    // zooms (M00-11c) and that Tab passes by like the toggle; the prefix comes before the text.
+    // Each block's list says it is one, for WebKit.
     const first = top.first().element();
     expect(first.querySelector('.visually-hidden')?.textContent).toBe('Question: ');
     expect(first.textContent).toContain('Question: question');
-    const glyph = first.querySelector('[aria-hidden="true"]');
+    const glyph = first.querySelector('button[aria-label="Zoom in"]');
     expect(glyph?.getAttribute('data-glyph')).toBe('?');
     expect(glyph?.textContent).toBe('');
+    expect(glyph?.getAttribute('tabindex')).toBe('-1');
     expect(first.parentElement?.getAttribute('role')).toBe('list');
     const nested = page.getByRole('listitem', { level: 2 });
     expect(nested.element().textContent).toContain('answer');

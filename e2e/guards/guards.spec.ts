@@ -59,6 +59,15 @@ test('M00-13a, M00-13d requests on loopback pass the guards from the page and fr
   }
 });
 
+test('M00-11c a console error that the spec names as known passes the console guard', () => {
+  for (const engine of enginesHere().engines) {
+    expect(outcomeOf(engine, 'passes: a console error the spec names as known'), engine).toEqual({
+      status: 'expected',
+      messages: [],
+    });
+  }
+});
+
 interface Guarded {
   readonly name: string;
   readonly fixture: string;
@@ -75,6 +84,12 @@ const GUARDED: readonly Guarded[] = [
     fixture: 'fails: console.error',
     guard: 'Console',
     line: 'console.error: M00-13a deliberate console error',
+  },
+  {
+    name: 'M00-11c a console error fails its test even when the spec names another as known',
+    fixture: 'fails: a console error other than the one the spec names',
+    guard: 'Console',
+    line: 'console.error: M00-11c known console error, and more',
   },
   {
     name: 'M00-13a a page that logs a console warning fails its test',

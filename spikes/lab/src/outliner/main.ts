@@ -1,5 +1,5 @@
 // Entry of the page outliner/index.html: the sketch outliner of M00-11 on an example outline, for
-// trying it by keyboard, touch and screen reader on the devices (M00-11c).
+// trying it by keyboard and touch (M00-11c) and with screen readers on the devices (M00-11d).
 import '@scholion/spike-editor/outliner.css';
 import { startLoro } from '@scholion/spike-crdt';
 import { createSketchEditor } from '@scholion/spike-editor';

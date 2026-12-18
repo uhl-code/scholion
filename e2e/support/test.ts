@@ -10,7 +10,7 @@ import {
   networkReport,
   startNetworkTrap,
 } from '@scholion/test-utils/network';
-import { watchConsole } from './console-guard.ts';
+import { type ConsoleException, watchConsole } from './console-guard.ts';
 
 // A spec's own Node code (a plain fetch, an npm client) bypasses the browser's proxy; this guard
 // stops it in the process itself, from the moment a spec imports this file.
@@ -25,9 +25,16 @@ interface WorkerFixtures {
 
 interface TestFixtures {
   networkGuard: undefined;
+  /**
+   * Console messages a spec expects, each with the record of its known bug; never for the app,
+   * whose definition of done allows no console error or warning. Set with `test.use`.
+   */
+  consoleExceptions: readonly ConsoleException[];
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
+  consoleExceptions: [[], { option: true }],
+
   networkTrap: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern; the trap has none
     async ({}, use) => {
@@ -80,8 +87,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  context: async ({ context }, use) => {
-    const guard = watchConsole(context);
+  context: async ({ context, consoleExceptions }, use) => {
+    const guard = watchConsole(context, consoleExceptions);
     await use(context);
     const report = guard.report();
     if (report.length > 0) throw new Error(report.join('\n'));
