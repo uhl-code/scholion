@@ -93,7 +93,7 @@ catalog:
   # Binds a ProseMirror editor to a Loro container (ADR-0003, editor.md); editor spike (M00-11) only.
   loro-prosemirror: 0.4.4
   playwright: 1.66.0
-  prettier: 3.10.2
+  prettier: 3.10.3
   # The outliner's list node, list markup and clipboard (ADR-0004, editor.md); editor spike (M00-11)
   # only — its commands do not fit the sketch schema.
   prosemirror-flat-list: 0.7.8
