@@ -8,6 +8,7 @@ import type { Decoration, EditorView, NodeView } from '@tiptap/pm/view';
 import { setCollapsedAt } from './collapse.ts';
 import { type BlockType, isBlockType } from './schema.ts';
 import { type Place, placeOf } from './structure.ts';
+import { setZoom } from './zoom.ts';
 
 /** Words the view shows or announces; the spike's are English, M01 takes them from the catalogs. */
 export interface SketchLabels {
@@ -15,8 +16,19 @@ export interface SketchLabels {
   readonly types: Readonly<Record<BlockType, string>>;
   readonly collapse: string;
   readonly expand: string;
+  /** The marker's name: tapping or clicking it zooms into the block. */
+  readonly zoomIn: string;
   readonly sketch: string;
   readonly breadcrumb: string;
+  /** The keyboard accessory bar (accessory-bar.ts) and its buttons. */
+  readonly accessory: string;
+  readonly indent: string;
+  readonly outdent: string;
+  readonly undo: string;
+  readonly redo: string;
+  readonly moveUp: string;
+  readonly moveDown: string;
+  readonly hideKeyboard: string;
 }
 
 export const ENGLISH_LABELS: SketchLabels = {
@@ -36,8 +48,17 @@ export const ENGLISH_LABELS: SketchLabels = {
   },
   collapse: 'Collapse',
   expand: 'Expand',
+  zoomIn: 'Zoom in',
   sketch: 'Sketch',
   breadcrumb: 'Zoom path',
+  accessory: 'Editing',
+  indent: 'Indent',
+  outdent: 'Outdent',
+  undo: 'Undo',
+  redo: 'Redo',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  hideKeyboard: 'Hide keyboard',
 };
 
 /** The marker a sighted reader sees, the letters of the project files' markers (vault-format.md). */
@@ -61,7 +82,7 @@ export class ItemView implements NodeView {
   readonly contentDOM: HTMLDivElement;
   readonly #item: HTMLLIElement;
   readonly #toggle: HTMLButtonElement;
-  readonly #glyph: HTMLSpanElement;
+  readonly #glyph: HTMLButtonElement;
   readonly #prefix: HTMLSpanElement;
   readonly #labels: SketchLabels;
   #node: PmNode;
@@ -97,10 +118,21 @@ export class ItemView implements NodeView {
       if (pos === undefined) return;
       setCollapsedAt(view, pos, !this.#node.attrs['collapsed']);
     });
-    this.#glyph = document.createElement('span');
-    // The letter is drawn by CSS from `data-glyph`, so it is no text of the editor's value either.
+    // The marker zooms into the block (principles-and-layout.md, "Sketch"), as a button like the
+    // toggle: out of the tab order, keys have Mod+Shift+. The letter is drawn by CSS from
+    // `data-glyph` with empty alternative text, so it is neither read nor text of the editor's value.
+    this.#glyph = document.createElement('button');
+    this.#glyph.type = 'button';
     this.#glyph.className = 'sketch-glyph';
-    this.#glyph.ariaHidden = 'true';
+    this.#glyph.tabIndex = -1;
+    this.#glyph.ariaLabel = labels.zoomIn;
+    this.#glyph.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+    });
+    this.#glyph.addEventListener('click', () => {
+      // No focus: a tap zooms without opening the on-screen keyboard.
+      setZoom(String(this.#node.attrs['id']))(view.state, view.dispatch);
+    });
     this.#prefix = document.createElement('span');
     this.#prefix.className = 'visually-hidden';
     marker.append(this.#toggle, this.#glyph, this.#prefix);
@@ -141,9 +173,12 @@ export class ItemView implements NodeView {
       this.#labels.types[type] === '' ? '' : `${this.#labels.types[type]} `;
   }
 
-  /** Marker clicks are the view's own; everything else in the block belongs to ProseMirror. */
+  /** The marker's buttons are the view's own; everything else in the block belongs to ProseMirror. */
   stopEvent(event: Event): boolean {
-    return event.target instanceof Node && this.#toggle.contains(event.target);
+    const { target } = event;
+    return (
+      target instanceof Node && (this.#toggle.contains(target) || this.#glyph.contains(target))
+    );
   }
 
   ignoreMutation(mutation: MutationRecord | { type: 'selection'; target: Node }): boolean {

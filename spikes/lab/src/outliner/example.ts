@@ -1,5 +1,5 @@
 // The example outline of the lab's outliner page: a short legal argument with every kind of block
-// the screen-reader checklist of M00-11c asks about (types, levels, a collapsed block).
+// the screen-reader checklist of M00-11d asks about (types, levels, a collapsed block).
 import type { JSONContent } from '@scholion/spike-editor';
 
 const block = (

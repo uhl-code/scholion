@@ -1,6 +1,6 @@
-// Fixture tests of the guards, run by e2e/guards/guards.spec.ts in a nested Playwright. The first
-// must pass; every other one must fail, and only because a guard saw what it did — each catches
-// its own errors, so no other assertion can make it fail.
+// Fixture tests of the guards, run by e2e/guards/guards.spec.ts in a nested Playwright. Those whose
+// titles start with "passes:" must pass; every other one must fail, and only because a guard saw
+// what it did — each catches its own errors, so no other assertion can make it fail.
 import { createServer } from 'node:http';
 import { expect, test } from '../../support/test.ts';
 
@@ -62,6 +62,29 @@ test('fails: console.error', async ({ page }) => {
   await page.goto(origin());
   await page.evaluate(() => {
     console.error('M00-13a deliberate console error');
+  });
+});
+
+test.describe('with a console exception', () => {
+  test.use({
+    consoleExceptions: [
+      { line: 'console.error: M00-11c known console error', reason: 'the guards self-test' },
+    ],
+  });
+
+  test('passes: a console error the spec names as known', async ({ page }) => {
+    await page.goto(origin());
+    await page.evaluate(() => {
+      console.error('M00-11c known console error');
+    });
+  });
+
+  test('fails: a console error other than the one the spec names', async ({ page }) => {
+    await page.goto(origin());
+    await page.evaluate(() => {
+      console.error('M00-11c known console error');
+      console.error('M00-11c known console error, and more');
+    });
   });
 });
 

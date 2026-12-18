@@ -66,8 +66,14 @@ describe('the Playwright projects', () => {
 
   it('M00-13a, M00-15c device projects leave the guards self-test and the deployment test alone', () => {
     const all = projects(ENGINES, SERVER);
-    expect(all.slice(0, 9).map(({ testIgnore }) => testIgnore)).toEqual(
-      Array.from({ length: 9 }, () => ['guards/**', 'visual/**', 'perf/**', 'deployment/**']),
+    const own = ['guards/**', 'visual/**', 'perf/**', 'deployment/**'];
+    expect(all.slice(0, 9).map(({ name, testIgnore }) => [name, testIgnore])).toEqual(
+      ENGINES.flatMap((engine) => [
+        [`${engine}-phone`, own],
+        [`${engine}-tablet`, own],
+        // M00-11c: the touch path of the lab's outliner needs a touch screen.
+        [`${engine}-desktop`, [...own, 'lab/**']],
+      ]),
     );
     // No project of the guarded configuration runs a spec that reaches the network.
     for (const { testMatch } of all) expect(String(testMatch)).not.toMatch(/deployment/);
