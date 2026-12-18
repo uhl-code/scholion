@@ -98,7 +98,7 @@ Each item shows a one-line description in the UI language. The first eight are a
 
 | Gesture | Where | Action |
 |---|---|---|
-| Swipe right / left on a block | Sketch | Indent / outdent (with haptic tick where available) |
+| Swipe right / left on a block | Sketch | Indent / outdent (with a haptic tick in the native shells, [design-system.md](design-system.md#imagery-app-icon-and-sound)) |
 | Long press | Block, paragraph | Context menu (type, move, history, AI, delete) |
 | Long press + drag | Block | Move |
 | Two-finger tap | Anywhere | Undo (iPadOS convention); three-finger swipe follows OS undo where available |

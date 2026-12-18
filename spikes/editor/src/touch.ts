@@ -2,11 +2,12 @@
 // indents or outdents it, toward the inline end indenting, so that right-to-left text swipes the
 // other way. The gesture starts only after 12 px of clearly horizontal movement and never from the
 // screen edge, where the system's back and forward gestures and the sidebar's live; it acts when the
-// finger lifts. Only fingers swipe: a pen writes (iPadOS Scribble), a mouse selects. The editor's
-// `touch-action: pan-y pinch-zoom` (outliner.css) keeps vertical scrolling and zooming with the
-// browser and hands horizontal movement to this plugin, which the browser would otherwise take as a
-// pan and cancel the pointer.
-import { type Command, Plugin, TextSelection } from '@tiptap/pm/state';
+// finger lifts, and only a move that can happen is shown. Only fingers swipe: a pen writes (iPadOS
+// Scribble), a mouse selects. No haptic tick: design-system.md keeps haptics to the native shells,
+// whose system setting governs them. The editor's `touch-action: pan-y pinch-zoom` (outliner.css)
+// keeps vertical scrolling and zooming with the browser and hands horizontal movement to this
+// plugin, which the browser would otherwise take as a pan and cancel the pointer.
+import { type Command, Plugin, type Selection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { findBlock } from './zoom.ts';
 
@@ -35,6 +36,9 @@ interface Gesture {
   readonly y: number;
   readonly block: HTMLElement;
   phase: 'pending' | 'swiping';
+  /** The way the finger points now, judged once per change. */
+  judged: Direction | null;
+  /** What lifting the finger would do: the judged direction if its command can run. */
   direction: Direction | null;
 }
 
@@ -48,38 +52,43 @@ function nearScreenEdge(event: PointerEvent, window: Window): boolean {
 }
 
 /**
- * A short tick where the device can vibrate (Android; not iOS). Chromium refuses it, with a console
- * warning, before the user has interacted with the page, so it is asked only after.
+ * Where a swipe's command runs for the block shown by `element`: on the selection if it touches the
+ * block's line, so that a swipe over selected blocks moves them all, otherwise on a caret in the
+ * block where the finger went down. Null when the block is gone.
  */
-function tick(navigator: Navigator): void {
-  if (!('vibrate' in navigator) || !navigator.userActivation.hasBeenActive) return;
-  navigator.vibrate(10);
-}
-
-/**
- * Runs `command` on the block shown by `element`: on the selection if it touches the block's line,
- * so that a swipe over selected blocks moves them all, otherwise with the caret put in the block,
- * where the finger went down.
- */
-function onBlock(
+function selectionFor(
   view: EditorView,
   element: HTMLElement,
   point: { left: number; top: number },
-  command: Command,
-): boolean {
+): Selection | null {
   const id = element.dataset['blockId'];
   const block = id === undefined ? null : findBlock(view.state.doc, id);
   const line = block?.node.firstChild;
-  if (block === null || line === null || line === undefined) return false;
+  if (block === null || line === null || line === undefined) return null;
   const lineStart = block.pos + 2;
   const lineEnd = block.pos + line.nodeSize;
-  const { from, to } = view.state.selection;
-  if (to < lineStart || from > lineEnd) {
-    const at = view.posAtCoords(point)?.pos;
-    const pos = at !== undefined && at >= lineStart && at <= lineEnd ? at : lineStart;
-    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
-  }
-  return command(view.state, view.dispatch, view);
+  const { selection, doc } = view.state;
+  if (selection.to >= lineStart && selection.from <= lineEnd) return selection;
+  const at = view.posAtCoords(point)?.pos;
+  return TextSelection.create(
+    doc,
+    at !== undefined && at >= lineStart && at <= lineEnd ? at : lineStart,
+  );
+}
+
+/** Whether `command` would change anything with `selection`; nothing is dispatched. */
+function canRun(view: EditorView, selection: Selection, command: Command): boolean {
+  const { state } = view;
+  const there = selection.eq(state.selection)
+    ? state
+    : state.apply(state.tr.setSelection(selection));
+  return command(there);
+}
+
+/** Runs `command` with `selection`, moving the caret first where it must. */
+function run(view: EditorView, selection: Selection, command: Command): void {
+  if (!selection.eq(view.state.selection)) view.dispatch(view.state.tr.setSelection(selection));
+  command(view.state, view.dispatch, view);
 }
 
 /** Swipe on a block to indent or outdent it (interaction.md, "Touch gestures"). */
@@ -118,6 +127,7 @@ export function swipePlugin(commands: SwipeCommands): Plugin {
           y: event.clientY,
           block,
           phase: 'pending',
+          judged: null,
           direction: null,
         };
       };
@@ -137,11 +147,18 @@ export function swipePlugin(commands: SwipeCommands): Plugin {
           gesture.phase = 'swiping';
         }
         if (Math.abs(across) < SWIPE_START_PX) {
+          gesture.judged = null;
           show(null);
           return;
         }
         const rtl = window?.getComputedStyle(gesture.block).direction === 'rtl';
-        show(across > 0 !== rtl ? 'indent' : 'outdent');
+        const direction: Direction = across > 0 !== rtl ? 'indent' : 'outdent';
+        if (direction === gesture.judged) return;
+        gesture.judged = direction;
+        // Only a move that can happen is shown: a first child cannot go deeper, a top-level block
+        // not further out, and the zoomed block not at all.
+        const selection = selectionFor(view, gesture.block, { left: gesture.x, top: gesture.y });
+        show(selection !== null && canRun(view, selection, commands[direction]) ? direction : null);
       };
 
       const up = (event: PointerEvent): void => {
@@ -149,9 +166,8 @@ export function swipePlugin(commands: SwipeCommands): Plugin {
         const { direction, block, x, y } = gesture;
         end();
         if (direction === null) return;
-        if (onBlock(view, block, { left: x, top: y }, commands[direction]) && window !== null) {
-          tick(window.navigator);
-        }
+        const selection = selectionFor(view, block, { left: x, top: y });
+        if (selection !== null) run(view, selection, commands[direction]);
       };
 
       const cancel = (event: PointerEvent): void => {

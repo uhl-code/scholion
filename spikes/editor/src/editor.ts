@@ -8,7 +8,7 @@
 // loro-prosemirror imports the bare `loro-crdt`, whose browser entry blocks the main thread while
 // it loads (spikes/crdt/src/loro.ts); the lab and the browser tests resolve it to `loro-crdt/web`,
 // so that the binding and the document share one Loro, started once with startLoro.
-import { Editor, Extension } from '@tiptap/core';
+import { Editor, Extension, type JSONContent } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
 import { LoroSyncPlugin, LoroUndoPlugin, redo, undo } from 'loro-prosemirror';
@@ -44,6 +44,8 @@ export interface SketchEditor {
   /** Resolves once loro-prosemirror has read the Loro map into the editor. */
   readonly ready: Promise<void>;
   zoomTo(id: string | null): void;
+  /** Opens `content` as where the sketch starts: no edit, so nothing undo could take back. */
+  load(content: JSONContent): void;
   destroy(): void;
 }
 
@@ -81,9 +83,10 @@ function breadcrumb(
       button.addEventListener('pointerdown', (event) => {
         finger = event.pointerType === 'touch' || event.pointerType === 'pen';
       });
-      button.addEventListener('click', () => {
-        // Keys and a mouse go back to the text; a finger does not open the on-screen keyboard.
-        zoomTo(id, !finger);
+      button.addEventListener('click', (event) => {
+        // Keys and a mouse go back to the text; a finger does not open the on-screen keyboard. A
+        // click without a pointer (detail 0) came from a key or assistive technology.
+        zoomTo(id, event.detail === 0 || !finger);
         finger = false;
       });
       li.append(button);
@@ -191,6 +194,12 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     editor,
     ready,
     zoomTo,
+    load: (content) => {
+      // loro-prosemirror commits while the transaction is dispatched, so the load is on the undo
+      // stack now; one tap on Undo would empty the sketch.
+      editor.commands.setContent(content);
+      undoManager.clear();
+    },
     destroy: () => {
       editor.off('transaction', onTransaction);
       accessoryBar.destroy();

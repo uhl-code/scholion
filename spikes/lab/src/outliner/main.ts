@@ -19,4 +19,4 @@ const sketch = createSketchEditor({
   lang: 'en',
 });
 await sketch.ready;
-sketch.editor.commands.setContent(EXAMPLE);
+sketch.load(EXAMPLE);
