@@ -53,7 +53,8 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      // The spike lab's build with the headers of its deployment (support/lab.ts); M00-16 removes it.
+      // The spike lab's build, with the headers of its deployment from its own vite.config.ts
+      // (support/lab.ts names the port); M00-16 removes it.
       command: `pnpm --dir ../spikes/lab exec vite preview --host 127.0.0.1 --port ${String(LAB_PORT)} --strictPort`,
       url: LAB_ORIGIN,
       reuseExistingServer: false,

@@ -5,6 +5,7 @@
 // browser then also applies the editor's `touch-action` — and in Firefox and WebKit, which have no
 // such protocol here, it is the pointer events a finger would cause, dispatched on the block.
 import type { Locator, Page } from '@playwright/test';
+import { expectNoAxeViolations } from '../support/axe.ts';
 import { LAB_ORIGIN } from '../support/lab.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -34,6 +35,8 @@ interface Swipe {
   readonly along?: number;
   /** Where the finger goes down, if not inside the text near its start. */
   readonly x?: number;
+  /** Runs while the finger rests, before it lifts. */
+  readonly beforeLift?: () => Promise<void>;
 }
 
 async function swipe(page: Page, browserName: string, target: Locator, move: Swipe): Promise<void> {
@@ -71,6 +74,7 @@ async function swipe(page: Page, browserName: string, target: Locator, move: Swi
       touchPoints: [rest],
       timestamp: at(points.length + REST_FRAMES),
     });
+    await move.beforeLift?.();
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchEnd',
       touchPoints: [],
@@ -88,6 +92,7 @@ async function swipe(page: Page, browserName: string, target: Locator, move: Swi
   });
   await target.dispatchEvent('pointerdown', pointer(x, y));
   for (const point of points) await target.dispatchEvent('pointermove', pointer(point.x, point.y));
+  await move.beforeLift?.();
   const last = points.at(-1) ?? { x, y };
   await target.dispatchEvent('pointerup', pointer(last.x, last.y));
 }
@@ -98,6 +103,23 @@ const line = (page: Page, text: string) => page.getByText(text, { exact: true })
 const blockOf = (page: Page, text: string) => line(page, text).locator('xpath=ancestor::li[1]');
 const levelOf = (page: Page, text: string) => blockOf(page, text).getAttribute('aria-level');
 const bar = (page: Page) => page.getByRole('toolbar', { name: 'Editing' });
+
+/** How far the caret's bottom lies above the bar's top; negative when the bar covers it. */
+async function caretClearance(page: Page): Promise<number> {
+  const top = (await bar(page).boundingBox())?.y ?? 0;
+  const bottom = await page.evaluate(() => {
+    const selection = document.getSelection();
+    if (selection === null || selection.rangeCount === 0) return Number.POSITIVE_INFINITY;
+    const range = selection.getRangeAt(0);
+    const rect = range.getClientRects()[0] ?? range.getBoundingClientRect();
+    if (rect.height > 0) return rect.bottom;
+    // A collapsed range at a line's edge has no box in some engines: take the caret's line.
+    const anchor = selection.anchorNode;
+    const element = anchor instanceof Element ? anchor : (anchor?.parentElement ?? null);
+    return element?.closest('p')?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY;
+  });
+  return top - bottom;
+}
 
 const CLAIM = 'Yes: the estate passes as a whole, debts included.';
 const CONTRA = 'Unless the obligation was strictly personal.';
@@ -159,6 +181,46 @@ test('M00-11c a swipe starts only after 12 px of clearly horizontal movement and
   expect(after).toEqual(before);
 });
 
+test('M00-11c a swipe shows only a move that can happen, before the finger lifts', async ({
+  page,
+  browserName,
+}) => {
+  const QUESTION = 'Does the heir have to perform the contract?';
+  // The first block cannot go deeper: nothing is shown, nothing happens.
+  await swipe(page, browserName, line(page, QUESTION), {
+    across: 60,
+    beforeLift: async () => {
+      await expect(blockOf(page, QUESTION)).not.toHaveAttribute('data-swipe');
+    },
+  });
+  await expect(blockOf(page, QUESTION)).toHaveAttribute('aria-level', '1');
+
+  await swipe(page, browserName, line(page, CONTRA), {
+    across: 60,
+    beforeLift: async () => {
+      await expect(blockOf(page, CONTRA)).toHaveAttribute('data-swipe', 'indent');
+      await expect(blockOf(page, CONTRA)).toHaveAttribute('aria-level', '2');
+    },
+  });
+  await expect(blockOf(page, CONTRA)).not.toHaveAttribute('data-swipe');
+  await expect(blockOf(page, CONTRA)).toHaveAttribute('aria-level', '3');
+});
+
+test('M00-11c in right-to-left text a swipe to the left indents, to the right outdents', async ({
+  page,
+  browserName,
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
+  // From the middle of the screen, where right-aligned text keeps the line under the finger.
+  const x = (page.viewportSize()?.width ?? 0) / 2;
+  await swipe(page, browserName, line(page, CONTRA), { across: -60, x });
+  await expect(blockOf(page, CONTRA)).toHaveAttribute('aria-level', '3');
+  await swipe(page, browserName, line(page, CONTRA), { across: 60, x });
+  await expect(blockOf(page, CONTRA)).toHaveAttribute('aria-level', '2');
+});
+
 test('M00-11c tapping the marker zooms into the block without opening the keyboard, the toggle collapses it', async ({
   page,
 }) => {
@@ -168,6 +230,7 @@ test('M00-11c tapping the marker zooms into the block without opening the keyboa
   await expect(line(page, DEFINITION)).toBeHidden();
   await expect(line(page, LIABILITY)).toBeVisible();
   await expect(editor(page)).not.toBeFocused();
+  await expectNoAxeViolations(page);
   for (const entry of await path.getByRole('button').all()) {
     const box = await entry.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(44);
@@ -196,6 +259,9 @@ test('M00-11c the accessory bar shows while editing by touch and runs the struct
   await expect(bar(page)).toBeVisible();
   const button = (name: string) => bar(page).getByRole('button', { name, exact: true });
   const topLevel = page.getByRole('listitem', { level: 1 });
+  // Loading the example is no edit: nothing to undo yet.
+  await expect(button('Undo')).toBeDisabled();
+  await expectNoAxeViolations(page);
 
   await button('Indent').tap();
   // Under the collapsed block above it, which opens.
@@ -226,9 +292,24 @@ test('M00-11c the accessory bar shows while editing by touch and runs the struct
   await expect(bar(page)).toBeHidden();
 });
 
-test('M00-11c markers, toggles and the accessory bar are touch targets of at least 44 × 44 px', async ({
+test('M00-11c the accessory bar never covers the line the caret is in', async ({ page }) => {
+  // The last block sits at the bottom of the screen, where the bar appears.
+  await line(page, DEFINITION).tap();
+  await expect(bar(page)).toBeVisible();
+  await expect.poll(() => caretClearance(page)).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press('End');
+  await page.keyboard.type(', and a legatee is not an heir');
+  await expect.poll(() => caretClearance(page)).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('A new block');
+  await expect.poll(() => caretClearance(page)).toBeGreaterThanOrEqual(0);
+});
+
+test('M00-11c markers, toggles and the accessory bar are touch targets of at least 44 × 44 px, the bar within 320 px', async ({
   page,
 }) => {
+  // The narrowest screen the app supports (AGENTS.md): the whole bar stays on it.
+  await page.setViewportSize({ width: 320, height: 640 });
   await line(page, DEFINITION).tap();
   await expect(bar(page)).toBeVisible();
   const targets = [
@@ -241,5 +322,11 @@ test('M00-11c markers, toggles and the accessory bar are touch targets of at lea
     const name = await target.getAttribute('aria-label');
     expect(box?.width, `${name ?? 'button'} width`).toBeGreaterThanOrEqual(44);
     expect(box?.height, `${name ?? 'button'} height`).toBeGreaterThanOrEqual(44);
+  }
+  for (const target of await bar(page).getByRole('button').all()) {
+    const box = await target.boundingBox();
+    const name = await target.getAttribute('aria-label');
+    expect(box?.x, `${name ?? 'button'} start`).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0), `${name ?? 'button'} end`).toBeLessThanOrEqual(320);
   }
 });

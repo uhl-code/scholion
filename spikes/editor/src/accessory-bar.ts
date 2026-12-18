@@ -108,20 +108,52 @@ export function createAccessoryBar(
     }
   };
 
+  let touch = window?.matchMedia('(pointer: coarse)').matches ?? false;
+  let shown = false;
+  let lifted = 0;
+
+  /** The caret and lift last scrolled for, so that a caret no scroll can free is tried once. */
+  let revealed: { readonly head: number; readonly lifted: number } | null = null;
+
+  /**
+   * Brings the caret's line above the bar where the bar covers it: showing or lifting the bar
+   * scrolls nothing, a tap moves the caret without ProseMirror scrolling, and a browser scrolling
+   * the caret into view itself does not know the bar. After layout, so that both are measured
+   * where they are.
+   */
+  const reveal = (): void => {
+    window?.requestAnimationFrame(() => {
+      if (!shown || !editor.isFocused) return;
+      const { head } = view.state.selection;
+      if (revealed?.head === head && revealed.lifted === lifted) return;
+      const covered =
+        view.coordsAtPos(head, 1).bottom - (bar.getBoundingClientRect().top - CARET_GAP_PX);
+      if (covered <= 0) return;
+      revealed = { head, lifted };
+      // The page, not ProseMirror's scrollIntoView, which Chromium skipped after a tap (M00-11c).
+      window.scrollBy(0, covered);
+    });
+  };
+
   /** Lifts the bar by what covers the bottom of the layout viewport: the on-screen keyboard. */
   const place = (): void => {
     const viewport = window?.visualViewport;
     if (window === null || viewport === null || viewport === undefined) return;
     const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
     bar.style.transform = covered > 0 ? `translateY(${String(-covered)}px)` : '';
+    if (Math.abs(covered - lifted) >= 1) {
+      lifted = covered;
+      reveal();
+    }
   };
 
-  let touch = window?.matchMedia('(pointer: coarse)').matches ?? false;
-  let shown = false;
   const update = (): void => {
     const show = touch && editor.isFocused;
     if (show === shown) {
-      if (show) updateButtons();
+      if (show) {
+        updateButtons();
+        reveal();
+      }
       return;
     }
     shown = show;
@@ -132,7 +164,9 @@ export function createAccessoryBar(
       updateButtons();
       place();
     }
-    // ProseMirror scrolls the caret into the visual viewport, whose bottom the bar covers.
+    // ProseMirror scrolls the caret into the visual viewport, whose bottom the bar covers: once the
+    // caret comes closer to the bottom than the threshold, and then by the margin. The page's scroll
+    // padding tells the browser the same (accessibility.md: as high as the overlay).
     const bottom = show ? bar.offsetHeight + CARET_GAP_PX : SCROLL_MARGIN_PX;
     const scrollMargin = {
       top: SCROLL_MARGIN_PX,
@@ -140,7 +174,13 @@ export function createAccessoryBar(
       bottom,
       left: SCROLL_MARGIN_PX,
     };
-    editor.setOptions({ editorProps: { ...editor.options.editorProps, scrollMargin } });
+    const scrollThreshold = { top: 0, right: 0, bottom: show ? bottom : 0, left: 0 };
+    editor.setOptions({
+      editorProps: { ...editor.options.editorProps, scrollMargin, scrollThreshold },
+    });
+    document.documentElement.style.scrollPaddingBlockEnd = show ? `${String(bottom)}px` : '';
+    revealed = null;
+    if (show) reveal();
   };
 
   const pointer = (event: PointerEvent): void => {
@@ -163,6 +203,7 @@ export function createAccessoryBar(
       editor.off('focus', update);
       editor.off('blur', update);
       editor.off('transaction', update);
+      document.documentElement.style.scrollPaddingBlockEnd = '';
       bar.remove();
     },
   };

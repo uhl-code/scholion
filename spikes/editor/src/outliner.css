@@ -8,8 +8,10 @@
   font-feature-settings: 'liga' 0;
   outline: none;
   padding-block: 0.5rem;
-  /* The gutter of the top-level blocks' toggles (.sketch-block > li). */
-  padding-inline-start: 1.75rem;
+  /* The gutter before a block's marker that holds its toggle (.sketch-block > li); for a top-level
+     block the editor's padding. */
+  --sketch-gutter: 1.75rem;
+  padding-inline-start: var(--sketch-gutter);
 }
 
 .sketch-editor:focus-visible {
@@ -28,15 +30,15 @@
 }
 
 /* The marker column holds the toggle and the type letter, which zooms into the block. It reaches
-   back into a gutter by a negative margin – for a child its parent's marker column beside it, for a
-   top-level block the editor's padding – so that both are targets of at least 24 px (WCAG 2.5.8)
+   back into the gutter by a negative margin – for a child its parent's marker column beside it, for
+   a top-level block the editor's padding – so that both are targets of at least 28 px (WCAG 2.5.8)
    while each level still indents by 2.5 rem. The toggle stays in the flow: positioned out of it,
    Firefox's ↑ from the start of a block sometimes stayed in the block (M00-11c). */
 .sketch-block > li {
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: calc(var(--sketch-gutter) + 2.75rem) 1fr;
   align-items: start;
-  margin-inline-start: -1.75rem;
+  margin-inline-start: calc(-1 * var(--sketch-gutter));
 }
 
 .sketch-content {
@@ -105,7 +107,8 @@
   border: none;
   border-radius: 0.25rem;
   background: none;
-  color: inherit;
+  /* A small, quieter chevron than the type letter it serves; the target is the whole box. */
+  color: color-mix(in srgb, currentcolor 70%, transparent);
   cursor: pointer;
   font-size: 0.75rem;
   line-height: 1;
@@ -183,6 +186,8 @@
 .is-zoom-root > li > .sketch-content > .sketch-line {
   font-size: 1.375rem;
   font-weight: 600;
+  /* The heading starts where the zoom path does; the gutter stays for its children's toggles. */
+  margin-inline-start: calc(-1 * var(--sketch-gutter));
 }
 
 /* Zoomed into a collapsed block, its children are what the reader asked for. */
@@ -255,12 +260,7 @@ li[data-swipe='outdent'] > .sketch-marker {
    indents by 2.5 rem. A mouse keeps the compact rows. */
 @media (pointer: coarse) {
   .sketch-editor {
-    padding-inline-start: 2.75rem;
-  }
-
-  .sketch-block > li {
-    grid-template-columns: 5.5rem 1fr;
-    margin-inline-start: -2.75rem;
+    --sketch-gutter: 2.75rem;
   }
 
   .sketch-marker {
@@ -274,10 +274,6 @@ li[data-swipe='outdent'] > .sketch-marker {
     block-size: 2.75rem;
   }
 
-  .sketch-toggle {
-    font-size: 1rem;
-  }
-
   .sketch-line {
     padding-block: 0.625rem;
   }
@@ -289,15 +285,17 @@ li[data-swipe='outdent'] > .sketch-marker {
 }
 
 /* The keyboard accessory bar (accessory-bar.ts): on the bottom edge of the visual viewport, lifted
-   above the on-screen keyboard by a transform, inside the safe areas. */
+   above the on-screen keyboard by a transform, padded by the safe areas where the page reaches into
+   them (`viewport-fit=cover`, which the lab does not set). Seven 44 px buttons fit 320 px without
+   gaps; more scroll sideways (components.md). */
 .sketch-accessory {
   position: fixed;
   inset-inline: 0;
   inset-block-end: 0;
-  z-index: 1;
+  z-index: 10;
   display: flex;
-  justify-content: center;
-  gap: 0.25rem;
+  justify-content: safe center;
+  overflow-x: auto;
   padding-block: 0.25rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
   padding-inline: max(0.25rem, env(safe-area-inset-left, 0px))
     max(0.25rem, env(safe-area-inset-right, 0px));
@@ -310,6 +308,7 @@ li[data-swipe='outdent'] > .sketch-marker {
 }
 
 .sketch-accessory button {
+  flex: none;
   min-inline-size: 2.75rem;
   min-block-size: 2.75rem;
   padding: 0;
@@ -328,6 +327,12 @@ li[data-swipe='outdent'] > .sketch-marker {
 .sketch-accessory button:disabled {
   color: color-mix(in srgb, currentcolor 40%, transparent);
   cursor: default;
+}
+
+@media (forced-colors: active) {
+  .sketch-accessory button:disabled {
+    color: GrayText;
+  }
 }
 
 /* Indent, outdent, undo and redo point the other way in right-to-left text. */
