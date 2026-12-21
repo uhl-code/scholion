@@ -63,7 +63,7 @@ A first impression of opening, not yet in the lab: in Vitest's Chromium on the l
 
 ### Yjs in the lab (M00-10f)
 
-The lab page `crdt-load/?crdt=yjs` follows the Loro page step by step: it generates the project (with Loro and the mirror), stores the Yjs files in the origin private file system, reloads itself and opens them five times in a fresh page that loads Yjs alone, from `@scholion/spike-crdt/yjs`. A browser test in all three engines loads that page in a frame of its own and proves that it fetches no file of Loro (check of the check, in a one-off run not kept in the repository: made to load Loro, the test fails); in the built lab on the cloud machine the page fetched five chunks of 30 KB and no file of Loro either. Both pages now also measure the page's memory after a garbage collection (`performance.measureUserAgentSpecificMemory`, Chrome only, not its headless shell), which counts JavaScript and not WebAssembly memory: Loro's document is in the WebAssembly row beside it. First numbers from the cloud machine (x86_64, 4 cores; Playwright without a window, Chromium 160 and Firefox 162; the built lab served by `vite preview`, gzip), both CRDTs on the same machine, medians of five runs; the laptop and the Galaxy S21 FE follow through the lab (M00-10g):
+The lab page `crdt-load/?crdt=yjs` follows the Loro page step by step: it generates the project (with Loro and the mirror), stores the Yjs files in the origin private file system, reloads itself and opens them five times in a fresh page that loads Yjs alone, from `@scholion/spike-crdt/yjs`. A browser test in all three engines loads that page in a frame of its own and proves that it fetches no file of Loro (check of the check, in a one-off run not kept in the repository: made to load Loro, the test fails); in the built lab on the cloud machine the page fetched five chunks of 30 KB and no file of Loro either. Both pages now also measure the page's memory after a garbage collection (`performance.measureUserAgentSpecificMemory`, Chrome only, not its headless shell), which counts JavaScript and not WebAssembly memory: Loro's document is in the WebAssembly row beside it. First numbers from the cloud machine (x86_64, 4 cores; Playwright without a window, Chromium 160 and Firefox 162; the built lab served by `vite preview`, gzip), both CRDTs on the same machine, medians of five runs; the laptop and the Galaxy S21 FE follow below (M00-10g):
 
 | 300 pages, cloud machine | Loro 1.20.0 | Yjs 13.6.33 |
 |---|---|---|
@@ -84,6 +84,25 @@ Found on the way:
 - **Per device the mirror is exact**, in the 300-page project too: content, marks, the outline and every active sentence's anchor are equal. Only the anchors of 18 of 772 deleted sentences resolve elsewhere: where new text was typed into the gap their deleted first character left, Yjs places the dead anchor before that text and Loro after it. Both are a former place; the ledger re-anchors dead anchors anyway (M00-10d).
 - **After merging**, 471 of 472 root containers are equal. In one ProseMirror document, where both devices typed at the same place at once, Yjs orders the concurrent words differently, and a word Loro keeps in italics is not italic in Yjs (770 marked runs against 768). The characters are the same everywhere.
 - Moving with Yjs loses identity: M00-10a's check of the checks showed what that costs in the outline (a concurrent edit of the moved section lost, a section created inside it gone).
+
+### Yjs on the devices (M00-10g)
+
+The maintainer ran both lab pages on build `b2f6c1a` on 2026-12-21: on the laptop (Acer Aspire 3, Linux, x86_64) in Brave 159 and Firefox 162, and on the Galaxy S21 FE (Android 16) in Brave 159. Brave is Chromium 159, not Chrome; both CRDTs were measured in the same browser on each device, so the comparison holds, and M00-10's Loro numbers from Chrome on the phone (0.58 s to open) match these (0.55 s). Every run ended in the same state for both CRDTs (`sameState`). Loro · Yjs, medians of five runs (the compacted file of three), p95 in parentheses:
+
+| 300 pages | Laptop, Brave | Laptop, Firefox | Galaxy S21 FE, Brave |
+|---|---|---|---|
+| Open | 439 (567) · 532 (692) ms | 461 (588) · 543 (569) ms | 548 (634) · 498 (546) ms |
+| of it: reading the files | 123 · 104 ms | 122 · 154 ms | 240 · 239 ms |
+| of it: snapshot or state file | 7 · 403 ms | 9 · 329 ms | 5 · 221 ms |
+| of it: the 500 updates | 279 · 31 ms | 310 · 15 ms | 275 · 13 ms |
+| The compacted file alone | 26 · 436 ms | 39 · 368 ms | 21 · 238 ms |
+| The whole document read after opening | 566 · 125 ms | 465 · 89 ms | 474 · 124 ms |
+| Memory with the project open, after a garbage collection | 78 MB WebAssembly + 11 MB JavaScript · 48 MB JavaScript | 78 MB WebAssembly · not measurable | 78 MB WebAssembly + 10 MB JavaScript · 47 MB JavaScript |
+| First start with an empty cache: time, longest block of the main thread | 1,192 ms, 6 ms · 333 ms, 5 ms | 448 ms, 8 ms · 76 ms, 5 ms | 452 ms, 7 ms · 78 ms, 3 ms |
+
+First start transferred 1.42 MB for Loro, the WebAssembly 1.39 MB of it (Cloudflare's compression; 1.56 MB under `vite preview`'s gzip), and 29–33 KB in five files for Yjs. On the laptop in Brave the WebAssembly took 561 ms to arrive, which makes that first start the slowest; in the reloaded page, with the file in the browser's cache, Loro started in 334 ms there and in 232 ms on the phone (Firefox fetched it again). Loro's WebAssembly memory grew to 116 MB once the whole document had been read.
+
+On the devices the picture of the cloud machine holds. Both open the 300-page project in about half a second, far inside the 3 s of the budget — Yjs a little faster on the phone, Loro on the laptop. Loro opens a compacted file 9 to 17 times faster, because it decodes only what is read; Yjs reads the whole document four to five times faster afterwards, needs about half the memory (48 against 89 MB) and a fortieth of the first download. Neither blocks the main thread for more than 9 ms at a time while it starts. Nothing here argues for falling back to Yjs: Loro's must criteria hold on the reference phone; its costs are memory and the 1.4 MB of WebAssembly on the first start.
 
 ### Concurrent move + edit of the same section (M00-10a): passed
 
