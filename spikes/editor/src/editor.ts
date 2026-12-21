@@ -4,10 +4,6 @@
 // Tiptap's core extensions stay (editable state, focus events, clipboard text); its injected
 // stylesheet does not, because the lab's policy allows no inline styles (outliner.css has the
 // rules).
-//
-// loro-prosemirror imports the bare `loro-crdt`, whose browser entry blocks the main thread while
-// it loads (spikes/crdt/src/loro.ts); the lab and the browser tests resolve it to `loro-crdt/web`,
-// so that the binding and the document share one Loro, started once with startLoro.
 import { Editor, Extension, type JSONContent } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
@@ -17,6 +13,7 @@ import {
   createSafariInputMethodWorkaroundPlugin,
 } from 'prosemirror-flat-list';
 import { createAccessoryBar } from './accessory-bar.ts';
+import { bindingDoc } from './binding.ts';
 import { collapsePlugin } from './collapse.ts';
 import { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
 import { blockIds, type RandomBytes } from './ids.ts';
@@ -50,14 +47,6 @@ export interface SketchEditor {
 }
 
 const EMPTY_SKETCH = { type: 'doc', content: [{ type: 'item', content: [{ type: 'line' }] }] };
-
-type BindingDoc = Parameters<typeof LoroSyncPlugin>[0]['doc'];
-
-/**
- * loro-prosemirror types its document as one with the root maps `doc` and `data`, which it uses
- * only without a container ID; with one, as here, any document is bound.
- */
-const bindingDoc = (doc: LoroDoc): BindingDoc => doc as BindingDoc;
 
 function breadcrumb(
   nav: HTMLElement,

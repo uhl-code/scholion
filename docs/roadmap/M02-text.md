@@ -9,7 +9,7 @@
 ## Tasks
 
 - [ ] **M02-01 Prose schema and binding.** Nodes and marks from [editor.md](../tech/editor.md#prose-schema) with IDs; `loro-prosemirror` per section; Markdown serialization in `packages/markdown` with golden round-trip tests for every node.
-- [ ] **M02-02 Text view.** Continuous sections with virtualization (static HTML far from viewport), headings bound to the outline, per-section word count, empty-section placeholder.
+- [ ] **M02-02 Text view.** Continuous sections with virtualization (static HTML far from viewport; within a section the browser skips paragraphs off screen, except those around the caret and at both ends, as the M00-11a spike does, checked with find in page and VoiceOver on the iPad, [ADR-0003](../decisions/0003-crdt-loro.md#typing-latency-m00-11a-limit-missed-the-binding-is-the-largest-part-left)), headings bound to the outline, per-section word count, empty-section placeholder.
 - [ ] **M02-03 Split view.** Sketch | Text for the current section, synchronized scrolling by section, phone toggle.
 - [ ] **M02-04 Formulate.** Mod+Enter and drag from sketch to text create scaffold paragraphs with `derivedFrom`; the Formulate motion (reduced-motion fallback); toast with the same verb.
 - [ ] **M02-05 Footnotes.** Inline footnote node with popover editor, renumbering, footnote panel, keyboard access.
