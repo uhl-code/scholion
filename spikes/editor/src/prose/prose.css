@@ -1,0 +1,66 @@
+/* The prose editor of the editor spike (M00-11a): system colours and logical properties, like the
+   lab. ProseMirror's own rules first, which Tiptap would inject. */
+.prose-editor {
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  hyphens: auto;
+  padding: 0.75rem;
+  counter-reset: footnote;
+}
+
+.prose-editor:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.prose-editor [contenteditable='false'] {
+  white-space: normal;
+}
+
+.prose-paragraph {
+  margin-block: 0 1em;
+}
+
+/* A paragraph off screen is neither laid out nor painted, but stays in the document for find in page
+   and assistive technology (whether they reach it everywhere: ADR-0004). The height is a guess until
+   it was on screen once. */
+.prose-skip-off-screen .prose-paragraph:not(.prose-laid-out) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 20rem;
+}
+
+/* A paragraph with `content-visibility` keeps its counters to itself, so all of them do. */
+.prose-skip-off-screen .prose-paragraph {
+  counter-reset: footnote;
+}
+
+.prose-citation,
+.prose-math {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+.prose-math {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875em;
+}
+
+/* The number is drawn by CSS, as the outliner's glyphs are; M02 numbers footnotes in the editor. */
+.prose-footnote {
+  counter-increment: footnote;
+  line-height: 0;
+}
+
+.prose-footnote::after {
+  content: counter(footnote);
+}
+
+.prose-editor .ProseMirror-selectednode {
+  outline: 2px solid Highlight;
+}

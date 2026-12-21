@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Typing · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Typing in a section of 20,000 words</h1>
+      <p>
+        How long a typed character takes in the text editor of M00-11a: Tiptap with footnotes,
+        citations and formulas, bound to Loro. The page first types by itself for about half a
+        minute; leave it in front and do not touch it. Then it asks you three times to type two
+        sentences, with the keyboard you always use. Nothing is stored.
+      </p>
+      <div id="lab"></div>
+      <p class="prose-next">
+        <span id="ask"></span> <button id="next" type="button" hidden>Next</button>
+      </p>
+      <div id="stage"></div>
+    </main>
+    <script type="module" src="/src/prose/main.ts"></script>
+  </body>
+</html>

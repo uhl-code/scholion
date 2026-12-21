@@ -2,7 +2,7 @@
 // M00-10d): a Loro cursor at a sentence's first character, encoded into the sentence's record
 // (`SentenceRecord.anchor`, data-model.md), and what the command layer does so that anchors follow
 // undo and redo. One block's text stands for the prose; how loro-prosemirror's runs of text change
-// under an anchor is M00-11a's question.
+// under an anchor is M00-11f's question.
 // The property tests run this in Node, so it takes Loro's default entry (outline.ts).
 import { Cursor, type LoroDoc, LoroMap, type LoroText, type Value } from 'loro-crdt';
 import type { Carried, CursorCarrier } from './history.ts';

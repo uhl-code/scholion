@@ -1,7 +1,7 @@
 {
   "name": "@scholion/spike-editor",
   "private": true,
-  "description": "Editor spike (M00-11, ADR-0004): the sketch outliner with Tiptap 3 and prosemirror-flat-list, bound to Loro through loro-prosemirror; throwaway, removed in M00-16",
+  "description": "Editor spike (M00-11, M00-11a, ADR-0004): the sketch outliner with Tiptap 3 and prosemirror-flat-list and a prose editor, bound to Loro through loro-prosemirror; throwaway, removed in M00-16",
   "license": "MPL-2.0",
   "type": "module",
   "sideEffects": [
@@ -9,7 +9,9 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./outliner.css": "./src/outliner.css"
+    "./outliner.css": "./src/outliner.css",
+    "./prose": "./src/prose/index.ts",
+    "./prose.css": "./src/prose/prose.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

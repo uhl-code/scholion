@@ -1,27 +1,39 @@
-// Block IDs (data-model.md): `blk-` and 8 characters of lowercase Crockford base32. A plugin gives
-// every sketch block one, and a new one where Enter, paste or a copy left a block without an ID or
-// with another block's.
+// Block IDs (data-model.md): a prefix (`blk` in the sketch, `par` in the prose) and 8 characters of
+// lowercase Crockford base32. A plugin gives every block one, and a new one where Enter, paste or a
+// copy left a block without an ID or with another block's.
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 
+export type BlockPrefix = 'blk' | 'par';
+
 const ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
-const ID = /^blk-[0-9a-hjkmnp-tv-z]{8}$/;
+const SUFFIX = /^[0-9a-hjkmnp-tv-z]{8}$/;
 
 /** Fills an array with random bytes; the spike passes `crypto.getRandomValues`. */
 export type RandomBytes = (bytes: Uint8Array<ArrayBuffer>) => Uint8Array;
 
-export function newBlockId(random: RandomBytes): string {
+export function newId(prefix: BlockPrefix, random: RandomBytes): string {
   const bytes = random(new Uint8Array(8));
-  let id = 'blk-';
+  let id = `${prefix}-`;
   for (const byte of bytes) id += ALPHABET.charAt(byte % 32);
   return id;
 }
 
-export const isBlockId = (value: unknown): value is string =>
-  typeof value === 'string' && ID.test(value);
+export const isIdOf = (prefix: BlockPrefix, value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.startsWith(`${prefix}-`) &&
+  SUFFIX.test(value.slice(prefix.length + 1));
 
-export const blockIdsKey = new PluginKey('sketchBlockIds');
+export const newBlockId = (random: RandomBytes): string => newId('blk', random);
+export const isBlockId = (value: unknown): value is string => isIdOf('blk', value);
 
-export function blockIds(random: RandomBytes): Plugin {
+export const blockIdsKey = new PluginKey('blockIds');
+
+/** IDs with `prefix` for the nodes named `nodeName`, which never sit inside inline content. */
+export function blockIds(
+  random: RandomBytes,
+  nodeName = 'item',
+  prefix: BlockPrefix = 'blk',
+): Plugin {
   return new Plugin({
     key: blockIdsKey,
     appendTransaction(transactions, _old, state) {
@@ -29,16 +41,17 @@ export function blockIds(random: RandomBytes): Plugin {
       const seen = new Set<string>();
       const tr = state.tr;
       state.doc.descendants((node, pos) => {
-        if (node.type.name !== 'item') return true;
-        const id: unknown = node.attrs['id'];
-        if (isBlockId(id) && !seen.has(id)) seen.add(id);
-        else {
-          let fresh = newBlockId(random);
-          while (seen.has(fresh)) fresh = newBlockId(random);
-          seen.add(fresh);
-          tr.setNodeAttribute(pos, 'id', fresh);
+        if (node.type.name === nodeName) {
+          const id: unknown = node.attrs['id'];
+          if (isIdOf(prefix, id) && !seen.has(id)) seen.add(id);
+          else {
+            let fresh = newId(prefix, random);
+            while (seen.has(fresh)) fresh = newId(prefix, random);
+            seen.add(fresh);
+            tr.setNodeAttribute(pos, 'id', fresh);
+          }
         }
-        return true;
+        return !node.inlineContent;
       });
       return tr.docChanged ? tr : null;
     },

@@ -59,7 +59,7 @@ const describeNode = (node: Node | null): string => {
 
 /**
  * Waits for the caret in the block with `text`. Firefox in CI sometimes leaves it in "two" after
- * two ↑, which no machine here reproduces (M00-11a); the failure then says where the browser and
+ * two ↑, which no machine here reproduces (M00-11g); the failure then says where the browser and
  * ProseMirror each see the caret, so that the next red run carries the evidence.
  */
 async function expectCaretIn(sketch: SketchEditor, text: string): Promise<void> {
@@ -116,7 +116,7 @@ describe('the keyboard path', () => {
     await press('{Control>}{Shift>}z{/Shift}{/Control}');
     expect(shown()).toEqual(['three', { one: ['two'] }]);
     // Redo leaves the caret at the end of "one", not in "three" that it moved (ADR-0004, gaps;
-    // M00-11a looks at the selection that undo and redo restore). Back to "three" by keys.
+    // M00-11f looks at the selection that undo and redo restore). Back to "three" by keys.
     await press('{Control>}{Home}{/Control}');
     await expect.poll(() => caretText(sketch)).toBe('three');
     await press('{Alt>}{ArrowDown}{/Alt}');

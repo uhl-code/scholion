@@ -14,7 +14,7 @@ The binding and outliner approach are validated in the M00 editor spike (ADR-004
 | Note | `note:<nteId>` | note (prose without footnotes and figures) |
 | Small rich fields (debate thesis, step justification, excerpt) | `LoroText` inside the object | inline-only |
 
-The sketch view and text view render one instance per section, stacked; sections far from the viewport are rendered as static HTML and become live editors when they approach the viewport (IntersectionObserver), keeping memory bounded for 300-page works.
+The sketch view and text view render one instance per section, stacked; sections far from the viewport are rendered as static HTML and become live editors when they approach the viewport (IntersectionObserver), keeping memory bounded for 300-page works. Within a live section the browser skips the layout of paragraphs off screen (`content-visibility`), except those around the caret and the section's first and last, without which the arrow keys jump ([ADR-0003](../decisions/0003-crdt-loro.md#typing-latency-m00-11a-limit-missed-the-binding-is-the-largest-part-left)).
 
 ## Sketch schema
 
