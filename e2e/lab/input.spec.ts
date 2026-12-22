@@ -213,6 +213,10 @@ test('M00-11h every task can be done as asked, and the page finds nothing wrong'
   await expect(page.getByRole('table')).toContainText('A selection across a footnote');
   await expect(page.getByRole('heading', { name: 'Results' })).toBeFocused();
   await expectNoAxeViolations(page);
+  // At the lower edge of the screen, where the answer to the tap would stand just below it.
+  await button(page, 'Copy results').evaluate((copy) => {
+    copy.scrollIntoView({ block: 'end' });
+  });
   await button(page, 'Copy results').tap();
   await expect(page.getByText(/^Copied\.|does not let the page copy/)).toBeInViewport();
 });

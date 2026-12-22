@@ -210,6 +210,7 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   copyButton.addEventListener('click', () => {
     void copyText(json.value, json, options.clipboard).then((outcome) => {
       copyStatus.textContent = MESSAGES[outcome];
+      copyStatus.scrollIntoView({ block: 'nearest' });
     });
   });
 }
