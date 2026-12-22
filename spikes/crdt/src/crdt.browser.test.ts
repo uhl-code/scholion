@@ -34,7 +34,7 @@ describe('starting Loro', () => {
   it('M00-10 loads the web build, its WebAssembly compiled while streaming in', async () => {
     const startup = await startLoro(now);
     expect(startup).toMatchObject({
-      version: '1.20.0',
+      version: '1.21.1',
       contentType: 'application/wasm',
       streaming: true,
     });

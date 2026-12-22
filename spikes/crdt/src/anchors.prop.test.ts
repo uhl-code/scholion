@@ -43,7 +43,7 @@ const SCENARIOS = [
 type Scenario = (typeof SCENARIOS)[number];
 
 /**
- * Loro 1.20.0's panic in undo after the other device typed and deleted a character outside the
+ * Loro 1.21.1's panic in undo after the other device typed and deleted a character outside the
  * BMP (text-undo.test.ts): about one run in 4,500 that types such characters meets it. The run ends
  * there, its document broken.
  */
@@ -272,9 +272,8 @@ describe('sentence anchors on two devices', () => {
               check(b, 'end');
               expect(b.block.doc.toJSON()).toEqual(a.block.doc.toJSON());
 
-              // A shallow snapshot keeps the anchors of living characters. It drops the others —
-              // Loro 1.20.0 even panics on some of them (anchors.test.ts), so they are not tried —
-              // until they are re-anchored, which makes every anchor resolve.
+              // A shallow snapshot keeps the anchors of living characters. It drops the others
+              // (anchors.test.ts) until they are re-anchored, which makes every anchor resolve.
               const full = new Map(a.anchors.ids().map((id) => [id, a.anchors.resolve(id)]));
               const shallowOf = (): { anchors: Anchors; doc: LoroDoc } => {
                 const doc = LoroDoc.fromSnapshot(

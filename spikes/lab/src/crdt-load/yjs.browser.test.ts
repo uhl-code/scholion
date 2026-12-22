@@ -69,7 +69,7 @@ function expectOpened(results: YjsLoadResults, settings: CrdtLoadSettings): void
     expect(run.totalMs).toBeGreaterThanOrEqual(run.readMs + run.verifyMs);
   }
   expect(results.versions.yjs).toMatch(/^13\.\d+\.\d+$/);
-  expect(results.versions.loro).toBe('1.20.0');
+  expect(results.versions.loro).toBe('1.21.1');
   expect(results.project.pages).toBe(settings.pages);
   expect(results.project.yjs.updateFiles).toBe(settings.updateFiles);
   expect(results.project.yjs.stateBytes).toBeGreaterThan(0);

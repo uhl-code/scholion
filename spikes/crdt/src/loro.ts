@@ -1,6 +1,6 @@
 // Starts Loro as the app will (docs/tech/architecture.md#instant-start): the `loro-crdt/web` build,
 // its WebAssembly compiled while it streams in, off the main thread where the engine can. Never
-// the package's default browser entry: in loro-crdt 1.20.0 (browser/loro_wasm.js) it fetches the
+// the package's default browser entry: in loro-crdt 1.21.1 (browser/loro_wasm.js) it fetches the
 // WebAssembly with a synchronous XMLHttpRequest and compiles it with `new WebAssembly.Module`,
 // both blocking the main thread for as long as they take.
 import { globalMemoryStats, LORO_VERSION } from 'loro-crdt/web';
