@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ATOM, sentenceSegmenter, type SegmentationOptions } from './index.ts';
 
 /** The sentences, without the white space each one carries at its end. */
@@ -125,11 +125,37 @@ describe('every language', () => {
     ['enumerators', 'I. '.repeat(2000)],
     ['brackets', '. ) a. '.repeat(2000)],
     ['line breaks inside a quotation', `«a.${'\n'.repeat(200_000)}» `],
-    ['full stops', `a${'.'.repeat(16_000_000)} `],
-  ])('M00-12: a very long run of %s neither stops the app nor hides what follows', (_what, run) => {
-    // Regular expressions tried every way to match these, or ran out of stack.
-    const text = `${run}Der Anspruch besteht. Die Klage ist zulässig.`;
-    expect(german(text).at(-1)).toEqual({ start: text.length - 23, end: text.length });
+    // Node's expressions run out of stack between 8 and 9 million.
+    ['full stops', `a${'.'.repeat(9_000_000)} `],
+  ])(
+    'M00-12: a very long run of %s neither stops the app nor hides what follows',
+    { timeout: 20_000 },
+    (_what, run) => {
+      // The time grows with the text and CI's machines are up to ten times slower than a laptop.
+      // Regular expressions tried every way to match these, or ran out of stack.
+      const text = `${run}Der Anspruch besteht. Die Klage ist zulässig.`;
+      expect(german(text).at(-1)).toEqual({ start: text.length - 23, end: text.length });
+    },
+  );
+
+  it('M00-12: no rule looks back at a letter beyond U+FFFF, which Safari does not see', () => {
+    const exec = vi.spyOn(RegExp.prototype, 'exec');
+    const text = 'Es gilt 𝑥z. B. für 𝑥p. 3 und 𝐀𝑥[…] so 𝟏. Senat. 𝑥 (𝑥.) Sie 𝑥. T kam.';
+    const found = german(text).map(({ start, end }) => text.slice(start, end));
+    const lookedBack = exec.mock.calls.filter((_call, index) =>
+      /\(\?<[!=].*\\p\{/u.test(String(exec.mock.contexts[index])),
+    );
+    exec.mockRestore();
+
+    expect(found.join('')).toBe(text);
+    expect(lookedBack.length).toBeGreaterThan(0);
+    expect(lookedBack.filter(([left]) => /[\u{10000}-\u{10FFFF}]/u.test(left))).toEqual([]);
+  });
+
+  it('M00-12: a glossary abbreviation may hold a letter beyond U+FFFF', () => {
+    const text = 'Das 𝑥ab. Haus steht.';
+    expect(sentenceSegmenter({ language: 'de' })(text)).toHaveLength(2);
+    expect(sentenceSegmenter({ language: 'de', abbreviations: ['𝑥ab.'] })(text)).toHaveLength(1);
   });
 
   it('M00-12: each sentence carries the white space behind it', () => {

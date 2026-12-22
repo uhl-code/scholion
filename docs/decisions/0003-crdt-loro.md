@@ -233,7 +233,7 @@ Not in these numbers: citeproc's citations and KaTeX's formulas (the spike shows
 
 ### Typing latency on the devices (M00-11e): 16 ms missed in every run, by the browser alone too
 
-The maintainer ran the lab page `prose/` (build `88abec0`, the section of 20,029 words, paragraphs off screen skipped) on 2026-12-22: Galaxy S21 FE in Brave 159, iPad Air in Safari 27.2, and a Windows PC (x86_64) in Brave 159. Brave is Chromium. The CachyOS laptop was not measured; whether the PC stands in for it is open. By hand two sentences per surface, with the device's usual keyboard. Medians, p95 in parentheses, always **with Loro · ProseMirror alone · plain element**:
+The maintainer ran the lab page `prose/` (build `88abec0`, the section of 20,029 words, paragraphs off screen skipped) on 2026-12-22: Galaxy S21 FE in Brave 159, iPad Air in Safari 27.2, and a Windows PC (x86_64) in Brave 159. Brave is Chromium. The PC is the maintainer's laptop, which they use with Windows and with CachyOS; under CachyOS it was not measured. By hand two sentences per surface, with the device's usual keyboard. Medians, p95 in parentheses, always **with Loro · ProseMirror alone · plain element**:
 
 | Milliseconds | Galaxy S21 FE | iPad Air | Windows PC |
 |---|---|---|---|

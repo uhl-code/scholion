@@ -1,7 +1,7 @@
 // Splits the plain text of one prose block into sentences
 // (docs/tech/versioning.md#sentence-segmentation).
 import { candidates } from './candidates.ts';
-import { ATOM } from './characters.ts';
+import { ATOM, withoutAstralLetters } from './characters.ts';
 import { de } from './de.ts';
 import { en } from './en.ts';
 import { fr } from './fr.ts';
@@ -47,7 +47,9 @@ export function sentenceSegmenter({
   const rules = RULES[subtag] ?? NO_RULES;
   const segmenter = new Intl.Segmenter(subtag, { granularity: 'sentence' });
   const glossary = new Set(
-    Array.from(abbreviations, (entry) => withoutSpaces(entry).normalize('NFC')),
+    Array.from(abbreviations, (entry) =>
+      withoutAstralLetters(withoutSpaces(entry).normalize('NFC')),
+    ),
   );
 
   return (text) => {
@@ -62,7 +64,7 @@ export function sentenceSegmenter({
       const from = Math.max(start, end - WINDOW);
       const place = {
         // Text from a PDF or a Mac may write "ü" as two characters, the lists never do.
-        left: text.slice(from, end).trimEnd().normalize('NFC'),
+        left: withoutAstralLetters(text.slice(from, end).trimEnd().normalize('NFC')),
         whole: from === start,
         right: text.slice(end, end + WINDOW).normalize('NFC'),
       };

@@ -137,7 +137,7 @@ What follows for M01-15:
 4. **Zoomed pages** (gap 14 above) are confirmed as a defect: the swipe changes the text unasked on the phone, and on neither device can the page be panned over the outline.
 5. **A swipe right after typing** sometimes does nothing on the iPad; cause unknown.
 6. **Hide keyboard** needs an icon that says so (gap 10 above).
-7. Whether 24 px of screen edge suffice stays open: whether the phone uses gesture or button navigation is not known.
+7. **24 px of screen edge** stay: on the phone, tried with gesture and with button navigation, no clash with the system's back gesture was reported.
 
 **Still unproven,** because no real screen reader has read the page: everything M00-11 and M00-11c left to this task — whether each block is announced as "list, 1 item" (gap 6 of M00-11), what is spoken while the caret moves, whether structural keys are announced, and whether VoiceOver reaches the bar and the buttons inside the text field. The role queries, the accessibility tree and axe-core remain the only evidence. M00-11b must decide on flat-list without this answer.
 
