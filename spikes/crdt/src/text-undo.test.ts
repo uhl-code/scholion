@@ -1,7 +1,7 @@
 // What Loro's undo does to text that two devices edit, found by the sentence-anchor property
 // (M00-10d, ADR-0003) but independent of anchors.
 import { LoroDoc, type LoroText, UndoManager } from 'loro-crdt';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { History } from './history.ts';
 import { quietLoro } from './testing/anchor-oracle.ts';
 
@@ -28,6 +28,60 @@ function devices(
 function sync(to: LoroDoc, from: LoroDoc): void {
   to.import(from.export({ mode: 'update', from: to.oplogVersion() }));
 }
+
+describe('Loro’s merging of undo steps', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('M00-11f the merge interval counts from the first change of a step, so steady typing is cut every 500 ms', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 0 });
+    const [a, b] = devices('');
+    const manager = new UndoManager(a, { mergeInterval: 500 });
+    const text = a.getText('text');
+    for (const character of 'abcdef') {
+      text.insert(text.length, character);
+      a.commit();
+      vi.setSystemTime(Date.now() + 200);
+    }
+    const seen: string[] = [];
+    while (manager.undo()) seen.push(text.toString());
+    // Counted from the last change, one undo would take back all six.
+    expect(seen).toEqual(['abc', '']);
+    manager.free();
+    a.free();
+    b.free();
+  });
+
+  it('M00-11f another device’s change of the same text ends an undo group, one elsewhere does not', () => {
+    const steps = (elsewhere: boolean): string[] => {
+      const [a, b] = devices('');
+      const manager = new UndoManager(a, { mergeInterval: 0 });
+      const text = a.getText('text');
+      const type = (character: string): void => {
+        text.insert(text.length, character);
+        a.commit();
+      };
+      manager.groupStart();
+      type('a');
+      type('b');
+      b.getText(elsewhere ? 'other' : 'text').insert(0, '!');
+      b.commit();
+      sync(a, b);
+      type('c');
+      type('d');
+      manager.groupEnd();
+      const seen: string[] = [];
+      while (manager.undo()) seen.push(text.toString());
+      manager.free();
+      a.free();
+      b.free();
+      return seen;
+    };
+    expect(steps(true)).toEqual(['']);
+    expect(steps(false).length).toBe(3);
+  });
+});
 
 describe('Loro’s undo of text edited on two devices', () => {
   it('M00-10d after undoing a mark that an equal mark of the other device covers, doc.diff can report marks the text already had, so the undo names a step that changed nothing to see', () => {

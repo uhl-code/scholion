@@ -1,6 +1,6 @@
 # Editor
 
-ProseMirror is the editing engine, used through Tiptap 3 for its extension system. Only MIT-licensed `@tiptap/*` packages are allowed; nothing from Tiptap's paid cloud or Pro offering is used (comments, snapshots and AI are built in-house). Each editor instance is bound to one root container of the Loro document with `loro-prosemirror` (`LoroSyncPlugin`, `LoroUndoPlugin`, container ID per instance).
+ProseMirror is the editing engine, used through Tiptap 3 for its extension system. Only MIT-licensed `@tiptap/*` packages are allowed; nothing from Tiptap's paid cloud or Pro offering is used (comments, snapshots and AI are built in-house). Each editor instance is bound to one root container of the Loro document with `loro-prosemirror` (`LoroSyncPlugin`, container ID per instance; not its `LoroUndoPlugin`, which takes the undo callbacks the command layer needs, and only with a way to write repairs outside the undo stack, [ADR-0003](../decisions/0003-crdt-loro.md#undo-and-sentence-anchors-in-the-prose-editor-m00-11f-loro-holds-the-binding-does-not)); M00-11b decides whether a binding of our own replaces it. Whichever it is: the caret and the selection move along with another device's changes and with undo, and repairs the editor makes on its own, such as a new ID for a paragraph that is there twice, reach the document in a commit the undo stack excludes.
 
 The binding and outliner approach are validated in the M00 editor spike (ADR-004), including `prosemirror-flat-list` as the basis for the outliner.
 
