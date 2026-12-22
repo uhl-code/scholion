@@ -43,6 +43,32 @@ const SCENARIOS = [
 type Scenario = (typeof SCENARIOS)[number];
 
 /**
+ * Found with seed 303 after 1,830 runs: undos on both devices bring the first character back, b
+ * anchors a sentence on its own copy and deletes it, and a's undo finds the other copy.
+ */
+const TWO_COPIES: [number[], boolean, boolean, Step[]] = [
+  [2],
+  false,
+  false,
+  [
+    { kind: 'replace', device: 'b', at: 230, length: 1, insert: 1 },
+    { kind: 'type', device: 'a', at: 0, length: 2 },
+    { kind: 'type', device: 'a', at: 0, length: 1 },
+    { kind: 'delete', device: 'a', at: 0, length: 5 },
+    { kind: 'paste', device: 'a', at: 0, sentences: [2] },
+    { kind: 'undo', device: 'b', times: 1 },
+    { kind: 'anchor', device: 'b', at: 0 },
+    { kind: 'type', device: 'a', at: 0, length: 1 },
+    { kind: 'undo', device: 'a', times: 3 },
+    { kind: 'sync', from: 'a', both: true },
+    { kind: 'replace', device: 'a', at: 42, length: 4, insert: 1 },
+    { kind: 'replace', device: 'b', at: 0, length: 6, insert: 1 },
+    { kind: 'sync', from: 'b', both: false },
+    { kind: 'undo', device: 'a', times: 1 },
+  ],
+];
+
+/**
  * Loro 1.21.2's panic in undo after the other device typed and deleted a character outside the
  * BMP (text-undo.test.ts): with 1.20.0 about one run in 4,500 that types such characters met it,
  * since 1.21.2 far fewer. The run ends there, its document broken.
@@ -151,10 +177,12 @@ describe('sentence anchors on two devices', () => {
                     // character the step brought back. The head finds another place only for a
                     // character the step did not bring back — the other device's undo did, and
                     // Loro's place means nothing — or for one that undos on both devices brought
-                    // back, whose sentence starts at the other copy.
-                    const copies = codePoints(after).filter((point) => point.cp === cp).length;
+                    // back, whose sentence starts at the other copy, also when the anchor's own
+                    // copy is deleted since.
                     const broughtBack = cp !== undefined && !had.has(cp) && has.has(cp);
-                    expect(broughtBack && copies === 1, `${label} corrected`).toBe(false);
+                    expect(broughtBack && !oracle.doubled.has(cp), `${label} corrected`).toBe(
+                      false,
+                    );
                   }
                   if (cp === undefined || had.has(cp) || !has.has(cp)) continue;
                   // The step brought the anchor's character back: the anchor follows it, unless
@@ -334,7 +362,7 @@ describe('sentence anchors on two devices', () => {
             }
           },
         ),
-        { numRuns: RUNS },
+        { numRuns: RUNS, examples: [TWO_COPIES] },
       );
       // The check of the checks: the runs reach what the property is about. Fewer than 3 in 1,000
       // means the steps no longer get there. Runs in which an anchor's character came back

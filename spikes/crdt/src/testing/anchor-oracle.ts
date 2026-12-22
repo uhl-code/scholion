@@ -49,6 +49,11 @@ export class Oracle {
   readonly #targets = new Map<string, Target>();
   /** Code points that a step of some device removed: they may name more than one character. */
   readonly deleted = new Set<string>();
+  /**
+   * Code points that once stood in a device's text twice, because undos on both devices brought
+   * the same character back. They name two characters also when only one copy is left.
+   */
+  readonly doubled = new Set<string>();
 
   /**
    * An anchor written on a device whose text is `text` now: on a character, or at the end, where
@@ -78,6 +83,18 @@ export class Oracle {
   noteStep(before: string, after: string): void {
     const now = new Set(after);
     for (const cp of before) if (!now.has(cp)) this.deleted.add(cp);
+    this.#count(after);
+  }
+
+  /** How often each code point stands in the text. */
+  #count(text: string): Map<string, number> {
+    const count = new Map<string, number>();
+    for (const cp of text) {
+      const copies = (count.get(cp) ?? 0) + 1;
+      count.set(cp, copies);
+      if (copies > 1) this.doubled.add(cp);
+    }
+    return count;
   }
 
   /** Every anchor in the device's ledger resolves, and where the oracle says it must. */
@@ -85,8 +102,7 @@ export class Oracle {
     const text = anchors.text.toString();
     const points = codePoints(text);
     const at = new Map<number, string>(points.map(({ cp, offset }) => [offset, cp]));
-    const count = new Map<string, number>();
-    for (const { cp } of points) count.set(cp, (count.get(cp) ?? 0) + 1);
+    const count = this.#count(text);
     let placed = 0;
     let astral = 0;
     for (const id of anchors.ids()) {
