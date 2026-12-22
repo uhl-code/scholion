@@ -86,7 +86,7 @@ scholion/
 |---|---|
 | `core` | `loro-crdt`, `zod` and small pure utilities, each named in this row — nothing else |
 | `markdown` | `core` (types), micromark/remark |
-| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and one Argon2id WASM build, named here once M00-09f has chosen it — nothing else |
+| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and `hash-wasm` for Argon2id (ADR-0012) — nothing else |
 | `vault` | `core`, `markdown`, `crypto` |
 | `sync` | `core`, `vault`, `crypto` |
 | `editor` | `core`, `markdown`, ProseMirror/Tiptap |
@@ -134,7 +134,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Archives | fflate | — |
 | Text diff | diff-match-patch | — |
 | Validation | zod | — |
-| Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM | ADR-0012 |
+| Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM (hash-wasm) | ADR-0012 |
 | Internationalisation | Lingui 6 (ICU MessageFormat, PO catalogs) | ADR-009, ADR-0014 |
 | Offline/PWA | vite-plugin-pwa 2 (Workbox 7) | ADR-005, ADR-0014 |
 | Desktop/mobile shell | Tauri 2.x (stay on 2.x until 3.0 is stable and its migration is documented) | ADR-005 |

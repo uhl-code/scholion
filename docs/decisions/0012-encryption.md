@@ -1,6 +1,6 @@
 # ADR-0012: Encryption at rest and in transit
 
-- **Status:** Accepted (the Argon2id implementation is chosen by the spike: compared in M00-09a, measured on the devices and decided in M00-09f)
+- **Status:** Accepted (Argon2id implementation: hash-wasm, compared in M00-09a, measured on the devices and chosen in M00-09f)
 - **Date:** 2026-11-25
 - **Related:** ENC-01…ENC-10, SYN-04, [encryption.md](../tech/encryption.md), ADR-0001, ADR-0006, ADR-0011
 
@@ -11,7 +11,7 @@ The maintainer requires that users can protect stored data with strong encryptio
 ## Decision
 
 1. **Optional per project, available from M01.** Encrypted projects keep every byte on disk encrypted: updates, snapshots, attachments, change sets, caches, backups and archives. No plain-text mirror unless the user opts in to a local, non-synced copy.
-2. **Standard primitives through Web Crypto**: AES-256-GCM in the STREAM construction (64 KiB segments, per-file keys via HKDF-SHA-256, key commitment, associated data binding project, kind and name), HMAC-SHA-256 for names and key-change records. **Argon2id** (RFC 9106; m ≥ 64 MiB, t ≥ 3, p = 1, calibrated to about one second) in WebAssembly turns the passphrase into a key. No PBKDF2 fallback.
+2. **Standard primitives through Web Crypto**: AES-256-GCM in the STREAM construction (64 KiB segments, per-file keys via HKDF-SHA-256, key commitment, associated data binding project, kind and name), HMAC-SHA-256 for names and key-change records. **Argon2id** (RFC 9106; m = 64 MiB, p = 1, and 3 to 10 passes, calibrated to about one second, see M00-09f below) in WebAssembly (hash-wasm) turns the passphrase into a key. No PBKDF2 fallback.
 3. **Key hierarchy**: one random 256-bit project key, wrapped separately by the passphrase (required), a recovery key (required, shown once), and optionally passkeys (WebAuthn PRF) and the desktop OS keychain. Keys live as non-extractable `CryptoKey` objects. Devices detect unauthenticated key changes.
 4. **Lock and auto-lock**, default after 30 minutes of inactivity.
 5. **In transit**: HTTPS only with HSTS; hybrid post-quantum key exchange (X25519MLKEM768) as provided by Cloudflare and current browsers; content of encrypted projects is encrypted before it travels. Future public-key features must use hybrid ML-KEM-768 + X25519.
@@ -43,7 +43,7 @@ The spike (M00-09a, M00-09f) and the crypto core (M00-09b … 09d), accepted whe
 
 - known-answer tests pass (Wycheproof AES-GCM, RFC 5869, RFC 4231, RFC 9106; for an Argon2id build that takes no associated data, vectors from OpenSSL instead, see below);
 - the Python reference implementation decrypts a suite-1 project written by the app;
-- unlock ≤ 1.5 s and Argon2id with m = 64 MiB runs without memory errors on the maintainer's Android phone and iPad;
+- unlock ≤ 1.5 s with 10 passes, the most the calibration sets, and Argon2id with m = 64 MiB runs without memory errors on the maintainer's Android phone and iPad;
 - encrypting an update file ≤ 2 ms on the phone;
 - the chosen Argon2id build is maintained and MIT-, BSD-, ISC- or Apache-licensed; the choice is recorded in this ADR.
 
@@ -63,9 +63,9 @@ Four implementations behind one function each, in the spike lab on the page `/ar
 | Independent audit | none found | none found | none found | of version 1.0.0 (January 2022), before it had Argon2 |
 | Vector of RFC 9106 | cannot: no associated data | passes | cannot: no secret, no associated data | passes |
 | Vectors from OpenSSL | pass | pass | pass | pass |
-| Checks its inputs | yes | no: a missing or 2-byte salt and 2.5 passes are accepted | yes | yes |
-| Leaves in its memory | the last block, from which the key follows | the last block, from which the key follows | most of the password and the key; the 64 MiB are wiped | nothing (read, not probed) |
-| Source of the shipped WASM | C in the package; the WASM of 4.13.0 differs from 4.12.0, `argon2.c` does not | C in the package, built with an unpinned Emscripten image | C not in the package; the WASM is committed to its repository, so the provenance does not cover its build | – (readable JavaScript) |
+| Checks its inputs | lower bounds only; the number of passes wraps at 2³² (2³² + 3 gives the key of 3) | no: a missing or 2-byte salt and 2.5 passes are accepted | yes | yes |
+| Leaves in its memory | the last block, from which the key follows, also as a JavaScript string; the passphrase from its 73rd byte on | the last block, from which the key follows | most of the password and the key; the 64 MiB are wiped | nothing (read, not probed) |
+| Source of the shipped WASM | C in the package, rebuilt byte for byte in M00-09f; the WASM differs from 4.12.0 because upstream went from Clang 17 to 22 | C in the package, built with an unpinned Emscripten image | C not in the package; the WASM is committed to its repository, so the provenance does not cover its build | – (readable JavaScript) |
 | Peak memory in Node, above the start | 73 MiB | 91 MiB | 69 MiB | 76 MiB |
 
 Unlock with m = 64 MiB, t = 3, p = 1, from starting the worker to its answer: median of 5 runs in ms on the cloud machine (4 cores of a Xeon at 2.8 GHz, 2026-12-22, Playwright's browsers). It compares the builds; it says nothing about a phone.
@@ -78,8 +78,57 @@ Unlock with m = 64 MiB, t = 3, p = 1, from starting the worker to its answer: me
 
 - **The test vector of RFC 9106 has a secret and associated data.** hash-wasm takes no associated data and @phi-ag/argon2 neither, so neither can compute it; the app uses neither input. For them three vectors without both stand in, among them the parameters of an unlock. Their tags come from OpenSSL through Node's `crypto.argon2Sync`, and a test proves that this OpenSSL computes the vector of the RFC (`spikes/lab/config/argon2id-vectors.test.ts`).
 - **All four compute the same keys** in Chromium, Firefox and WebKit, under the lab's content security policy with Trusted Types enforced (`e2e/lab/argon2id.spec.ts`). Loading a build takes 6 to 18 ms; nearly all the rest is the derivation.
-- **Speed is security here:** what a faster build saves is spent on more passes at the same waiting time, and an attacker has to spend them too.
+- **Speed is security here:** what a faster build saves is spent on more passes at the same waiting time, and an attacker has to spend them too (up to the 10 passes of M00-09f).
 - **Peak memory** is the growth of the process's resident high-water mark (`VmHWM`) over one unlock in Node 26, each build in a process of its own.
 - **argon2-browser** was left out: its last release is from 2021-06-05.
-- **Whichever build wins** (security review, 2026-12-22): it runs in a worker of its own that ends after one derivation; `packages/crypto` checks salt length, whole numbers, minimum and maximum itself; the worker turns the output into a non-extractable `CryptoKey` and hands out nothing else; and the hash of the WASM file is pinned, because no build proves that its WASM comes from its source. argon2id's `wasm.c` is small enough to be rebuilt in CI, which would close that gap.
-- **Not decided yet.** M00-09f decides, with the numbers of the Galaxy S21 FE, the iPad and the laptop.
+- **For any build** (security review, 2026-12-22): it runs in a worker of its own that ends after one derivation; `packages/crypto` checks salt length, whole numbers, minimum and maximum itself; the worker turns the output into a non-extractable `CryptoKey` and hands out nothing else; and the hash of the WASM is pinned, because no build's release proves that its WASM comes from its source.
+- **The choice** needed the numbers of the devices: next section.
+
+## M00-09f: measured on the devices, hash-wasm chosen
+
+The maintainer ran the lab page `/argon2id/` on 2026-12-22 (build `2b1f12f`; m = 64 MiB, t = 3, p = 1; every run in a fresh worker). Median of 5 runs in ms, the slowest in brackets; "derive" is the derivation alone.
+
+| | hash-wasm | argon2id | @phi-ag/argon2 | @noble/hashes |
+|---|---|---|---|---|
+| Galaxy S21 FE, Brave 159, unlock | **395** (482) | 558 (576) | 423 (432) | 626 (641) |
+| – derive | 254 | 333 | 227 | 487 |
+| iPad Air, Safari 27.2, unlock | **200** (221) | 226 (255) | 217 (280) | 377 (382) |
+| – derive | 117 | 103 | 88 | 297 |
+| Laptop (Acer Aspire 3, Linux), Brave 159, unlock | **425** (465) | 560 (584) | 464 (884) | 889 (945) |
+| – derive | 263 | 295 | 198 | 679 |
+
+- **Every build stays far below 1.5 s** on every device, none ran out of memory, and every key was the expected one (the page compares each with its known tag; argon2id and @noble/hashes also computed the vector of RFC 9106).
+- **Loading is measured with the network.** The lab has the browser ask the server for every file again, and argon2id and @phi-ag/argon2 fetch their WASM as a file of its own. In the app the files come from the offline cache. So the derivation says more about a build than the whole unlock, and hash-wasm's contains compiling its WASM, which the others count as loading.
+
+**Decision: hash-wasm.**
+
+- **Its WASM comes from its source, and we checked.** `argon2.c` and `blake2b.c` from the npm package, compiled with the flags of upstream's `scripts/Makefile-clang` (tag v4.13.0) and Clang 22.1.3 from Alpine 3.24.4, give the shipped modules byte for byte. @phi-ag/argon2 has no source in its package, and argon2id's was not rebuilt.
+- **It takes the passphrase as bytes,** which the caller can overwrite.
+- **It is maintained:** last release 2026-11-07, though two years after the one before.
+- **It is fast enough everywhere** and had the shortest unlock on all three devices, loading included. By derivation alone @phi-ag/argon2 is faster.
+
+| Not chosen | Why |
+|---|---|
+| @phi-ag/argon2 | No source for its WASM. It takes the passphrase only as a string, which nothing can overwrite, and leaves most of it in its memory. Its derivation is 11 % (phone) to 25 % (laptop, iPad) faster, on the phone about one pass more in one second |
+| argon2id | No release since 2023, no input checks, a third slower on the phone (on the iPad 12 % faster). In its favour: it computes the vector of RFC 9106 |
+| @noble/hashes | Its derivation takes 1.9 (phone) to 2.6 times as long, so an attacker has about half the work or less for the same wait. Readable JavaScript without WASM is its strength; should hash-wasm be abandoned, it is the first to look at. All four compute the same keys, so a change of build changes no file |
+
+What the choice asks of `packages/crypto` (M00-09c), besides the rules above for any build:
+
+- **Two pinned hashes.** hash-wasm carries its WASM as base64 inside its script, in two modules: `argon2` and `blake2b`, which hashes the passphrase and produces the key. A test pins the SHA-256 of both, decoded from `dist/index.esm.js`, the file Vite bundles (Node resolves the package to another one). For 4.13.0: `argon2` `7a25eff94eb7bc559acb7305d8352ed24470670a9ae653d79d86f92f8a395c3d`, `blake2b` `2aa7f33c4ece502997304672bc8defa348a7a30ef9a191e8648d317830e50afd`. An update that changes them is rebuilt as above.
+- **Limits of our own, checked before the worker starts,** because hash-wasm has no upper ones: a tampered `keys.json` could otherwise ask for no pass at all (2³²) or for years of them. The limits stand in [encryption.md](../tech/encryption.md#cryptography).
+- **Ending the worker is what clears the memory.** Overwriting our own copies is right but not enough, see the table of M00-09a. The output is taken as bytes (`outputType: 'binary'`); by default it would be a string.
+- **Only `argon2id` is used, and only by `packages/crypto`** (and by the lab until M00-16); hash-wasm also offers hashes, HMAC and PBKDF2, which the app takes from Web Crypto or not at all. Import rules enforce both.
+- Its known answers are the vectors from OpenSSL, because it takes no associated data.
+
+**Calibration needs a ceiling.** A project is unlocked on every device of its author, not only on the one that set the passphrase. The time grows in step with the passes (hash-wasm in Node on the cloud machine: 101 to 111 ms per pass from 3 to 24 passes), so the devices' numbers can be extrapolated:
+
+| Passes | Galaxy S21 FE | Laptop | iPad Air |
+|---|---|---|---|
+| 3 (minimum) | 0.39 s | 0.43 s | 0.20 s |
+| 10 | 1.0 s | 1.0 s | 0.5 s |
+| 23 (one second on the iPad) | 2.1 s | 2.2 s | 1.0 s |
+
+A passphrase set on the iPad and calibrated there to one second would take the phone past the limit of 1.5 s. So the calibration chooses between 3 and **10 passes**, what the reference phone does in about one second. This costs protection only where a fast device sets the passphrase: against one second on the iPad at most a factor of 2.3, about one bit. An unlock accepts up to 32 passes, so that the ceiling can rise with the devices. The value is extrapolated; M00-09d measures 10 passes on the phone.
+
+**Passes or memory?** RFC 9106 advises to take as much memory as one can afford first, and then passes. 128 MiB with 5 passes take as long as 64 MiB with 10 and make an attacker pay for twice the memory. But 128 MiB are untried on the phone and the iPad, so 64 MiB stand for now; M00-09d measures both, before any project is encrypted, and settles it.

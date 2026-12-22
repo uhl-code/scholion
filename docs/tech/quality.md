@@ -139,7 +139,7 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | Word export, 100 pages | ≤ 5 s laptop | Benchmark |
 | PDF via Typst, 100 pages | ≤ 10 s laptop | Benchmark |
 | Memory with 300-page project open | ≤ 400 MB per tab | CDP heap snapshot |
-| Unlock an encrypted project (Argon2id), reference phone | ≤ 1.5 s | Timing marks on the device |
+| Unlock an encrypted project (Argon2id, 10 passes), reference phone | ≤ 1.5 s | Timing marks on the device |
 | Encrypt one update file, reference phone | ≤ 2 ms | Benchmark |
 | Open encrypted project (100 pages) to editable, warm | ≤ 1.2 s | Playwright timing marks |
 | Lighthouse (performance / accessibility / best practices) | ≥ 95 / 100 / 100 | Lighthouse after each beta deployment ([Lighthouse](#lighthouse)) |
