@@ -171,10 +171,14 @@ describe('the lab page', () => {
       error: null,
     });
     expect(container?.querySelectorAll('tbody tr')).toHaveLength(1);
+    // Nothing had the focus any more: it goes on where the results are.
+    expect(document.activeElement).toBe(byId('lab-results-heading'));
 
     button('Copy results').click();
     await vi.waitFor(() => {
-      expect(status.textContent).toBe('Copied. Paste the results into the session.');
+      expect(byId('lab-copy-status').textContent).toBe(
+        'Copied. Paste the results into the session.',
+      );
     });
     expect(copied).toEqual([json]);
   });
@@ -195,7 +199,9 @@ describe('the lab page', () => {
 
     button('Copy results').click();
     await vi.waitFor(() => {
-      expect(status.textContent).toMatch(/^This browser does not let the page copy\./);
+      expect(byId('lab-copy-status').textContent).toMatch(
+        /^This browser does not let the page copy\./,
+      );
     });
     expect(document.activeElement).toBe(field);
     expect(field.selectionStart).toBe(0);

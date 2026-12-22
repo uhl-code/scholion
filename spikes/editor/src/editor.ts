@@ -45,6 +45,8 @@ export interface SketchEditor {
   zoomTo(id: string | null): void;
   /** Opens `content` as where the sketch starts: no edit, so nothing undo could take back. */
   load(content: JSONContent): void;
+  /** Takes the last step back; false when there is none. */
+  undo(): boolean;
   destroy(): void;
 }
 
@@ -193,6 +195,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
       editor.commands.setContent(content);
       undoManager.clear();
     },
+    undo: () => undo(editor.state, editor.view.dispatch),
     destroy: () => {
       editor.off('transaction', onTransaction);
       accessoryBar.destroy();

@@ -1,0 +1,44 @@
+/* Editors with a visible edge: some of them are empty. */
+.input-editor > div:has(> [contenteditable]) {
+  border: 1px solid color-mix(in srgb, currentcolor 60%, transparent);
+  border-radius: 0.25rem;
+}
+
+/* The outliner keeps room for its bar below itself while it has the focus. Here the page goes on
+   below it, and giving the room up would move a button away from under the finger that taps it. */
+.input-editor[data-accessory-bar] {
+  padding-block-end: 0;
+}
+
+/* Instead there is always room, so that the last buttons can scroll above the bar. */
+#stage:not(:empty) {
+  padding-block-end: 4rem;
+}
+
+#stage fieldset {
+  margin-block: 1rem;
+  border: 1px solid color-mix(in srgb, currentcolor 60%, transparent);
+  border-radius: 0.25rem;
+}
+
+#stage [hidden] {
+  display: none;
+}
+
+#stage fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+#stage input[type='radio'] {
+  min-block-size: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+#stage dd {
+  margin-inline-start: 1rem;
+  overflow-wrap: anywhere;
+}

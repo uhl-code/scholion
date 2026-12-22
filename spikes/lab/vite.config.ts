@@ -41,6 +41,7 @@ export default defineConfig({
         'aes-gcm': fromHere('aes-gcm/index.html'),
         argon2id: fromHere('argon2id/index.html'),
         'crdt-load': fromHere('crdt-load/index.html'),
+        input: fromHere('input/index.html'),
         outliner: fromHere('outliner/index.html'),
         prose: fromHere('prose/index.html'),
         segmentation: fromHere('segmentation/index.html'),
