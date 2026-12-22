@@ -14,14 +14,41 @@ Three layers work together:
 
 Input: the plain text of one prose block, with inline atoms (citations, footnotes, math, cross-references) replaced by U+FFFC placeholders that remember their node IDs.
 
-1. `Intl.Segmenter(contentLang, { granularity: 'sentence' })` produces raw segments.
-2. Post-processing merges false breaks (rules per language in `packages/i18n/src/segmentation/`):
-   - **Abbreviations**: a segment ending in a known abbreviation joins the next one. Built-in lists per language (e.g. de: `z. B.`, `d. h.`, `u. a.`, `vgl.`, `Abs.`, `Art.`, `Nr.`, `S.`, `Rn.`, `Fn.`, `Aufl.`, `Bd.`, `Hrsg.`, `f.`, `ff.`, `m. w. N.`, `a. A.`, `h. M.`, `st. Rspr.`, `Urt.`, `Beschl.`, `v.`, `Az.`, `ca.`, `bzw.`, `Dr.`, `Prof.`; en: `e.g.`, `i.e.`, `et al.`, `cf.`, `p.`, `pp.`, `vol.`, `no.`, `Fig.`, `Eq.`, `vs.`, `approx.`; fr: `p.`, `cf.`, `art.`, `al.`, `M.`, `Mme`, `n°`) plus all abbreviations from the project glossary.
-   - **Ordinals and dates** (de): a segment ending in `\d{1,3}\.` joins the next if the next starts lowercase or with a month name or a noun from a short list ("1. Strafsenat", "am 3. Mai").
-   - **Legal references** never break: `§ 242 Abs. 1 S. 1 StGB`, `BGHSt 7, 252 (254)`.
-   - **Trailing atoms**: a footnote marker or citation directly after a sentence end belongs to that sentence ("…Ansicht.¹").
-   - Closing quotation marks and brackets after the end punctuation stay with the sentence.
-3. Test corpus: ≥ 300 hand-annotated cases per language (de, en, fr) in `fixtures/segmentation/`, including legal and scientific text. Target accuracy ≥ 98 % for German legal prose.
+`sentenceSegmenter({ language, abbreviations })` in `packages/i18n/src/segmentation/` prepares a function from text to spans; prepare one per language and glossary and keep it. The spans follow each other without a gap and cover the whole text: each sentence carries the white space behind it, line breaks included, and only the empty text has none. A language tag no engine accepts ("de_DE", "x-private") gets the general rules instead of an error.
+
+1. **Finding.** Every place where a sentence could end: behind `.`, `!`, `?`, `…` and `‽` with the closing marks, footnote markers and atoms directly behind them — a closing `»` or `”` also behind a space when its quotation is open ("« Oui. »") —, when white space follows (without white space only behind more than a full stop and in front of a capital: "kam.“Sie", not "Abs.1" or "example.org"), and at every line break. `Intl.Segmenter(contentLang, { granularity: 'sentence' })` adds the line breaks and the terminators of other scripts ("。", "؟", "।"). It does not decide about the terminators above, because each browser engine brings its own version of the Unicode data ([below](#one-segmentation-on-every-device-m00-12)).
+2. **Judging.** Each place is a sentence end unless a rule says that the sentence goes on. The rules look at no more than 300 characters on either side, so the time grows with the length of the text and not faster (at worst about 11 µs per character on the cloud machine; ordinary prose under 1 µs). A line break always ends a sentence. General rules, in every language:
+   - What follows starts in lower case ("“Why?” she asked."), unless it is a term like "pH" or "mRNA"; or punctuation follows.
+   - The place is an enumerator in front of its sentence ("1.", "IV. 2.", "(2) a."), an omission ("[…]"), a parenthesis closed inside the sentence ("Der (leider!) Eigentümer"), or a quotation followed by its reference ("… vernichten.“ (S. 79).").
+   - The full stop belongs to a single letter ("J. S. Bach", "h. M.", "a. A.", "S. 45") or to a reporter in a reference ("13 Pa. 631").
+   - What holds no letter, number or atom is no sentence and stays with the one in front of it.
+3. **Abbreviations** per language (`de.ts`, `en.ts`, `fr.ts`), written with or without spaces inside, plus the abbreviations from the project glossary that end in a full stop (one without is no obstacle: "BGB", "Mme", "n°"). Text and lists are compared in Unicode's composed form (NFC). An abbreviation is one of four kinds, because many can also stand at the end of a sentence:
+
+   | Kind | Behaviour | Examples |
+   |---|---|---|
+   | `joins` | never ends a sentence | `z. B.`, `vgl.`, `Abs.`, `Nr.`, `Rn.`, `i. V. m.`; `e.g.`, `cf.`, `Fig.`; `art.`, `M.` |
+   | `mayEnd` | goes on, unless the next word is capitalized only at the start of a sentence ("Der", "The", "Une") | `u. a.`, `Rspr.`, `Aufl.`; `et al.`, `Inc.`; `ibid.`; the glossary's |
+   | `ends` | ends the sentence, unless what follows plainly continues it ("§§ 812 ff. BGB") | `usw.`, `ff.`, `m. w. N.`; `etc.`, `p.m.`; `J.-C.` |
+   | `number` | an abbreviation only in front of a number, otherwise a word | `Art. 5`, `No. 7`, `3 oct. 1958` |
+
+4. **German**, where ordinals carry a full stop and every noun a capital; in all four cases the sentence ends when a word follows that is capitalized only at the start of one ("Der", "Er"):
+   - An ordinal goes on in front of a noun it counts or a month ("1. Strafsenat", "3. Mai"), behind an article or a preposition with one ("am 2. Verhandlungstag"), and inside a date or a series ("3. 5. 2012"). Otherwise the sentence ends: "§ 823. Rechtsfolge …", "stieg auf 6. 37 Proben …".
+   - A roman numeral goes on ("Wilhelm II. Hohenzollern"). Its cost: "… unter Ludwig XIV. Frankreich war arm." stays one sentence.
+   - An ellipsis goes on ("Er war krank … Ärzte kamen."), with the same cost.
+   - A capital letter behind an article is a party, not an initial, unless a number follows: "die Strafbarkeit des T. Zueignungsabsicht …" ends, "auf der S. 45" goes on.
+
+Languages without rules of their own get steps 1 and 2.
+
+**Accuracy** is the share of hand-annotated sentences returned with exactly their start and end. The corpus is `fixtures/segmentation/` ([README](../../fixtures/segmentation/README.md)): at least 100 sentences per language since M00-12, at least 300 from M04-01 on, including legal and scientific text. Target: ≥ 98 % for German legal prose. The tests demand every annotated sentence, in Node and in each browser engine.
+
+### One segmentation on every device (M00-12)
+
+All devices of a user must find the same sentences, or the ledger would write versions nobody made. Compared in M00-12: Chromium 160 and Firefox 162 (both Unicode 17, like Node 26), and Playwright's WebKit 27.2.
+
+- **`Intl.Segmenter` alone** finds 61 % of the annotated German sentences, 79 % of the English and 70 % of the French, in each engine. WebKit splits 763 of the 12,000 random texts described below differently, above all because it ends a sentence between "ff." and ";" (changed in Unicode 16). No engine ends a sentence in front of a number or an atom that a lower-case word follows ("The number rose to 6. 37 samples were lost.").
+- **With the rules** all three find every annotated sentence and agree on all 12,000 random texts. `packages/i18n/src/testing/agreement.ts` makes these texts and holds their fingerprints, which Node and every engine must reproduce in the tests.
+- **What still differs**: 106 code points (each up to U+31FFF tried in eight short texts around a full stop), when one stands directly at a sentence end — vowel signs, marks and full stops of rare scripts that Unicode 16 and 17 added or classified (U+0897, Garay, Tulu-Tigalari, Old Nubian), and the vertical forms U+FE12, U+FE15 and U+FE16. WebKit does not know them yet. Accepted: a sentence end there can move once, when the browser learns them.
+- **Limits.** The corpus and the rules come from the same hand, so 100 % on it is no independent measure. On three German court decisions not used for the rules (about 690 sentences, checked by reading the doubtful places) an earlier state set 4 wrong ends, since corrected; three further texts (422 sentences) showed none. M04-01 measures again on the larger corpus. Playwright's WebKit is not the Safari of an iPad; the page `/segmentation/` of the spike lab runs the same checks there until M00-16.
 
 ## Identity tracking
 

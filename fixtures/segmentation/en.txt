@@ -1,0 +1,170 @@
+# statute
+
+The fact that a work is unpublished shall not itself bar a finding of fair use if such finding is made upon consideration of all the above factors.
+
+Congress shall make no law respecting an establishment of religion, or prohibiting the free exercise thereof; or abridging the freedom of speech, or of the press; or the right of the people peaceably to assemble, and to petition the Government for a redress of grievances.
+
+# law
+
+The Court decided Roe v. Wade in 1973.
+It overruled the decision in 2022.
+
+See Marbury v. Madison, 5 U.S. (1 Cranch) 137 (1803).
+The case established judicial review.
+
+Under 17 U.S.C. § 107, fair use is not an infringement.
+The burden of proof lies with the defendant.
+
+The defendant relied on Art. 6(1)(f) of the Regulation.
+The claimant did not.
+
+Smith v. State, 33 Me. 48, 55 (1851); Lee v. Parker, 50 Mass. 263 (1845).
+The rule was the same in the federal courts, see 349 F. Supp. 3d 536 (SD Miss. 2019).
+
+The ban is laid down in Miss. Code Ann. § 41 and in nn. 12 and 13 to it.
+The parties agree on that.
+
+“The right is not absolute.”
+Id., at 153.
+
+The witness agreed with this account, see App. 294.
+After three days, the jury returned.
+
+The statute excludes “any idea, procedure . . . or discovery . . . .”
+That list is not exhaustive.
+
+Smith Ltd. appealed.
+The Court of Appeal dismissed the appeal, cf. para. 14 of the judgment.
+
+The parties are Acme Inc. and Beta Corp.
+They signed the contract on Jan. 5, 2019.
+
+Is the clause enforceable?
+In our view, it is not.
+
+The judge asked, “Did you sign it?”
+The witness said nothing.
+
+“Did you sign it?” the judge asked.
+“No.”
+“Are you sure?”
+
+“I did not sign it,” the witness replied.
+“Nor did I read it.”
+
+The rule applies to goods, e.g. books, and to services, i.e. work done for a fee.
+Land is excluded.
+
+The point is well settled.{atom}
+We see no reason to depart from it.{atom}{atom}
+The appeal fails.
+
+He was arrested at 5 p.m. on Friday.
+He was released at 9 a.m.
+No charges were brought.
+
+The U.S. Supreme Court granted certiorari.
+The case came from the U.S.
+It was heard in October.
+
+(The facts are not in dispute.)
+We turn to the law.
+
+The statute (see Sec. 3 above) is clear.
+Section 4 is not.
+
+1. The appeal is allowed.
+2. The order is set aside.
+
+# science
+
+The escape velocity of Earth is about 11.2 km/s.
+It does not depend on the mass of the rocket.
+
+As Fig. 3 shows, the curve is flat.
+See also Figs. 4 and 5.
+Table 2 lists the values.
+
+Smith et al. (2019) found no effect.
+Jones et al. disagree.
+Their sample was larger.
+
+Substituting {atom} into Eq. (2) gives {atom}.
+{atom} is therefore positive.
+
+The sample was heated to 37 °C for 2 h.
+After that, the pH fell to 6.
+It then remained constant.
+
+The difference was not significant (p = 0.07).
+We therefore reject the hypothesis.
+
+Dr. Chen collected the data.
+Prof. Okafor analysed them.
+Mr. and Mrs. Lee provided the samples.
+
+The effect was large in mice, approx. 30 % of the baseline, vs. 5 % in rats.
+Humans were not tested.
+
+E. coli grows quickly.
+We used strain K-12.
+
+The gene is found in C. elegans and D. melanogaster.
+Its function is unknown.
+
+The code is available at www.example.org.
+Version 2.1.3 was used throughout.
+
+What does this mean for theory?
+Very little!
+The model already predicts it.
+
+Vitamin C is unstable in light.
+Samples lacked vitamin C.
+They were discarded.
+
+# humanities
+
+The poem was published in vol. 3 of the collected works.
+The preface (pp. 12–15) explains why.
+
+J. R. R. Tolkien taught at Oxford.
+He was a philologist.
+
+Henry VIII broke with Rome in 1534.
+Edward VI succeeded him.
+
+She hesitated … and left.
+He waited...
+Nobody came.
+
+‘It is finished,’ he wrote.
+‘Nothing remains to be done.’
+
+The letter ends: “I shall not return.”
+It was never sent.
+
+St. Augustine was born in 354.
+He died in A.D. 430 in Hippo.
+
+The question “What is Enlightenment?” was Kant’s.
+
+He quotes the passage in full: “All men are created equal.
+[…] They are endowed with certain rights.”
+The omission is his.
+
+Many sources survive: letters, diaries, bills, etc.
+None mentions the fire.
+
+The word (sic!) appears twice.
+It is a scribal error.
+
+Cf. the entry in the first edition, no. 12.
+The later editions omit it.
+
+The museum moved to Washington, D.C., in 1964.
+The archive stayed in New York.
+
+Why did he leave?
+Nobody knows.
+His diary breaks off on 3 May 1784.
