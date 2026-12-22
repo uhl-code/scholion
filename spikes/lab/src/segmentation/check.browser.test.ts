@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import labIndexHtml from '../../index.html?raw';
 import pageHtml from '../../segmentation/index.html?raw';
-import { checkSegmentation, segmentationTable } from './check.ts';
+import { checkSegmentation, differentTexts, segmentationTable } from './check.ts';
+import { EXPECTED_MARKS } from './expected-marks.ts';
 
 const now = (): number => performance.now();
 const pause = (): Promise<void> => Promise.resolve();
@@ -34,6 +35,22 @@ describe('the segmentation page', () => {
     expect(results.timing.words).toBeGreaterThanOrEqual(2000);
   });
 
+  it('M00-12 names the very texts in which a browser differs', () => {
+    expect(differentTexts(EXPECTED_MARKS)).toEqual([]);
+
+    const [corpus = '', first = '', ...others] = EXPECTED_MARKS;
+    const wrong = first[7] === '0' ? '1' : '0';
+    const found = differentTexts([
+      corpus,
+      `${first.slice(0, 7)}${wrong}${first.slice(8)}`,
+      ...others,
+    ]);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ part: 1, index: 7 });
+    expect(found[0]?.ends.at(-1)).toBe(found[0]?.text.length);
+    expect(found[0]?.engineEnds.at(-1)).toBe(found[0]?.text.length);
+  });
+
   it('M00-12 the table names the parts in which a browser differs', () => {
     const table = segmentationTable({
       languages: [
@@ -47,12 +64,12 @@ describe('the segmentation page', () => {
           misses: ['Eins.|Zwei.'],
         },
       ],
-      agreement: { parts: 13, different: [2, 5] },
+      agreement: { parts: 13, different: [2, 5], differentTexts: 7, texts: [] },
       timing: { words: 100_004, ms: 240.5 },
     });
     expect(table.rows).toEqual([
       ['de', '50.0 % (100/200)', '99.5 % (199/200)', '100.0 % (100/100)'],
-      ['Same as every other browser', '', 'no (parts 2, 5)', ''],
+      ['Same as every other browser', '', 'no (7 texts in parts 2, 5)', ''],
       ['100,004 words', '', '240.5 ms', ''],
     ]);
   });

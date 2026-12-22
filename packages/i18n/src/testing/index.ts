@@ -2,6 +2,8 @@ export {
   agreementSamples,
   EXPECTED_FINGERPRINTS,
   fingerprints,
+  sentenceEnds,
+  textMarks,
   type AgreementSample,
 } from './agreement.ts';
 export {
