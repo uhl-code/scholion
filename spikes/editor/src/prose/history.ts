@@ -2,7 +2,8 @@
 // first change, so steady typing was cut every 500 ms, inside words too, and a paragraph break or a
 // citation inserted within the interval was undone together with the words around it. Here every
 // change belongs to an undo group instead: typing at the caret goes on with the open one until a new
-// word starts or a pause (interaction.md), any other change has a group of its own.
+// word starts or a pause (interaction.md), any other change has a group of its own. A composition is
+// one step however long the author looks for the right characters (M00-11b).
 //
 // A Loro panic in undo ends the document's instance (data-model.md, Commands): the history then
 // touches Loro no more and tells its owner, who opens the document again from storage.
@@ -52,8 +53,13 @@ export class ProseHistory {
   #broken = false;
   /** A command or an undo is running; what the editor dispatches meanwhile belongs to it. */
   #busy = false;
-  /** Where typing would go on with the open group, and when it last did. */
-  #typing: { readonly end: number; readonly at: number } | undefined;
+  /**
+   * Where typing would go on with the open group, and when it last did; the composition it belongs
+   * to goes on wherever it stands, also after it has replaced a selection across paragraphs.
+   */
+  #typing:
+    | { readonly end: number | undefined; readonly at: number; readonly composition: unknown }
+    | undefined;
   #open = false;
 
   constructor(doc: LoroDoc, onBroken?: (error: unknown) => void) {
@@ -112,12 +118,19 @@ export class ProseHistory {
     if (root !== undefined && !isForeign(root)) return;
     const typing = this.#typing;
     const typed = typedAt(tr, undefined);
+    // ProseMirror numbers the compositions and marks the transactions each one makes.
+    const composition: unknown = tr.getMeta('composition');
     const goesOn =
       typing !== undefined &&
-      tr.time - typing.at < PAUSE_MS &&
-      typedAt(tr, typing.end)?.startsWord === false;
+      ((composition !== undefined && composition === typing.composition) ||
+        (typing.end !== undefined &&
+          tr.time - typing.at < PAUSE_MS &&
+          typedAt(tr, typing.end)?.startsWord === false));
     if (!goesOn) this.#begin();
-    this.#typing = typed && { end: typed.end, at: tr.time };
+    this.#typing =
+      typed === undefined && composition === undefined
+        ? undefined
+        : { end: typed?.end, at: tr.time, composition };
   }
 
   #begin(): void {

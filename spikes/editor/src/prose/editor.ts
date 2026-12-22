@@ -10,6 +10,7 @@ import type { EditorState, Plugin } from '@tiptap/pm/state';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
 import { LoroSyncPlugin, loroSyncPluginKey, LoroUndoPlugin } from 'loro-prosemirror';
 import { bindingDoc } from '../binding.ts';
+import { CompositionGate } from '../composition.ts';
 import { keysEndFocusWindow } from '../focus-window.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
 import type { ProseAnchors } from './anchors.ts';
@@ -43,6 +44,8 @@ export interface ProseEditor {
   readonly editor: Editor;
   /** The undo steps; none without a binding. */
   readonly history: ProseHistory | undefined;
+  /** Runs a change from elsewhere, such as an import into the Loro document, once nobody composes. */
+  readonly whenComposed: (change: () => void) => void;
   /** Resolves once loro-prosemirror has read the Loro map into the editor. */
   readonly ready: Promise<void>;
   destroy(): void;
@@ -94,12 +97,14 @@ function bind({ source, anchors, onBroken }: ProseEditorOptions): Binding {
 
 export function createProseEditor(options: ProseEditorOptions): ProseEditor {
   const binding = bind(options);
+  const gate = new CompositionGate();
   const Prose = Extension.create({
     name: 'prose',
     // Before Tiptap's own keymap (priority 100).
     priority: 1000,
     addProseMirrorPlugins: () => [
       keysEndFocusWindow(),
+      ...gate.plugins(),
       ...binding.plugins,
       blockIds(options.random, 'paragraph', 'par'),
       keepLaidOut(),
@@ -130,6 +135,9 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
   return {
     editor,
     history: binding.history,
+    whenComposed: (change) => {
+      gate.run(change);
+    },
     ready,
     destroy: () => {
       binding.unsubscribe(editor.state);

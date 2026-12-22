@@ -1,6 +1,6 @@
 # Editor
 
-ProseMirror is the editing engine, used through Tiptap 3 for its extension system. Only MIT-licensed `@tiptap/*` packages are allowed; nothing from Tiptap's paid cloud or Pro offering is used (comments, snapshots and AI are built in-house). Each editor instance is bound to one root container of the Loro document with `loro-prosemirror` (`LoroSyncPlugin`, container ID per instance; not its `LoroUndoPlugin`, which takes the undo callbacks the command layer needs, and only with a way to write repairs outside the undo stack, [ADR-0003](../decisions/0003-crdt-loro.md#undo-and-sentence-anchors-in-the-prose-editor-m00-11f-loro-holds-the-binding-does-not)); M00-11b decides whether a binding of our own replaces it. Whichever it is: the caret and the selection move along with another device's changes and with undo, and repairs the editor makes on its own, such as a new ID for a paragraph that is there twice, reach the document in a commit the undo stack excludes.
+ProseMirror is the editing engine, used through Tiptap 3 for its extension system. Only MIT-licensed `@tiptap/*` packages are allowed; nothing from Tiptap's paid cloud or Pro offering is used (comments, snapshots and AI are built in-house). Each editor instance is bound to one root container of the Loro document with `loro-prosemirror` (`LoroSyncPlugin`, container ID per instance; not its `LoroUndoPlugin`, which takes the undo callbacks the command layer needs, and only with a way to write repairs outside the undo stack, [ADR-0003](../decisions/0003-crdt-loro.md#undo-and-sentence-anchors-in-the-prose-editor-m00-11f-loro-holds-the-binding-does-not)); M00-11j decides whether a binding of our own replaces it. Whichever it is: the caret and the selection move along with another device's changes and with undo, and repairs the editor makes on its own, such as a new ID for a paragraph that is there twice, reach the document in a commit the undo stack excludes.
 
 The binding and outliner approach are validated in the M00 editor spike (ADR-004), including `prosemirror-flat-list` as the basis for the outliner.
 
@@ -72,6 +72,17 @@ Marks: `bold`, `italic`, `underline`, `strike`, `code`, `link` (href), `highligh
 | `§ 242`, `Art. 3`, `z. B.`, number + unit | non-breaking spaces inserted |
 
 Every automatic replacement is a separate undo step: Mod+Z right after it restores the typed characters.
+
+## Input methods
+
+An input method composes: its letters are provisional until the author is done with a word or a syllable, on Android with every word. While it does, the browser holds them in one text node of the page, and whatever makes the editor draw that node again breaks the composition off, which can double or garble the word (measured in [ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11b-input-methods), M00-11b). Both editors keep these rules:
+
+- Whether the browser composes is read from its events, not from ProseMirror's `view.composing`, which ends at every touch. Keys that belong to a composition reach no keymap.
+- Changes that do not come from the author's keys — another device's, an accepted AI change, a repair — wait until the composition is over, before they are written or imported into Loro. The wait has a limit (M01-02); when it is reached, the composition is finished first.
+- A command from a button, a menu or a gesture that changes the text or the structure finishes the composition, keeps its text, and then runs. Collapse and zoom leave it alone.
+- Nothing changes the attributes of the block being composed in; a block has its ID before the caret can enter it.
+- One composition is one undo step, however long it takes ([interaction.md](../ux/interaction.md#undo-toasts-and-confirmations)).
+- What stands in front of an editor's first text is either selectable or holds neither text nor a `<button>`: markers are unselectable, their buttons elements with `role="button"`, their prefixes generated content, and their glyphs generated content or `aria-hidden` SVG.
 
 ## Paste
 
