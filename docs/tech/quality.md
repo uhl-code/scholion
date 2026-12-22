@@ -148,7 +148,7 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 
 Lighthouse 12 and later have no PWA category; installability is a separate Playwright test in Chromium that expects no errors from the DevTools Protocol's `Page.getInstallabilityErrors` ([ADR-0014](../decisions/0014-toolchain-baseline-2026-11.md)).
 
-The **reference phone** is a Samsung Galaxy S21 FE with Chrome, the maintainer's test device (decided 2026-11-29). Its chip was a 2021 flagship and is about as fast as a 2026 mid-range phone; phone budgets are measured on it directly, without extra throttling. Tablet checks use the maintainer's iPad on iPadOS 27 (Safari 27).
+The **reference phone** is a Samsung Galaxy S21 FE with Brave, the maintainer's test device (decided 2026-11-29 with Chrome; Brave since 2026-12-22, because the maintainer does not use Chrome; both are Chromium). Its chip was a 2021 flagship and is about as fast as a 2026 mid-range phone; phone budgets are measured on it directly, without extra throttling. Tablet checks use the maintainer's iPad on iPadOS 27 (Safari 27).
 
 A synthetic project generator (`packages/core/src/testing/generate.ts`, exported as `@scholion/core/testing`) creates realistic projects of 10, 100 and 300 pages with sources, footnotes, formulas and history. Nightly runs compare against the stored baseline; a regression > 10 % fails the job.
 
@@ -161,7 +161,7 @@ A synthetic project generator (`packages/core/src/testing/generate.ts`, exported
 
 - Automated: Playwright engines and device emulation.
 - Real devices need a secure context (HTTPS or `localhost`) for OPFS, the service worker, Web Locks and Web Crypto. Use the HTTPS preview deployment of each push; `pnpm dev --host` over plain HTTP is for layout checks only. When the app runs in an insecure context it says so plainly and keeps data in memory only, with export still available.
-- Manual each milestone: an Android phone (Chrome), an iPad (Safari tab and installed web app), a Linux laptop (Chromium and Firefox), Windows (Edge or Firefox), macOS (Safari) when available, plus one screen-reader pass ([../ux/accessibility.md](../ux/accessibility.md#testing)).
+- Manual each milestone: an Android phone (Brave), an iPad (Safari tab and installed web app), a Linux laptop (Chromium and Firefox), Windows (Edge or Firefox), macOS (Safari) when available. Screen readers are not part of it (D-14; [../ux/accessibility.md](../ux/accessibility.md#testing)).
 
 ### Browser engines
 

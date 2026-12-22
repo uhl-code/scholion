@@ -4,7 +4,7 @@ Every feature has a stable ID used in the roadmap, commits and tests (`test('SKZ
 
 - **Priority:** P0 = required for the public beta, P1 = required for 1.0, P2 = after 1.0 (architecture must not block it).
 - **MS** = milestone in [../roadmap/README.md](../roadmap/README.md).
-- **AC** = acceptance criteria. Each feature is done only when its AC pass on phone, tablet and desktop viewports, in English and German, with keyboard and screen reader, offline.
+- **AC** = acceptance criteria. Each feature is done only when its AC pass on phone, tablet and desktop viewports, in English and German, with keyboard and the automated screen-reader semantics checks (manual screen-reader checks before releases, D-14), offline.
 
 Specifications live in the linked technical documents; this catalog is the index.
 

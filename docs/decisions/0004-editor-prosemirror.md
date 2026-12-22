@@ -33,7 +33,7 @@ The app needs an outliner (sketch) and an academic prose editor with footnotes, 
 
 - Prototype sketch + prose editors bound to Loro with citation, footnote and inline math nodes.
 - Typing latency p95 ≤ 16 ms in a 20,000-word section; IME composition (Japanese, Korean) without corruption; iPad Safari and Android Chrome selection and keyboard behave natively.
-- Outliner: Enter/Tab/Shift+Tab/Alt+↑↓/collapse/zoom work with keyboard and touch; screen reader announces list structure and block types.
+- Outliner: Enter/Tab/Shift+Tab/Alt+↑↓/collapse/zoom work with keyboard and touch; screen reader announces list structure and block types. (Not verified with a real screen reader, D-14; [M00-11d](#spike-results-m00-11d-outliner-by-touch-on-the-devices).)
 
 ## Spike results (M00-11): sketch outliner
 
@@ -115,6 +115,32 @@ The outliner of M00-11 by touch on the lab page `outliner/`: `spikes/editor/src/
 14. **Pinch-zoomed pages** (accessibility review): panning sideways with one finger over the editor indents or outdents a block instead of panning the page. M01 ignores the swipe and allows `pan-x` while the visual viewport is scaled; not done in the spike, whose test engines cannot pinch.
 15. Smaller things for M01 (accessibility review): the names of marker, toggle and prefix in the interface language, not the content's (WCAG 3.1.2); a keyboard model for the bar (React Aria's toolbar), which an iPad with a hardware keyboard shows; `any-pointer: coarse` as well, so that a touchscreen laptop gets touch targets; the type in the marker's name, so that speech input can say it; `GrayText` for disabled buttons in forced colours (done in the spike). The lab's example now loads through `load`, which clears the undo history: one tap on Undo had emptied it. M01's first load is never undoable either.
 
+## Spike results (M00-11d): outliner by touch on the devices
+
+The maintainer tried the touch path of M00-11c on 2026-12-22 on the Galaxy S21 FE (Android 16, Brave 159) and the iPad Air (iPadOS 27.2, Safari). Screen readers were not tried: the maintainer declines to run them on their devices for privacy reasons (D-14).
+
+| Check | Galaxy S21 FE | iPad Air |
+|---|---|---|
+| a) Swipe indents and outdents, the page stays still | yes | yes |
+| b) Swipe from the screen edge | nothing happens, unless the block begins close to the edge | the same |
+| c) Tap right after a swipe | **always needs a second tap** when the keyboard was closed | works; but a swipe right after typing does not always act |
+| d) Accessory bar | in place, but **jitters** up and down while scrolling | in place, but **slides behind the keyboard** when scrolling up, and the page **jumps back to the caret** once it is scrolled out of view |
+| e) Hide keyboard | works; its glyph `⌄` was not recognized as that | the same |
+| f) Marker and toggle are hit safely | yes | yes |
+| Page zoomed to about 200 %, one finger sideways | **indents the block** | neither pans nor indents |
+
+What follows for M01-15:
+
+1. **The bar must not chase the viewport from script.** It is moved with a transform on every `visualViewport` event, which presumably arrives too late. To try: `interactive-widget=resizes-content` in the viewport tag, which lets Chromium and Firefox shrink the layout so that the bar needs no moving; Safari needs a way of its own, such as hiding the bar while the page scrolls.
+2. **Scrolling must stay the user's.** `reveal()` in `accessory-bar.ts` brings the caret's line back whenever the bar's lift changes, and on the iPad scrolling changes it; this very likely causes the jump. Only a caret that moved, or a keyboard that opened, may scroll the page.
+3. **The swallowed tap** (gap 5 above) is not limited to fast swipes. M01 needs a cure, not a note.
+4. **Zoomed pages** (gap 14 above) are confirmed as a defect: the swipe changes the text unasked on the phone, and on neither device can the page be panned over the outline.
+5. **A swipe right after typing** sometimes does nothing on the iPad; cause unknown.
+6. **Hide keyboard** needs an icon that says so (gap 10 above).
+7. Whether 24 px of screen edge suffice stays open: whether the phone uses gesture or button navigation is not known.
+
+**Still unproven,** because no real screen reader has read the page: everything M00-11 and M00-11c left to this task — whether each block is announced as "list, 1 item" (gap 6 of M00-11), what is spoken while the caret moves, whether structural keys are announced, and whether VoiceOver reaches the bar and the buttons inside the text field. The role queries, the accessibility tree and axe-core remain the only evidence. M00-11b must decide on flat-list without this answer.
+
 ## Spike results (M00-11a): prose editor
 
 A Tiptap editor on a part of the prose schema of editor.md — paragraphs with `par-` IDs, bold and italic, and three inline atoms: citation (`refs`, `mode`), footnote (its text is content of the node, which shows only a number) and inline math (TeX as text) — bound to the Loro map of one section (`spikes/editor/src/prose/`), on the lab page `prose/`. Browser tests in all three engines: a stored section opens with its atoms and opening writes nothing to Loro; typing before, between and behind atoms reaches Loro and a second device; Enter gives the new paragraph an ID of its own and undo takes it back; the caret walks a long section as it should while paragraphs off screen are skipped. `e2e/lab/prose.spec.ts` runs the page as it is deployed, Trusted Types enforced, in the three engines on phone and tablet. Typing latency and where it goes: [ADR-0003](0003-crdt-loro.md#typing-latency-m00-11a-limit-missed-the-binding-is-the-largest-part-left).
@@ -125,7 +151,7 @@ A Tiptap editor on a part of the prose schema of editor.md — paragraphs with `
 2. **A character typed over a selected atom replaces it** (accessibility review, then a test in all three engines: "records a gap: the arrow key selects a footnote …"). ← and → stop on an atom by selecting it, which only a CSS outline shows; the next character deletes it, a footnote with its whole text. Undo brings both back. For M02: a character never replaces a selected atom, Enter and Space open it (interaction.md gives Space to Peek), and its selection is announced ("Footnote 3 selected").
 3. **Editing around atoms rewrites runs of text** (read in the binding; tested in M00-11f: when one device joins two paragraphs, what another types in the second at the same time is lost on both). Inserting a citation in the middle of a run deletes the text behind it and creates it anew in a second run; deleting the citation merges the runs the same way. Words another device types there at the same time go into a deleted run or land on the wrong side, and sentence anchors in it die (tests "records a gap: words another device types behind …" and "a citation or Enter in front of a sentence …"; what keeps the anchors: [ADR-0003](0003-crdt-loro.md#undo-and-sentence-anchors-in-the-prose-editor-m00-11f-loro-holds-the-binding-does-not)). It is the prose counterpart of M00-11's gap 1.
 4. **Atoms say too little to a screen reader** (accessibility review, from the code). The footnote is an empty `sup` with a number drawn by CSS: no name, no role, its text not in the page; a formula is read as raw TeX; nothing says that a citation is one. For M02: numbers from the editor as real text in a button "Footnote 3", a way to a note that does not lead through the text box (a command at the caret, a list of notes), because VoiceOver on iOS may not reach buttons inside it; MathML for formulas, with wide ones still reflowing at 320 px.
-5. **Skipping paragraphs off screen** (ADR-0003) is proven for the caret only. The rule follows the caret; a screen reader's own cursor or reading aloud can enter paragraphs that are not laid out, and find in page must reach them — Safari 18 did not (WebKit bug 283846). M02-02 checks both, with VoiceOver on the iPad.
+5. **Skipping paragraphs off screen** (ADR-0003) is proven for the caret only. The rule follows the caret; a screen reader's own cursor or reading aloud can enter paragraphs that are not laid out, and find in page must reach them — Safari 18 did not (WebKit bug 283846). M02-02 checks find in page on the iPad, and the screen reader once someone can (D-14).
 6. **Each keystroke costs time in proportion to the section's paragraphs,** in the binding (ADR-0003). It also stays subscribed to Loro when its editor closes, so every section opened and closed would leave a listener behind; the spike unsubscribes and frees the undo manager itself (test "a closed editor no longer listens to Loro").
 7. Smaller things for M02 (accessibility review): `scrollMargin` and `scrollThreshold`, so that the caret never hides under a sticky bar (WCAG 2.4.11; ProseMirror ignores CSS `scroll-padding`); the name of the text box in the interface language, not the content's (3.1.2); the shaded chips need a border in forced colours; the `Highlight` outlines share M00-11's gap 11.
 8. Not covered: typing latency with a screen reader running, editing a footnote's text and a formula (popovers, M02), citeproc and KaTeX, paste, lists and the other blocks of editor.md, input methods (M00-11b), and `@`/`Mod+Shift+C` to insert atoms.

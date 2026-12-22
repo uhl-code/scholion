@@ -230,3 +230,23 @@ The first characters after opening are the slowest, up to 96 ms at 4× throttlin
 **Against the limit.** 16 ms by Event Timing at 4× throttling is missed with Loro (32–48 ms), and here ProseMirror alone misses it too (24–32 ms); only the plain element just reaches it. Event Timing includes the wait for the next frame, up to 16.7 ms on a 60 Hz screen, so a p95 of 16 ms leaves the work itself almost no time there. The budget in quality.md stays as it is: M00-11e measures the reference phone, whose screen and processor this throttling only imitates, and M00-11b judges the criterion on those numbers. M00-11b also weighs a binding of our own: it would bring the editor closer to ProseMirror alone, and the losses recorded in ADR-0004 (gaps 1 and 2 of the outliner, gap 1 of the prose editor) already argue for it. Nothing here argues against Loro: its own part, the commit, is a small share of the binding's time.
 
 Not in these numbers: citeproc's citations and KaTeX's formulas (the spike shows plain labels), the sentence ledger's commit, spelling and grammar checks, an on-screen keyboard, and a screen reader, for which the browser also keeps an accessibility tree of the section.
+
+### Typing latency on the devices (M00-11e): 16 ms missed in every run, by the browser alone too
+
+The maintainer ran the lab page `prose/` (build `88abec0`, the section of 20,029 words, paragraphs off screen skipped) on 2026-12-22: Galaxy S21 FE in Brave 159, iPad Air in Safari 27.2, and a Windows PC (x86_64) in Brave 159. Brave is Chromium. The CachyOS laptop was not measured; whether the PC stands in for it is open. By hand two sentences per surface, with the device's usual keyboard. Medians, p95 in parentheses, always **with Loro · ProseMirror alone · plain element**:
+
+| Milliseconds | Galaxy S21 FE | iPad Air | Windows PC |
+|---|---|---|---|
+| characters typed by hand | 96 · 109 · 87 | 45 · 46 · 56 | 40 · 45 · 65 |
+| **Event Timing, p95** | **48 · 48 · 40** | **96 · 56 · 72** | **32 · 24 · 32** |
+| until painted, median | 19.8 · 17.3 · 15.5 | 37.6 · 38.8 · 37.0 | 10.5 · 6.7 · 5.3 |
+| until handled, median (p95) | 9.5 (14.4) · 5.7 (9.5) · 4.3 (7.1) | 35.4 (75.9) · 34.9 (48.8) · 32.4 (69.2) | 7.7 (14.9) · 4.0 (69.3) · 2.7 (86.4) |
+| by script, median over the three places | 5.9–6.6 · 2.5–2.8 · 1.2–1.4 | 3.3–3.8 · 3.0–3.5 · 1.8–1.9 | 4.9–5.3 · 2.2–2.5 · 1.1–1.3 |
+| opening the section | 69 · 19 · – | 33 · 10 · – | 67 · 15 · – |
+
+- **The limit does not isolate the editor's share.** In these runs the plain element misses 16 ms by Event Timing on all three devices, although every surface kept it without throttling on the cloud machine (M00-11a). With 40 to 109 characters per surface the p95 is also noisy: on the iPad and the PC ProseMirror alone comes out ahead of the plain element. M00-11b needs a criterion that measures our share, for instance the time an editor adds over the plain element, or the work per character.
+- **The binding costs more than ProseMirror**, as on the cloud machine: by script it adds about 3.4–4.1 ms per character on the phone and 2.4–3.1 ms on the PC; ProseMirror adds 1.2–1.4 and 1.1–1.4 ms. By hand the phone's median until painted is 2.5 ms later with Loro than without.
+- **On the iPad the browser or its keyboard takes the time:** about 32 ms pass before the plain element has the character, and the three medians lie within 2 ms. Outliers up to 152 ms came with Loro, but 45 characters are too few for a p95 that means anything.
+- **Reading the PC's p95 "until handled":** 69 and 86 ms without Loro beside 24 and 32 ms by Event Timing. Presumably the page counts from the Shift key of a capital letter, whose `keydown` starts its clock; Event Timing does not. The medians are unaffected.
+- An earlier run on the phone the same day gave the same numbers by script, but nobody had typed into two of the three surfaces; it is not in the table.
+- Seen by the maintainer on the iPad: placing the caret near the top or bottom edge of the screen makes the text jump, and the overview is lost. The cause is not known; M02-02 looks into it.

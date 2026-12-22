@@ -23,7 +23,7 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 
 ## Maintainer decisions
 
-D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 to D-13 on 2026-12-17.
+D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 to D-13 on 2026-12-17, D-14 on 2026-12-22.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -40,6 +40,7 @@ D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026
 | D-11 | Who merges pull requests | **The agent merges its own pull requests** once they are done and every check is green ("lege artis"), without asking; the conditions — own work only, up to date with `main`, all checks green, nothing unresolved, no open decision or repository setting touched — are in [.claude/rules/github.md](../../.claude/rules/github.md). Direct pushes to `main` still need the maintainer, Renovate excepted. |
 | D-12 | Asking for permission | **The agent does not ask for permission** for routine work: commands, pushes to its own branches, pull requests and their merge under D-11. It still asks for choices that are the maintainer's: open decisions, anything that costs money or creates accounts. `.claude/settings.json` lists what runs without a prompt; Claude Code's auto mode refused a blanket allow, so the list grows rule by rule. |
 | D-13 | Network of the cloud environment | **Unrestricted**, the maintainer's choice. The minimum the work needs is recorded in `CLAUDE.md` ("Cloud sessions"); the tests' network guards are unaffected. |
+| D-14 | Manual screen-reader checks | **Not by the maintainer**, who declines to run screen readers (Orca, VoiceOver) on their devices for privacy reasons. The automated checks (roles, accessibility tree, axe-core, keyboard) stay as they are. Who does the manual checks that [accessibility.md](../ux/accessibility.md#testing) asks for before releases is open; until then their results count as missing, never as passed. |
 
 ## Writing an ADR
 
