@@ -119,7 +119,7 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 
 ## Undo, toasts and confirmations
 
-- One undo stack per project and view context; structural operations are single undo steps; typing is undone a word at a time, and a pause of 500 ms, typing at another place or another device's change in the same section also ends a step.
+- One undo stack per project and view context; structural operations are single undo steps; typing is undone a word at a time, and a pause of 500 ms, typing at another place or another device's change in the same section also ends a step; what an input method composes in one go is one step, however long it takes.
 - Destructive actions (delete block with children, delete section, remove source) happen immediately and show the toast "Deleted" with the action "Undo" for 8 s; the toast is reachable by keyboard (F6 cycles regions).
 - Confirmation dialogs only for irreversible actions: emptying trash, deleting a project permanently, discarding an experiment, overwriting a file outside the app.
 - Undo after sync: undo only reverts the local user's own operations. Text that two devices deleted and both bring back stands twice; the app does not remove one unasked (ADR-0003, M00-11f).
@@ -144,6 +144,6 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 
 ## Text input, IME and performance
 
-- No input rules or autocorrections fire during IME composition (CJK, Korean, dictation); they run after `compositionend`.
+- No input rules or autocorrections fire during IME composition (CJK, Korean, dictation); they run after `compositionend`. A button of the accessory bar or a swipe keeps the word being composed ([editor.md](../tech/editor.md#input-methods)).
 - Smart typography never changes text inside code, math or URLs.
 - Perceived latency: visual response to any keystroke < 16 ms; structural operations < 100 ms; anything slower shows progress inline.

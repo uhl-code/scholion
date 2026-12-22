@@ -14,6 +14,7 @@ import {
 } from 'prosemirror-flat-list';
 import { createAccessoryBar } from './accessory-bar.ts';
 import { bindingDoc } from './binding.ts';
+import { compositionPlugin } from './composition.ts';
 import { collapsePlugin } from './collapse.ts';
 import { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
 import { keysEndFocusWindow } from './focus-window.ts';
@@ -118,6 +119,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
       return [
         keysEndFocusWindow(),
         keymap(groupedKeys(undoManager, sketchKeys)),
+        compositionPlugin(),
         swipePlugin(touchCommands),
         blockIds(options.random),
         structurePlugin(),

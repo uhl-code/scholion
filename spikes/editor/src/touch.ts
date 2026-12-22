@@ -9,6 +9,7 @@
 // plugin, which the browser would otherwise take as a pan and cancel the pointer.
 import { type Command, Plugin, type Selection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
+import { finishComposition } from './composition.ts';
 import { findBlock } from './zoom.ts';
 
 /** Horizontal movement before a swipe starts (interaction.md). */
@@ -166,6 +167,8 @@ export function swipePlugin(commands: SwipeCommands): Plugin {
         const { direction, block, x, y } = gesture;
         end();
         if (direction === null) return;
+        // Before the selection is taken: ending it may still change the text.
+        finishComposition(view);
         const selection = selectionFor(view, block, { left: x, top: y });
         if (selection !== null) run(view, selection, commands[direction]);
       };

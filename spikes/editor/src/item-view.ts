@@ -77,12 +77,30 @@ const GLYPHS: Readonly<Record<BlockType, string>> = {
   note: '~',
 };
 
+/**
+ * A button of the marker. Not a `<button>`: the marker is not selectable (outliner.css), and
+ * unselectable content that Chromium counts as text or an object in front of the editor's first text
+ * breaks a composition off after its first letter (M00-11b).
+ */
+function markerButton(document: Document, className: string): HTMLElement {
+  const button = document.createElement('span');
+  button.setAttribute('role', 'button');
+  button.className = className;
+  // Out of the tab order and keeps the caret in the editor: for pointers and screen readers' browse
+  // mode; keys have their own shortcuts.
+  button.tabIndex = -1;
+  button.addEventListener('mousedown', (event) => {
+    event.preventDefault();
+  });
+  return button;
+}
+
 export class ItemView implements NodeView {
   readonly dom: HTMLUListElement;
   readonly contentDOM: HTMLDivElement;
   readonly #item: HTMLLIElement;
-  readonly #toggle: HTMLButtonElement;
-  readonly #glyph: HTMLButtonElement;
+  readonly #toggle: HTMLElement;
+  readonly #glyph: HTMLElement;
   readonly #prefix: HTMLSpanElement;
   readonly #labels: SketchLabels;
   #node: PmNode;
@@ -104,37 +122,24 @@ export class ItemView implements NodeView {
     const marker = document.createElement('span');
     marker.className = 'sketch-marker';
     marker.contentEditable = 'false';
-    this.#toggle = document.createElement('button');
-    this.#toggle.type = 'button';
-    this.#toggle.className = 'sketch-toggle';
-    // Out of the tab order and keeps the caret in the editor: the toggle is for pointers and screen
-    // readers' browse mode, keys have Mod+↑/↓.
-    this.#toggle.tabIndex = -1;
-    this.#toggle.addEventListener('mousedown', (event) => {
-      event.preventDefault();
-    });
+    // Keys have Mod+↑/↓.
+    this.#toggle = markerButton(document, 'sketch-toggle');
     this.#toggle.addEventListener('click', () => {
       const pos = getPos();
       if (pos === undefined) return;
       setCollapsedAt(view, pos, !this.#node.attrs['collapsed']);
     });
-    // The marker zooms into the block (principles-and-layout.md, "Sketch"), as a button like the
-    // toggle: out of the tab order, keys have Mod+Shift+. The letter is drawn by CSS from
-    // `data-glyph` with empty alternative text, so it is neither read nor text of the editor's value.
-    this.#glyph = document.createElement('button');
-    this.#glyph.type = 'button';
-    this.#glyph.className = 'sketch-glyph';
-    this.#glyph.tabIndex = -1;
+    // The marker zooms into the block (principles-and-layout.md, "Sketch"); keys have Mod+Shift+.
+    // The letter is drawn by CSS from `data-glyph` with empty alternative text, so it is neither read
+    // nor text of the editor's value.
+    this.#glyph = markerButton(document, 'sketch-glyph');
     this.#glyph.ariaLabel = labels.zoomIn;
-    this.#glyph.addEventListener('mousedown', (event) => {
-      event.preventDefault();
-    });
     this.#glyph.addEventListener('click', () => {
       // No focus: a tap zooms without opening the on-screen keyboard.
       setZoom(String(this.#node.attrs['id']))(view.state, view.dispatch);
     });
     this.#prefix = document.createElement('span');
-    this.#prefix.className = 'visually-hidden';
+    this.#prefix.className = 'sketch-prefix visually-hidden';
     marker.append(this.#toggle, this.#glyph, this.#prefix);
     this.contentDOM = document.createElement('div');
     this.contentDOM.className = 'sketch-content';
@@ -169,7 +174,8 @@ export class ItemView implements NodeView {
     this.#toggle.ariaExpanded = String(!collapsed);
     this.#toggle.ariaLabel = collapsed ? this.#labels.expand : this.#labels.collapse;
     this.#glyph.dataset['glyph'] = GLYPHS[type];
-    this.#prefix.textContent =
+    // Drawn by CSS as well, but read: as text it would break compositions off like a `<button>`.
+    this.#prefix.dataset['prefix'] =
       this.#labels.types[type] === '' ? '' : `${this.#labels.types[type]} `;
   }
 

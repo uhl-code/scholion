@@ -10,6 +10,7 @@
 // fixed elements stay at the bottom of the layout viewport behind the keyboard.
 import type { Editor } from '@tiptap/core';
 import type { Command } from '@tiptap/pm/state';
+import { finishComposition } from './composition.ts';
 import type { SketchLabels } from './item-view.ts';
 
 export interface AccessoryCommands {
@@ -98,6 +99,8 @@ export function createAccessoryBar(
       view.dom.blur();
       return;
     }
+    // On Android the word just typed is a composition until a space follows.
+    finishComposition(view);
     commands[action](view.state, view.dispatch, view);
     view.focus();
   });
@@ -197,6 +200,8 @@ export function createAccessoryBar(
   return {
     element: bar,
     destroy: () => {
+      // A scroll to the caret may still wait for its frame (`reveal`).
+      shown = false;
       document.removeEventListener('pointerdown', pointer, { capture: true });
       window?.visualViewport?.removeEventListener('resize', place);
       window?.visualViewport?.removeEventListener('scroll', place);

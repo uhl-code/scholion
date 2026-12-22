@@ -268,9 +268,10 @@ describe('what assistive technology learns', () => {
     // zooms (M00-11c) and that Tab passes by like the toggle; the prefix comes before the text.
     // Each block's list says it is one, for WebKit.
     const first = top.first().element();
-    expect(first.querySelector('.visually-hidden')?.textContent).toBe('Question: ');
-    expect(first.textContent).toContain('Question: question');
-    const glyph = first.querySelector('button[aria-label="Zoom in"]');
+    const prefix = first.querySelector('.sketch-prefix');
+    if (prefix === null) throw new Error('no type prefix');
+    expect(getComputedStyle(prefix, '::before').content).toBe('"Question: "');
+    const glyph = first.querySelector('[role="button"][aria-label="Zoom in"]');
     expect(glyph?.getAttribute('data-glyph')).toBe('?');
     expect(glyph?.textContent).toBe('');
     expect(glyph?.getAttribute('tabindex')).toBe('-1');
