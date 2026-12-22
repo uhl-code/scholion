@@ -193,7 +193,7 @@ describe('sentence anchors with Loro cursors', () => {
     expect(at(b, s2)).toBe('Zweiter');
   });
 
-  it('M00-10d Loro 1.21.1 commits what is pending when it resolves a cursor on a deleted character, with the origin set for the next commit only once, so the undo stack takes a later write for a step; the ledger sets the origin before every write', () => {
+  it('M00-10d Loro 1.21.2 commits what is pending when it resolves a cursor on a deleted character, with the origin set for the next commit only once, so the undo stack takes a later write for a step; the ledger sets the origin before every write', () => {
     const b = block();
     anchor(b, s1, 0);
     anchor(b, s2, second);
