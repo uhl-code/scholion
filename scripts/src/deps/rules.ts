@@ -23,7 +23,7 @@ export interface PackageRow {
 export const DEPENDENCY_TABLE: readonly PackageRow[] = [
   { dir: 'packages/core', mayImport: [], onlyExternals: ['loro-crdt', 'zod'] },
   { dir: 'packages/markdown', mayImport: ['core'], typesOnly: ['core'] },
-  { dir: 'packages/crypto', mayImport: [], onlyExternals: ['zod'] },
+  { dir: 'packages/crypto', mayImport: [], onlyExternals: ['zod', 'hash-wasm'] },
   { dir: 'packages/vault', mayImport: ['core', 'markdown', 'crypto'] },
   { dir: 'packages/sync', mayImport: ['core', 'vault', 'crypto'] },
   { dir: 'packages/editor', mayImport: ['core', 'markdown'] },
