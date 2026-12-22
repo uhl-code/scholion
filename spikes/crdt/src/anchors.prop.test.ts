@@ -1,7 +1,7 @@
 // ADR-0003, criterion "cursor stability for sentence anchors under random edits: 100 % resolvable"
 // (M00-10d): Loro cursors as the ledger stores them, on two devices with random edits, marks, undo
 // and redo, syncs and reloads; and what a shallow snapshot does to them.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LoroDoc } from 'loro-crdt';
 import { describe, expect, it, vi } from 'vitest';
 import { Anchors } from './anchors.ts';
@@ -84,7 +84,7 @@ describe('sentence anchors on two devices', () => {
       let trapped = 0;
       const coverage = new Map<Scenario | 'missed', number>();
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           baseText,
           fc.boolean(),
           // Characters outside the BMP in half the runs: Loro moves carried cursors wrongly over

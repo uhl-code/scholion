@@ -1,7 +1,7 @@
 // ADR-0003, criterion "undo across structural commands: correct per local peer", on two devices
 // (M00-10e): undo and redo take back only the device's own changes, what the other device decided
 // later stays, and nothing the other device made disappears from view.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { SectionId } from './outline.ts';
 import {
@@ -55,7 +55,7 @@ describe('random commands, undo, redo and syncs on two devices', () => {
         twice: 0,
       };
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           // A small base, so that commands often pick the sections the devices made themselves.
           baseOutlineOf(1, 4),
           fc.boolean(),

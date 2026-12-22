@@ -1,32 +1,45 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
 
 const FAILURE = /seed: (-?\d+), path: "([\d:]+)"/;
 
-it('M00-13 a failing property prints the seed and path that replay it', () => {
+/** What a failing property reports; empty when it passes. */
+async function failureOf(run: Promise<void>): Promise<string> {
+  try {
+    await run;
+    return '';
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+it('M00-13 a failing property prints the seed and path that replay it', async () => {
   // Fails on every run, so that even FC_NUM_RUNS=1 finds a counterexample.
   const property = fc.property(fc.integer({ min: 1000 }), (value) => value < 1000);
 
-  let report = '';
-  try {
-    fc.assert(property);
-  } catch (error) {
-    report = error instanceof Error ? error.message : String(error);
-  }
+  const report = await failureOf(fc.assert(property));
   const [, seed, path] = FAILURE.exec(report) ?? [];
   expect(seed, report).toBeDefined();
   expect(path, report).toBeDefined();
 
-  const replay = fc.check(property, { seed: Number(seed), path: path ?? '' });
-  expect(replay.failed).toBe(true);
   // Shrinking stays on, so the printed counterexample is the smallest failing value.
-  expect(replay.counterexample).toEqual([1000]);
   expect(report).toContain('Counterexample: [1000]');
+
+  // The path leads straight to that value: the replay fails on its first run, without shrinking.
+  const values: number[] = [];
+  const replayed = fc.property(fc.integer({ min: 1000 }), (value) => {
+    values.push(value);
+    return value < 1000;
+  });
+  const replay = await failureOf(fc.assert(replayed, { seed: Number(seed), path: path ?? '' }));
+  expect(values[0], replay).toBe(1000);
+  expect(replay).toContain('Property failed after 1 tests');
+  expect(replay).toContain('Counterexample: [1000]');
 });
 
-it('M00-13 FC_NUM_RUNS sets how often each property runs', () => {
+it('M00-13 FC_NUM_RUNS sets how often each property runs', async () => {
   let runs = 0;
-  fc.assert(
+  await fc.assert(
     fc.property(fc.nat(), () => {
       runs += 1;
     }),

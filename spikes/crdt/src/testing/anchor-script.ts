@@ -2,7 +2,7 @@
 // third device wrote, two devices that start from it, and random steps for either. A step holds
 // plain numbers; they become positions only when the step runs, against the text that device sees
 // then, always at the boundary of a code point.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LoroDoc, type LoroText } from 'loro-crdt';
 import { Anchors, LEDGER_ORIGIN, type SentenceId, type Written } from '../anchors.ts';
 import { History } from '../history.ts';

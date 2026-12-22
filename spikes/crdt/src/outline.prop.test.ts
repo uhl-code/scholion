@@ -1,6 +1,6 @@
 // ADR-0003, criterion "concurrent move + edit of the same section on two peers: converges, no
 // duplicate or loss", as properties of the outline that M01 builds on.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   type Outline,
@@ -87,7 +87,7 @@ describe('one section, moved on one device and edited on the other at the same t
     'M00-10a ends up once, at the place it was moved to, holding every edit',
     async () => {
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           baseOutline,
           fc.boolean(),
           fc.record({ section: pick, parent: pick, index: pick }),
@@ -137,7 +137,7 @@ describe('random commands on two devices with random syncs', () => {
     'M00-10a converge, keep every section once and every word that nobody deleted, in order',
     async () => {
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           baseOutline,
           fc.boolean(),
           // size 'max': by default fast-check keeps an array to 2 × minLength + 10 elements (12
