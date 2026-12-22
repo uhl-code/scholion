@@ -89,7 +89,7 @@ catalog:
   eslint-plugin-jsx-a11y: 6.10.2
   eslint-plugin-lingui: 0.17.1
   eslint-plugin-react-hooks: 7.1.1
-  fast-check: 4.11.0
+  fast-check: 4.11.1
   happy-dom: 21.0.4
   hash-wasm: 4.13.0
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
