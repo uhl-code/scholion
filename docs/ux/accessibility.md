@@ -52,7 +52,7 @@ Target: **WCAG 2.2 level AA** for the whole app and its exports, aligned with EN
 | Lint | `eslint-plugin-jsx-a11y` | Every commit |
 | Automated | axe-core via Playwright on every view, every dialog and the `/dev/gallery` states, light/dark/high contrast, LTR/RTL | CI on every PR |
 | Keyboard script | Playwright test performs T1–T5 of the usability protocol with keyboard only | CI |
-| Manual screen reader | NVDA + Firefox (Windows), VoiceOver + Safari (macOS), VoiceOver (iOS), TalkBack (Android), Orca (Linux) — core flows | Each milestone end, before releases |
+| Manual screen reader | NVDA + Firefox (Windows), VoiceOver + Safari (macOS), VoiceOver (iOS), TalkBack (Android), Orca (Linux) — core flows | Before releases, by someone other than the maintainer (D-14; who is open). Until done, reported as missing |
 | Zoom and reflow | 200 % and 400 % zoom, 320 px width | Each milestone end |
 | Forced colours | Windows high contrast | Before releases |
 

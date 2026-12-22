@@ -31,4 +31,4 @@
 
 ## Exit criteria
 
-- Property tests green with ≥ 10,000 random scripts nightly; budgets met; accessibility of history and diff views verified with a screen reader.
+- Property tests green with ≥ 10,000 random scripts nightly; budgets met; accessibility of history and diff views verified by keyboard, role queries and axe; the manual screen-reader check is due before releases (D-14).
