@@ -10,6 +10,7 @@ import type { EditorState, Plugin } from '@tiptap/pm/state';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
 import { LoroSyncPlugin, loroSyncPluginKey, LoroUndoPlugin } from 'loro-prosemirror';
 import { bindingDoc } from '../binding.ts';
+import { keysEndFocusWindow } from '../focus-window.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
 import type { ProseAnchors } from './anchors.ts';
 import { ProseHistory } from './history.ts';
@@ -98,6 +99,7 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
     // Before Tiptap's own keymap (priority 100).
     priority: 1000,
     addProseMirrorPlugins: () => [
+      keysEndFocusWindow(),
       ...binding.plugins,
       blockIds(options.random, 'paragraph', 'par'),
       keepLaidOut(),

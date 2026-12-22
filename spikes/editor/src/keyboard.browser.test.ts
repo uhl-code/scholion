@@ -3,7 +3,7 @@
 // shows the same outline.
 import { startLoro } from '@scholion/spike-crdt';
 import { LoroDoc } from 'loro-crdt/web';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { createSketchEditor, type SketchEditor } from './editor.ts';
 import { isBlockId } from './ids.ts';
@@ -20,6 +20,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const sketch of mounted.splice(0)) sketch.destroy();
   document.body.replaceChildren();
 });
@@ -51,50 +52,12 @@ const caretText = (sketch: SketchEditor): string =>
   sketch.editor.state.selection.$from.parent.textContent;
 const press = (keys: string) => userEvent.keyboard(keys);
 
-const describeNode = (node: Node | null): string => {
-  if (node === null) return 'none';
-  const name = node instanceof Element ? `${node.nodeName}.${node.className}` : node.nodeName;
-  return `${name} "${(node.textContent ?? '').slice(0, 24)}"`;
-};
-
-/**
- * Waits for the caret in the block with `text`. Firefox in CI sometimes leaves it in "two" after
- * two ↑, which no machine here reproduces (M00-11g); the failure then says where the browser and
- * ProseMirror each see the caret, so that the next red run carries the evidence.
- */
-async function expectCaretIn(sketch: SketchEditor, text: string): Promise<void> {
-  try {
-    await expect.poll(() => caretText(sketch)).toBe(text);
-  } catch (error) {
-    const selection = document.getSelection();
-    const anchor = selection?.anchorNode ?? null;
-    const blocks = [...document.querySelectorAll('.sketch-content')].map((element) => {
-      const box = element.getBoundingClientRect();
-      const own = element.firstChild?.textContent ?? '';
-      return `"${own}"@${String(Math.round(box.left))},${String(Math.round(box.top))}`;
-    });
-    const markers = [...document.querySelectorAll('.sketch-marker')].map((element) => {
-      const box = element.getBoundingClientRect();
-      return `${String(Math.round(box.left))}-${String(Math.round(box.right))}`;
-    });
-    throw new Error(
-      [
-        `caret not in "${text}"`,
-        `ProseMirror: "${caretText(sketch)}" at ${String(sketch.editor.state.selection.from)}`,
-        `DOM anchor: ${describeNode(anchor)} offset ${String(selection?.anchorOffset ?? -1)}`,
-        `in: ${describeNode(anchor?.parentNode ?? null)}`,
-        `focus: ${describeNode(document.activeElement)}`,
-        `fonts: ${document.fonts.status}`,
-        `blocks: ${blocks.join(' ')}`,
-        `markers: ${markers.join(' ')}`,
-      ].join('; '),
-      { cause: error },
-    );
-  }
-}
 // Arrow keys and Home move the caret natively; ProseMirror learns of it from `selectionchange`,
 // which Chromium dispatches a task later. A key pressed sooner than any person could would still
 // act on the old block, so the tests wait for the caret before the next structural key.
+
+/** ProseMirror sets the caret again 20 ms after focus, a gap that focus-window.ts leaves open. */
+const pastSecondReset = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 describe('the keyboard path', () => {
   it('M00-11 Enter, Tab, Shift+Tab, Alt+↑/↓, collapse, zoom and undo work with keys alone', async () => {
@@ -124,7 +87,7 @@ describe('the keyboard path', () => {
 
     // Up from the start of "three" through "two" to the start of "one"; collapse and expand it.
     await press('{ArrowUp}{ArrowUp}');
-    await expectCaretIn(sketch, 'one');
+    await expect.poll(() => caretText(sketch)).toBe('one');
     await press('{Control>}{ArrowUp}{/Control}');
     await expect.element(page.getByText('two', { exact: true })).not.toBeVisible();
     await expect
@@ -159,6 +122,36 @@ describe('the keyboard path', () => {
 
     const other = await otherDevice(doc);
     expect(outline(other.editor.state.doc)).toEqual(shown());
+  });
+
+  it('M00-11g ↑ to the first block right after focus moves the caret', async () => {
+    const sketch = await mount(new LoroDoc());
+    await userEvent.click(editorBox());
+    await press('one{Enter}two{Home}');
+    await expect.poll(() => sketch.editor.state.selection.$from.parentOffset).toBe(0);
+    sketch.editor.view.dom.blur();
+    // ProseMirror's 200 ms after focus (focus-window.ts) never pass while its clock stands still.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    sketch.editor.view.focus();
+    await pastSecondReset();
+    await press('{ArrowUp}');
+    await expect.poll(() => caretText(sketch)).toBe('one');
+  });
+
+  it('M00-11g a browser’s reset of the caret on focus is undone, also when a key follows at once', async () => {
+    const sketch = await mount(new LoroDoc());
+    const { view } = sketch.editor;
+    await userEvent.click(editorBox());
+    await press('one{Enter}two');
+    expect(caretText(sketch)).toBe('two');
+    view.dom.blur();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // What a browser does that resets the selection, then a key before ProseMirror heard of it.
+    view.dom.focus();
+    document.getSelection()?.collapse(page.getByText('one', { exact: true }).element(), 0);
+    view.dom.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', bubbles: true }));
+    expect(document.getSelection()?.anchorNode?.textContent).toBe('two');
+    expect(caretText(sketch)).toBe('two');
   });
 
   it('M00-11 Ctrl+Home and Tab leave the editor, past every toggle', async () => {

@@ -16,6 +16,7 @@ import { createAccessoryBar } from './accessory-bar.ts';
 import { bindingDoc } from './binding.ts';
 import { collapsePlugin } from './collapse.ts';
 import { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
+import { keysEndFocusWindow } from './focus-window.ts';
 import { blockIds, type RandomBytes } from './ids.ts';
 import { ENGLISH_LABELS, ItemView, type SketchLabels } from './item-view.ts';
 import { sketchNodes } from './schema.ts';
@@ -115,6 +116,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     priority: 1000,
     addProseMirrorPlugins() {
       return [
+        keysEndFocusWindow(),
         keymap(groupedKeys(undoManager, sketchKeys)),
         swipePlugin(touchCommands),
         blockIds(options.random),
