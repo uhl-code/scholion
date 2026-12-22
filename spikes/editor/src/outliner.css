@@ -32,8 +32,7 @@
 /* The marker column holds the toggle and the type letter, which zooms into the block. It reaches
    back into the gutter by a negative margin – for a child its parent's marker column beside it, for
    a top-level block the editor's padding – so that both are targets of at least 28 px (WCAG 2.5.8)
-   while each level still indents by 2.5 rem. The toggle stays in the flow: positioned out of it,
-   Firefox's ↑ from the start of a block sometimes stayed in the block (M00-11c). */
+   while each level still indents by 2.5 rem. */
 .sketch-block > li {
   display: grid;
   grid-template-columns: calc(var(--sketch-gutter) + 2.75rem) 1fr;

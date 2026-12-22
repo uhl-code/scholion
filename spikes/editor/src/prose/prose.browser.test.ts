@@ -15,13 +15,17 @@ import {
   copyOf,
   mount,
   SECTION,
+  section,
   shown,
   sync,
   wait,
 } from './testing.ts';
 import './prose.css';
 
-afterEach(closeEditors);
+afterEach(() => {
+  vi.useRealTimers();
+  closeEditors();
+});
 
 beforeAll(async () => {
   await startLoro(() => performance.now());
@@ -63,6 +67,17 @@ describe('the prose editor', () => {
     // A footnote shows its number; its text stays in the document.
     expect(box.element().textContent).not.toContain('The text of the note.');
     expect(prose.editor.state.doc.textContent).toContain('The text of the note.');
+  });
+
+  it('M00-11g Ctrl+Home right after focus moves the caret', async () => {
+    const prose = await mount(section('First.', 'Second.'));
+    // ProseMirror's 200 ms after focus (focus-window.ts) never pass while its clock stands still.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    caretAfter(prose, 'Second');
+    // Past the caret that ProseMirror sets 20 ms after focus, a gap that focus-window.ts leaves open.
+    await wait(50);
+    await userEvent.keyboard('{Control>}{Home}{/Control}');
+    await expect.poll(() => prose.editor.state.selection.from).toBe(1);
   });
 
   it('M00-11a typing before, between and behind atoms reaches Loro and the other device', async () => {
