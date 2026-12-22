@@ -1,4 +1,4 @@
-// Undo as data-model.md configures it: Loro's UndoManager for the local peer with a merge interval
+// Undo as data-model.md configured it before M00-11f (prose/history.ts): Loro's UndoManager for the local peer with a merge interval
 // of 500 ms, so that typing becomes one step per pause, and every command an undo group of its own,
 // because within the interval Loro merges a commit into the group before it (M00-10c).
 // loro-prosemirror opens no groups and creates its manager without an interval; Alt+↑ right after

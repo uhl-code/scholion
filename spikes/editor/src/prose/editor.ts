@@ -1,17 +1,18 @@
 // One prose editor (editor.md, "Editor instances"): a Tiptap editor on the prose schema, bound to
 // the Loro map of a section with loro-prosemirror, or – for the measurement of M00-11a – without a
-// binding, to tell what the binding costs. Undo is Loro's with typing merged into steps by pauses
-// (undo.ts); how it behaves across the editor and structural commands is M00-11f's question.
+// binding, to tell what the binding costs. Undo is Loro's, in steps by word and pause
+// (history.ts, M00-11f).
 //
 // Like the sketch editor it takes content as JSON only and injects no stylesheet (editor.ts).
 import { Editor, Extension, type JSONContent } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
 import type { EditorState, Plugin } from '@tiptap/pm/state';
 import type { ContainerID, LoroDoc } from 'loro-crdt/web';
-import { LoroSyncPlugin, loroSyncPluginKey, LoroUndoPlugin, redo, undo } from 'loro-prosemirror';
+import { LoroSyncPlugin, loroSyncPluginKey, LoroUndoPlugin } from 'loro-prosemirror';
 import { bindingDoc } from '../binding.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
-import { createUndoManager } from '../undo.ts';
+import type { ProseAnchors } from './anchors.ts';
+import { ProseHistory } from './history.ts';
 import { keepLaidOut } from './laid-out.ts';
 import { proseExtensions } from './schema.ts';
 
@@ -28,10 +29,19 @@ export interface ProseEditorOptions {
   readonly label: string;
   /** Content language of the project, for spelling and speech. */
   readonly lang: string;
+  /** Sentence anchors to carry through what is typed here (anchors.ts). */
+  readonly anchors?: ProseAnchors;
+  /**
+   * Loro panicked in an undo: this editor and its document are unusable, and only what storage
+   * already has is to be trusted. Whoever opened the editor opens the document again from there.
+   */
+  readonly onBroken?: (error: unknown) => void;
 }
 
 export interface ProseEditor {
   readonly editor: Editor;
+  /** The undo steps; none without a binding. */
+  readonly history: ProseHistory | undefined;
   /** Resolves once loro-prosemirror has read the Loro map into the editor. */
   readonly ready: Promise<void>;
   destroy(): void;
@@ -46,6 +56,7 @@ export const SKIP_OFF_SCREEN = 'prose-skip-off-screen';
 const EMPTY: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 interface Binding {
+  readonly history: ProseHistory | undefined;
   readonly plugins: Plugin[];
   /** Before the editor is destroyed: loro-prosemirror leaves its subscription to Loro behind. */
   readonly unsubscribe: (state: EditorState) => void;
@@ -53,27 +64,35 @@ interface Binding {
   readonly free: () => void;
 }
 
-const UNBOUND: Binding = { plugins: [], unsubscribe: () => undefined, free: () => undefined };
+const UNBOUND: Binding = {
+  history: undefined,
+  plugins: [],
+  unsubscribe: () => undefined,
+  free: () => undefined,
+};
 
-function bind(source: ProseSource): Binding {
+function bind({ source, anchors, onBroken }: ProseEditorOptions): Binding {
   if ('content' in source) return UNBOUND;
   const { doc, containerId } = source;
-  const undoManager = createUndoManager(doc);
+  const history = new ProseHistory(doc, onBroken);
   return {
+    history,
     plugins: [
-      keymap({ 'Mod-z': undo, 'Mod-Shift-z': redo }),
+      keymap({ 'Mod-z': history.undo, 'Mod-Shift-z': history.redo }),
+      history.plugin(),
       LoroSyncPlugin({ doc: bindingDoc(doc), containerId }),
-      LoroUndoPlugin({ doc, undoManager }),
+      LoroUndoPlugin({ doc, undoManager: history.manager }),
+      ...(anchors ? [anchors.plugin()] : []),
     ],
     unsubscribe: (state) => loroSyncPluginKey.getState(state)?.docSubscription?.(),
     free: () => {
-      undoManager.free();
+      history.free();
     },
   };
 }
 
 export function createProseEditor(options: ProseEditorOptions): ProseEditor {
-  const binding = bind(options.source);
+  const binding = bind(options);
   const Prose = Extension.create({
     name: 'prose',
     // Before Tiptap's own keymap (priority 100).
@@ -108,6 +127,7 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
   });
   return {
     editor,
+    history: binding.history,
     ready,
     destroy: () => {
       binding.unsubscribe(editor.state);

@@ -7,23 +7,28 @@ import { loroSyncPluginKey } from 'loro-prosemirror';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { isIdOf } from '../ids.ts';
-import { createProseEditor, type ProseEditor, SKIP_OFF_SCREEN } from './editor.ts';
+import { SKIP_OFF_SCREEN } from './editor.ts';
+import {
+  beforeCaret,
+  caretAfter,
+  closeEditors,
+  copyOf,
+  mount,
+  SECTION,
+  shown,
+  sync,
+  wait,
+} from './testing.ts';
 import './prose.css';
 
-const SECTION = 'prose:sec-0000000a';
-const mounted: ProseEditor[] = [];
+afterEach(closeEditors);
 
 beforeAll(async () => {
   await startLoro(() => performance.now());
 });
 
-afterEach(() => {
-  for (const prose of mounted.splice(0)) prose.destroy();
-  document.body.replaceChildren();
-});
-
 /** "Before (vgl. src-00000001 Rn. 4)[1] middle x^2 after." and a second paragraph. */
-function section(peer: bigint): LoroDoc {
+function sectionWithAtoms(peer: bigint): LoroDoc {
   const doc = new LoroDoc();
   doc.setPeerId(peer);
   const root = rootNode(doc, SECTION);
@@ -44,63 +49,9 @@ function section(peer: bigint): LoroDoc {
   return doc;
 }
 
-async function mount(doc: LoroDoc): Promise<ProseEditor> {
-  const element = document.createElement('div');
-  document.body.append(element);
-  const prose = createProseEditor({
-    element,
-    source: { doc, containerId: doc.getMap(SECTION).id },
-    random: (bytes) => crypto.getRandomValues(bytes),
-    label: 'Text',
-    lang: 'en',
-  });
-  mounted.push(prose);
-  await prose.ready;
-  return prose;
-}
-
-const copyOf = (doc: LoroDoc, peer: bigint): LoroDoc => {
-  const copy = new LoroDoc();
-  copy.setPeerId(peer);
-  copy.import(doc.export({ mode: 'update' }));
-  return copy;
-};
-
-/** The document as one line: atoms as `[name]`, paragraphs parted by `|`. */
-function shown({ editor }: ProseEditor): string {
-  const paragraphs: string[] = [];
-  editor.state.doc.forEach((paragraph) => {
-    let line = '';
-    paragraph.forEach((child) => {
-      line += child.isText ? (child.text ?? '') : `[${child.type.name}]`;
-    });
-    paragraphs.push(line);
-  });
-  return paragraphs.join('|');
-}
-
-/** Puts the caret behind the first occurrence of `text`, which one run of text holds. */
-function caretAfter({ editor }: ProseEditor, text: string): void {
-  let caret = -1;
-  editor.state.doc.descendants((node, pos) => {
-    const index = node.text?.indexOf(text) ?? -1;
-    if (caret < 0 && index >= 0) caret = pos + index + text.length;
-    return node.type.name !== 'footnote';
-  });
-  if (caret < 0) throw new Error(`no "${text}"`);
-  editor.view.focus();
-  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, caret)));
-}
-
-/** The run of text in front of the caret, up to the atom or paragraph start before it. */
-function beforeCaret({ editor }: ProseEditor): string {
-  const { nodeBefore } = editor.state.selection.$from;
-  return nodeBefore?.text ?? '';
-}
-
 describe('the prose editor', () => {
   it('M00-11a opens what Loro holds, with its atoms, and writes nothing by opening', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const before = doc.version().toJSON();
     const prose = await mount(doc);
     expect(shown(prose)).toBe('Before [citation][footnote] middle [mathInline] after.|Second.');
@@ -115,7 +66,7 @@ describe('the prose editor', () => {
   });
 
   it('M00-11a typing before, between and behind atoms reaches Loro and the other device', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const prose = await mount(doc);
     for (const [text, typed] of [
       ['Before', ' a'],
@@ -134,7 +85,7 @@ describe('the prose editor', () => {
   });
 
   it('M00-11a Enter makes a paragraph with an ID of its own, and undo takes it back', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const prose = await mount(doc);
     caretAfter(prose, ' mid');
     await userEvent.keyboard('{Enter}');
@@ -149,7 +100,7 @@ describe('the prose editor', () => {
   });
 
   it('M00-11a records a gap: the arrow key selects a footnote, and the next character replaces it', async () => {
-    const prose = await mount(section(1n));
+    const prose = await mount(sectionWithAtoms(1n));
     caretAfter(prose, 'Before ');
     // Over the citation – selected, then passed – and onto the footnote.
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
@@ -165,7 +116,7 @@ describe('the prose editor', () => {
 
 describe('closing and undo', () => {
   it('M00-11a a closed editor no longer listens to Loro', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const prose = await mount(doc);
     const state = loroSyncPluginKey.getState(prose.editor.state);
     if (state?.docSubscription == null) throw new Error('the editor is not bound');
@@ -174,12 +125,11 @@ describe('closing and undo', () => {
     prose.destroy();
     expect(unsubscribe).toHaveBeenCalledOnce();
     // The document lives on for the next editor.
-    mounted.splice(0);
     expect(shown(await mount(doc))).toMatch(/^Before /);
   });
 
   it('M00-11a records a gap: undo, too, moves the caret behind a citation before it', async () => {
-    const prose = await mount(section(1n));
+    const prose = await mount(sectionWithAtoms(1n));
     caretAfter(prose, ' mid');
     await userEvent.keyboard('x');
     expect(beforeCaret(prose)).toBe(' midx');
@@ -265,7 +215,7 @@ describe('two devices', () => {
   }
 
   it('M00-11a a change from elsewhere leaves the caret in front of a citation alone', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const other = copyOf(doc, 2n);
     const prose = await mount(doc);
     caretAfter(prose, 'Bef');
@@ -275,7 +225,7 @@ describe('two devices', () => {
   });
 
   it('M00-11a records a gap: a change from elsewhere moves the caret behind a citation before it', async () => {
-    const doc = section(1n);
+    const doc = sectionWithAtoms(1n);
     const other = copyOf(doc, 2n);
     const prose = await mount(doc);
     caretAfter(prose, ' mid');
@@ -283,5 +233,19 @@ describe('two devices', () => {
     // loro-prosemirror looks for the caret in the paragraph's first run of text only (ADR-0004), so
     // the next typed words land in front of the citation. Should this ever be " mid", the gap closed.
     expect(beforeCaret(prose)).toBe('Before ');
+  });
+
+  it('M00-11f records a gap: a change from elsewhere in front of the caret, in the same run of text, does not move the caret along', async () => {
+    const doc = sectionWithAtoms(1n);
+    const other = copyOf(doc, 2n);
+    const [prose, remote] = [await mount(doc), await mount(other)];
+    caretAfter(prose, 'Befor');
+    remote.editor.view.dispatch(remote.editor.state.tr.insertText('12', 1));
+    sync(doc, other);
+    await wait(1);
+    expect(shown(prose)).toMatch(/^12Before /);
+    // loro-prosemirror reads the caret's place from Loro only once the change is in it, so what is
+    // typed next lands two characters too far left. Should this be "12Befor", the gap closed.
+    expect(beforeCaret(prose)).toBe('12Bef');
   });
 });
