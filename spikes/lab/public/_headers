@@ -3,15 +3,18 @@
 # but its own files, so every source is 'self' or nothing; Trusted Types are enforced, because the
 # lab builds its pages with DOM calls only; COEP with COOP makes the lab cross-origin isolated,
 # which gives performance.now() a resolution of microseconds; and no search engine indexes it.
-# 'wasm-unsafe-eval' is for the WebAssembly of later spikes (Loro, Argon2id). `trusted-types 'none'`:
-# no script may create a policy, not even `default`. A spike that starts a Worker needs one named
-# policy here, because Chromium treats `new Worker(url)` as a sink; its browser tests run without
-# this policy and would not notice.
+# 'wasm-unsafe-eval' is for the WebAssembly of the spikes (Loro, Argon2id). `trusted-types
+# lab-worker`: no script may create any other policy, not even `default`. The Argon2id page (M00-09a)
+# needs this one, because browsers with Trusted Types treat `new Worker(url)` as a sink; its
+# rule passes that page's worker and nothing else (src/argon2id/derive.ts); the header itself limits
+# only the name. The browser tests run without these
+# headers and would not notice a missing one; e2e/lab/argon2id.spec.ts does.
 # No Cache-Control: Cloudflare's default (public, max-age=0, must-revalidate) has every visit check
-# for a newer lab. `vite preview` serves the same headers; config/deployment.test.ts keeps them.
+# for a newer lab. `vite preview` serves the same headers and no-store (vite.config.ts says why);
+# config/deployment.test.ts keeps them.
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types lab-worker
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   X-Content-Type-Options: nosniff

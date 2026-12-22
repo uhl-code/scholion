@@ -14,9 +14,13 @@
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
+    "@noble/hashes": "catalog:",
+    "@phi-ag/argon2": "catalog:",
     "@scholion/i18n": "workspace:*",
     "@scholion/spike-crdt": "workspace:*",
     "@scholion/spike-editor": "workspace:*",
+    "argon2id": "catalog:",
+    "hash-wasm": "catalog:",
     "loro-crdt": "catalog:"
   },
   "devDependencies": {

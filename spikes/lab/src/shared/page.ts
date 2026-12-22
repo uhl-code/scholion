@@ -109,9 +109,12 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   results.setAttribute('aria-labelledby', 'lab-results-heading');
   const heading = element('h2', 'Results');
   heading.id = 'lab-results-heading';
-  // Scrolls sideways on a narrow phone instead of widening the page.
+  // Scrolls sideways on a narrow phone instead of widening the page, with the arrow keys too.
   const tableFrame = element('div');
   tableFrame.className = 'lab-table';
+  tableFrame.tabIndex = 0;
+  tableFrame.setAttribute('role', 'group');
+  tableFrame.setAttribute('aria-labelledby', heading.id);
   tableFrame.append(table);
   results.append(heading, tableFrame, paragraph(copyButton), paragraph(jsonLabel), json);
 
