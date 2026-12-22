@@ -70,7 +70,7 @@ catalog:
   # JavaScript as the baseline, the other three in WebAssembly. One of them stays, for packages/crypto.
   '@noble/hashes': 2.5.1
   '@phi-ag/argon2': 0.6.5
-  '@playwright/test': 1.66.0
+  '@playwright/test': 1.66.1
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   # Editor framework over ProseMirror (ADR-0004), MIT packages only; for now only the editor spike
@@ -98,7 +98,7 @@ catalog:
   loro-crdt: 1.20.0
   # Binds a ProseMirror editor to a Loro container (ADR-0003, editor.md); editor spike (M00-11) only.
   loro-prosemirror: 0.4.4
-  playwright: 1.66.0
+  playwright: 1.66.1
   prettier: 3.10.3
   # The outliner's list node, list markup and clipboard (ADR-0004, editor.md); editor spike (M00-11)
   # only — its commands do not fit the sketch schema.
