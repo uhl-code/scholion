@@ -14,9 +14,10 @@ import {
 } from './benchmark.ts';
 import { noteResume, takeResume } from './resume.ts';
 import { crdtLoadTable } from './table.ts';
+import { movingClock } from './testing/clock.ts';
 
 const SMALL: CrdtLoadSettings = { pages: 10, updateFiles: 40, seed: 7, runs: 2 };
-const now = (): number => performance.now();
+const now = movingClock();
 
 function environment(
   storage: () => Promise<FileSystemDirectoryHandle | undefined>,

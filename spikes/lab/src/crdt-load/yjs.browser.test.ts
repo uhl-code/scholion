@@ -8,6 +8,7 @@ import { settingsFrom } from './benchmark.ts';
 import { YJS_HEADING } from './mount.ts';
 import type { CrdtLoadSettings } from './stored.ts';
 import { yjsLoadTable } from './table.ts';
+import { movingClock } from './testing/clock.ts';
 import {
   benchmarkYjsLoad,
   YJS_FOLDER,
@@ -16,7 +17,7 @@ import {
 } from './yjs.ts';
 
 const SMALL: CrdtLoadSettings = { pages: 10, updateFiles: 40, seed: 7, runs: 2 };
-const now = (): number => performance.now();
+const now = movingClock();
 
 function environment(
   storage: () => Promise<FileSystemDirectoryHandle | undefined>,
