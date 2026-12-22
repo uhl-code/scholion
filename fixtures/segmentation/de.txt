@@ -1,0 +1,288 @@
+# statute
+
+Die Würde des Menschen ist unantastbar.
+Sie zu achten und zu schützen ist Verpflichtung aller staatlichen Gewalt.
+
+Das Eigentum und das Erbrecht werden gewährleistet.
+Inhalt und Schranken werden durch die Gesetze bestimmt.
+
+Eigentum verpflichtet.
+Sein Gebrauch soll zugleich dem Wohle der Allgemeinheit dienen.
+
+Eine Enteignung ist nur zum Wohle der Allgemeinheit zulässig.
+Sie darf nur durch Gesetz oder auf Grund eines Gesetzes erfolgen, das Art und Ausmaß der Entschädigung regelt.
+Die Entschädigung ist unter gerechter Abwägung der Interessen der Allgemeinheit und der Beteiligten zu bestimmen.
+Wegen der Höhe der Entschädigung steht im Streitfalle der Rechtsweg vor den ordentlichen Gerichten offen.
+
+(1) Wer eine fremde bewegliche Sache einem anderen in der Absicht wegnimmt, die Sache sich oder einem Dritten rechtswidrig zuzueignen, wird mit Freiheitsstrafe bis zu fünf Jahren oder mit Geldstrafe bestraft.
+(2) Der Versuch ist strafbar.
+
+Zur Übertragung des Eigentums an einer beweglichen Sache ist erforderlich, dass der Eigentümer die Sache dem Erwerber übergibt und beide darüber einig sind, dass das Eigentum übergehen soll.
+Ist der Erwerber im Besitz der Sache, so genügt die Einigung über den Übergang des Eigentums.
+
+Die gleiche Verpflichtung trifft denjenigen, welcher gegen ein den Schutz eines anderen bezweckendes Gesetz verstößt.
+Ist nach dem Inhalt des Gesetzes ein Verstoß gegen dieses auch ohne Verschulden möglich, so tritt die Ersatzpflicht nur im Falle des Verschuldens ein.
+
+# law
+
+T könnte sich gem. § 242 Abs. 1 StGB strafbar gemacht haben, indem er das Fahrrad des O mitnahm.
+Dazu müsste er eine fremde bewegliche Sache weggenommen haben.
+
+Nach § 249 Abs. 1 Alt. 2 StGB genügt die Drohung mit gegenwärtiger Gefahr für Leib oder Leben.
+Eine solche Drohung liegt hier vor.
+
+Die h. M. verlangt eine Vermögensverfügung.
+Die Rspr. verzichtet darauf.
+Nach a. A. kommt es auf das äußere Erscheinungsbild an.
+
+Vgl. dazu BGHSt 7, 252 (254).
+Anders noch RGSt 4, 429 (432).
+
+Das ergibt sich aus § 812 Abs. 1 S. 1 Alt. 1 BGB.
+Die Leistungskondiktion geht vor.
+
+Art. 2 Abs. 1 GG schützt die allgemeine Handlungsfreiheit.
+Art. 14 GG ist spezieller.
+§ 903 BGB konkretisiert ihn.
+
+Der 1. Strafsenat hat die Frage offengelassen.
+Der 3. Strafsenat hat sie am 14. Januar 2016 bejaht.
+
+Das BVerfG hat dies mit Urt. v. 24. April 1985 bestätigt.
+Der Beschl. v. 3. 5. 2012 weicht davon nicht ab.
+
+BGH, Urt. v. 5.7.1960 – 5 StR 80/60, Rn. 12 ff.; OLG Celle, Beschl. v. 2.3.2011 – 1 Ws 5/11.
+
+Streitig ist, ob § 255 StGB eine Vermögensverfügung voraussetzt.{atom}
+Dafür spricht die Systematik.{atom}
+Dagegen spricht der Wortlaut.
+
+Die Ansicht überzeugt nicht.{atom}{atom}
+Sie verkennt den Schutzzweck der Norm.
+
+Der Täter muss die Sache „weggenommen“ haben.
+„Wegnahme ist der Bruch fremden und die Begründung neuen Gewahrsams.“{atom}
+Daran fehlt es.
+
+T hat O genötigt.
+O hat die Wegnahme geduldet.
+Fraglich ist die Kausalität.
+
+Geschädigt ist hier allein die Bank des O.
+T wusste das.
+
+Zu prüfen ist die Strafbarkeit des T.
+Er handelte vorsätzlich.
+
+Der Schlüssel gehörte dem A.
+Dieser hatte ihn verloren.
+
+Der Kaufvertrag zwischen K und V ist nach § 142 Abs. 1 BGB nichtig.
+V kann daher nach § 985 BGB Herausgabe verlangen.
+
+Das gilt auch für bewegliche Sachen, z. B. Fahrräder, Bücher usw.
+Grundstücke sind dagegen nicht erfasst.
+
+Erfasst sind u. a. Verträge, d. h. Rechtsgeschäfte mit zwei Parteien.
+Einseitige Erklärungen, etwa Kündigungen, stehen gleich (vgl. § 349 BGB).
+
+„Eine Vermögensverfügung ist nicht erforderlich.“ (BGHSt 7, 252, 254).
+Dem ist nicht zu folgen.
+
+Meier, in: Schulze, StGB, vor §§ 29 ff. Rn. 5 ff. mwN, sieht das anders.
+Ihm folgt der Senat nicht.
+
+Die Beamten fanden den Ausweis des F. B. im Wagen.
+Er war abgelaufen.
+
+Siehe dazu Rn. 14 ff.
+Die Gegenansicht findet sich bei Rn. 20.
+
+Die Vorschrift gilt i. V. m. § 90 BGB auch für Tiere.
+§ 90a S. 3 BGB ordnet das an.
+
+Der Anspruch scheitert an § 1004 Abs. 2 BGB.
+Einer Abwägung bedarf es nicht mehr.
+
+War T zur Tatzeit schuldfähig?
+Daran bestehen Zweifel, weil er 2,8 ‰ Alkohol im Blut hatte.
+
+Hat T also „mit Gewalt“ gehandelt?
+Ja!
+Er hat O am Arm gepackt.
+
+Der Zeuge sagte: „Ich habe nichts gesehen.“
+Das Gericht glaubte ihm nicht.
+
+„Der Rechtsstreit ist erledigt“, erklärte der Kläger.
+Der Beklagte widersprach.
+
+„Wer hat den Wagen gefahren?“, fragte die Richterin.
+Der Angeklagte schwieg.
+
+„Muss ich darauf antworten?“ wollte der Zeuge wissen.
+
+Die Klage ist zulässig.
+(Zur Begründetheit unten.)
+Der Kläger ist prozessfähig.
+
+(Die Frage ist umstritten.)
+Hier kann sie offenbleiben.
+
+Das Merkmal ist erfüllt (a. A. Müller, JuS 2010, 12, 14).
+Es ist weit auszulegen.
+
+Der Begriff ist (leider!) unklar.
+Das Gesetz definiert ihn nicht.
+
+Das (angebliche?) Eigentum des K ist unerheblich.
+
+Die Norm lautet: „Eigentum verpflichtet.
+[…] Sein Gebrauch soll zugleich dem Wohle der Allgemeinheit dienen.“
+Daraus folgt keine Leistungspflicht.
+
+Das Gericht führt aus, der Täter habe „die Sache [...] Dritten zugeeignet“.
+Das trifft zu.
+
+1. Die Klage ist zulässig.
+2. Sie ist auch begründet.
+
+A. Strafbarkeit des T
+
+I. Die Tat war rechtswidrig.
+II. T handelte schuldhaft.
+
+Zu unterscheiden sind drei Fälle: 1. Der Täter handelt vorsätzlich.
+2. Er handelt fahrlässig.
+3. Er handelt schuldlos.
+
+Nach Art. 6 Abs. 1 lit. f DSGVO ist die Verarbeitung rechtmäßig.
+Erwägungsgrund 47 S. 2 bestätigt das.
+
+Die GmbH haftet nach § 13 Abs. 2 GmbHG nur mit ihrem Vermögen.
+Die Gesellschafter der Muster GmbH & Co. KG haften nicht.
+
+So die Begründung des Entwurfs, BT-Drs. 14/2530, S. 16.
+Dem folgt die Rspr. bis heute.
+
+„Eigentum verpflichtet. […]“
+
+Das Gesetz gilt i. d. F. v. 1.1.2020.
+Die a. F. ist nicht mehr anwendbar.
+
+Anwendbar ist § 218 StGB a. F.
+Die Neufassung gilt erst für spätere Taten.
+
+Der Streitwert beträgt 12.500 Euro.
+Die Kosten trägt der Beklagte zu 1.
+Der Beklagte zu 2 haftet nicht.
+
+Dazu ausf. Meier, in: Schulze, StGB, 5. Aufl. 2019, § 249 Rn. 3 m. w. N.
+Zustimmend OLG Köln NJW 2003, 100.
+
+So Dr. Weber in Bd. 2, S. 45 f.
+Prof. Lang widerspricht dem.
+
+Das RG entschied 1921 anders.
+Der BGH folgte 1955 dem RG.
+
+Der Anspruch verjährt am 31. Dezember 2025.
+Die Frist begann am 1. 1. 2023 zu laufen.
+
+Der Vertrag wurde am 12. 3. geschlossen.
+Am 15. 3. wurde er widerrufen.
+
+Die Revision hat Erfolg; das Urteil war aufzuheben.
+Der Senat entscheidet in der Sache selbst.
+
+Maßgeblich ist Satz 3.
+Dieser verweist auf Absatz 1.
+Nr. 2 bleibt unberührt.
+
+Es bleibt bei § 823.
+Der Anspruch besteht.
+
+Im S. 1 des Abs. 2 steht davon nichts.
+Nach dem S. 2 gilt das Verbot aber entsprechend, wie das Gericht auf der S. 45 seines Urteils ausführt.
+
+Die Zahl der anhängigen Verfahren stieg bis zum Jahresende auf 6.
+37 Anträge blieben unbearbeitet.
+
+# humanities
+
+Im 19. Jahrhundert änderte sich das.
+Das 20. Jh. brachte neue Fragen.
+
+Kaiser Wilhelm II. dankte 1918 ab.
+Friedrich II. gilt vielen als aufgeklärter Herrscher.
+Ludwigs XIV. Erbe war ein Kind.
+
+Der Aufsatz erschien in der 2. Auflage.
+Bis zur 7. Auflage blieb er unverändert.
+
+Augustus starb 14 n. Chr.
+Sein Nachfolger war Tiberius.
+
+Cäsar wurde 44 v. Chr. ermordet.
+
+J. S. Bach lebte in Leipzig.
+Dort leitete er den Thomanerchor.
+C. P. E. Bach war sein Sohn.
+
+War das Absicht?
+Oder Zufall?
+Die Quellen schweigen.
+
+»Es ist vollbracht.«
+So endet der Bericht.
+
+»Warum gerade jetzt?«, schrieb sie an den Bruder.
+Eine Antwort ist nicht überliefert.
+
+Er zögerte … und ging.
+Dann war es still …
+Niemand sprach.
+
+Und dann ... kam der Krieg.
+
+Die Frage „Was ist Aufklärung?“ beantwortete Kant 1784.
+
+„Halt!“, rief er.
+„Wer da?“
+„Ein Freund.“
+
+Das steht so auch bei Fischer (1961).
+Ritter sah es anders.
+
+Der Weg führt über St. Gallen nach Zürich.
+Von dort sind es ca. 3 Std. bis Mailand.
+
+# science
+
+Die Masse beträgt 5,97 · 10²⁴ kg.
+Der Radius ist in Tab. 3 angegeben.
+
+Siehe Abb. 2.
+Die Kurve fällt monoton.
+
+Aus Gl. (3) folgt {atom}.
+Damit ist die Behauptung bewiesen.
+
+Wir setzen {atom} ein.
+{atom} ist dann positiv.
+
+Die Lösung wurde auf 37 °C erwärmt.
+Nach 24 h sank der pH-Wert auf 6.
+Danach blieb er konstant.
+
+Müller et al. fanden keinen Effekt.
+Das Ergebnis war nicht signifikant (p > 0.05).
+
+Der Datensatz liegt unter www.example.org/daten.
+Version 2.1.3 enthält alle Messwerte.
+
+Die Ursache war ein Mangel an Vitamin C.
+Das ist heute belegt.
+
+Bei 3 von 12 Proben trat Schimmel auf, vermutlich wg. zu hoher Feuchte.
+Die Proben Nr. 4 und Nr. 7 wurden verworfen.

@@ -38,6 +38,7 @@ export default defineConfig({
         'crdt-load': fromHere('crdt-load/index.html'),
         outliner: fromHere('outliner/index.html'),
         prose: fromHere('prose/index.html'),
+        segmentation: fromHere('segmentation/index.html'),
       },
     },
   },

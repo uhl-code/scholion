@@ -7,6 +7,10 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
+    "@scholion/i18n#transit": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/fixtures/segmentation/**"]
+    },
     "build": {
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]

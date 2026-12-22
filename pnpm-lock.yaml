@@ -471,9 +471,18 @@ importers:
 
   packages/i18n:
     devDependencies:
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))(vitest@5.1.2)
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(supports-color@10.2.2)
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.0
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.0
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -699,6 +708,9 @@ importers:
 
   spikes/lab:
     dependencies:
+      '@scholion/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@scholion/spike-crdt':
         specifier: workspace:*
         version: link:../crdt
@@ -3945,7 +3957,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
-      ws: 8.23.0
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - msw

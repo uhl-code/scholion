@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Sentence segmentation · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Sentence segmentation</h1>
+      <p>
+        Splits the annotated sentences and 12,000 random texts with this browser, checks that it
+        finds the same sentences as every other one, and times 100,000 words. Takes a few seconds.
+      </p>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/segmentation/main.ts"></script>
+  </body>
+</html>
