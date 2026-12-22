@@ -117,7 +117,7 @@ describe('Loro’s undo of text edited on two devices', () => {
     }
   });
 
-  it('M00-10d Loro 1.20.0 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
+  it('M00-10d Loro 1.21.1 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
     // The smallest case the anchor property found (seed -686956390): every step is needed, and
     // with a BMP character in place of the emoji nothing happens. No cursors are involved.
     const run = (typed: string): string[] => {

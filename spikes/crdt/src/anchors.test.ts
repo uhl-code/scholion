@@ -193,7 +193,7 @@ describe('sentence anchors with Loro cursors', () => {
     expect(at(b, s2)).toBe('Zweiter');
   });
 
-  it('M00-10d Loro 1.20.0 commits what is pending when it resolves a cursor on a deleted character, with the origin set for the next commit only once, so the undo stack takes a later write for a step; the ledger sets the origin before every write', () => {
+  it('M00-10d Loro 1.21.1 commits what is pending when it resolves a cursor on a deleted character, with the origin set for the next commit only once, so the undo stack takes a later write for a step; the ledger sets the origin before every write', () => {
     const b = block();
     anchor(b, s1, 0);
     anchor(b, s2, second);
@@ -298,13 +298,14 @@ describe('sentence anchors with Loro cursors', () => {
     expect(kept.resolve(s3)).toEqual({ offset: second, dead: false, update: undefined });
   });
 
-  it('M00-10d in a shallow snapshot, Loro 1.20.0 returns nothing for an anchor whose character was deleted, but panics when the last operation before the snapshot deleted it, and the document stays broken', () => {
+  it('M00-10d in a shallow snapshot, Loro returns nothing for an anchor whose character was deleted, also when the last operation before the snapshot deleted it, and the document stays usable', () => {
     const b = block();
     const dot = anchor(b, s1, SENTENCES.length - 1);
     const pair = anchor(b, s2, second);
     b.text.delete(second, 2);
     b.doc.commit();
-    // The last operation: the snapshot's frontier.
+    // The last operation: the snapshot's frontier. Loro 1.20.0 panicked on the cursor of its
+    // character and left the document broken (loro-dev/loro#1384, fixed in 1.21.0).
     b.text.delete(SENTENCES.length - 3, 1);
     b.doc.commit();
     const messages = quietLoro();
@@ -313,21 +314,19 @@ describe('sentence anchors with Loro cursors', () => {
         b.doc.export({ mode: 'shallow-snapshot', frontiers: b.doc.oplogFrontiers() }),
       );
       expect(resolveCursor(shallow, pair)).toBeUndefined();
-      expect(messages()).toEqual([expect.stringMatching(/history is cleared/)]);
-      // A Rust panic (an unwrap in dag.rs) that WebAssembly turns into a trap. It leaves a lock
-      // held: the next look into the history panics too. The text can still be read, but the
-      // document and the cursor stay borrowed: free() fails and leaves the handle unusable, so
-      // their memory is never released.
-      expect(() => shallow.getCursorPos(Cursor.decode(dot))).toThrow(/unreachable/);
-      expect(() => shallow.getCursorPos(Cursor.decode(pair))).toThrow(/unreachable/);
-      expect(messages().slice(1)).toEqual([
-        expect.stringMatching(/panicked at .*dag\.rs/),
-        expect.stringMatching(/cannot recursively acquire mutex/),
+      expect(resolveCursor(shallow, dot)).toBeUndefined();
+      expect(messages()).toEqual([
+        expect.stringMatching(/history is cleared/),
+        expect.stringMatching(/history is cleared/),
       ]);
-      expect(shallow.getText('text').toString()).toBe(b.text.toString());
+      const text = shallow.getText('text');
+      expect(text.toString()).toBe(b.text.toString());
+      text.insert(0, 'x');
+      shallow.commit();
+      expect(text.toString()).toBe(`x${b.text.toString()}`);
       expect(() => {
         shallow.free();
-      }).toThrow(/borrowed/);
+      }).not.toThrow();
     } finally {
       vi.restoreAllMocks();
     }

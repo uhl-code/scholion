@@ -48,9 +48,9 @@ function expectOpened(results: CrdtLoadResults): void {
   expect(results.project.updateFiles).toBe(SMALL.updateFiles);
   expect(results.memory.afterOpen.documentBytes).toBeGreaterThan(0);
   expect(results.memory.afterWholeDocument.wasmLinearBytes).toBeGreaterThan(0);
-  expect(results.start.thisPage.loro).toMatchObject({ version: '1.20.0', streaming: true });
+  expect(results.start.thisPage.loro).toMatchObject({ version: '1.21.1', streaming: true });
   const table = crdtLoadTable(results);
-  expect(table.caption).toBe('Loro 1.20.0: open a project of 10 pages');
+  expect(table.caption).toBe('Loro 1.21.1: open a project of 10 pages');
   expect(table.rows.find(([name]) => name === 'Same state as generated')).toEqual([
     'Same state as generated',
     'yes',
@@ -86,7 +86,7 @@ describe('opening a stored project', () => {
         ),
       );
       expect(results).toMatchObject({ storage: 'opfs', freshPage: true });
-      expect(results.start.generatingPage?.loro.version).toBe('1.20.0');
+      expect(results.start.generatingPage?.loro.version).toBe('1.21.1');
       // The probe of the main thread ran while Loro started, in both pages.
       for (const start of [results.start.generatingPage, results.start.thisPage]) {
         expect(Number.isFinite(start?.longestBlockMs)).toBe(true);
