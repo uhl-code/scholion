@@ -74,16 +74,29 @@ const SEGMENTERS = {
   fr: sentenceSegmenter({ language: 'fr' }),
 };
 
+/** Where the sentences of a text end. */
+export const sentenceEnds = ({ language, text }: AgreementSample): number[] =>
+  SEGMENTERS[language](text).map(({ end }) => end);
+
 /** FNV-1a over where the sentences end; enough to tell two results apart, not a secure hash. */
-function fingerprint(samples: readonly AgreementSample[]): string {
+function hashEnds(samples: readonly AgreementSample[]): number {
   let hash = 0x811c9dc5;
-  for (const { language, text } of samples) {
-    const ends = SEGMENTERS[language](text).map(({ end }) => end);
-    for (const char of `${ends.join(',')};`) {
+  for (const sample of samples) {
+    for (const char of `${sentenceEnds(sample).join(',')};`) {
       hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
     }
   }
-  return hash.toString(16).padStart(8, '0');
+  return hash;
 }
+
+const fingerprint = (samples: readonly AgreementSample[]): string =>
+  hashEnds(samples).toString(16).padStart(8, '0');
+
+/**
+ * One character per text: finds the texts in which an engine differs, where a fingerprint only says
+ * that some do. One difference in 32 goes unnoticed, which is no loss when looking for the cause.
+ */
+export const textMarks = (samples: readonly AgreementSample[]): string =>
+  samples.map((sample) => (hashEnds([sample]) % 32).toString(32)).join('');
 
 export const fingerprints = (): string[] => agreementSamples().map(fingerprint);
