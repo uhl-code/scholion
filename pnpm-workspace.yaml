@@ -55,7 +55,7 @@ ignoredOptionalDependencies:
 # 8.23.0 fixes it; Renovate raises the pinned version like any other. Remove once miniflare requires
 # ws >= 8.23.0.
 overrides:
-  miniflare>ws: 8.23.3
+  miniflare>ws: 8.23.4
 
 # Scripts use `VAR=value command`, which the built-in shell runs on every OS.
 shellEmulator: true
