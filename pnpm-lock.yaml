@@ -195,6 +195,12 @@ catalogs:
     '@eslint/js':
       specifier: 10.0.1
       version: 10.0.1
+    '@noble/hashes':
+      specifier: 2.5.1
+      version: 2.5.1
+    '@phi-ag/argon2':
+      specifier: 0.6.5
+      version: 0.6.5
     '@playwright/test':
       specifier: 1.66.0
       version: 1.66.0
@@ -222,6 +228,9 @@ catalogs:
     '@vitest/browser-playwright':
       specifier: 5.1.2
       version: 5.1.2
+    argon2id:
+      specifier: 1.0.1
+      version: 1.0.1
     chrome-launcher:
       specifier: 1.2.3
       version: 1.2.3
@@ -246,6 +255,9 @@ catalogs:
     happy-dom:
       specifier: 21.0.4
       version: 21.0.4
+    hash-wasm:
+      specifier: 4.13.0
+      version: 4.13.0
     lighthouse:
       specifier: 13.8.0
       version: 13.8.0
@@ -708,6 +720,12 @@ importers:
 
   spikes/lab:
     dependencies:
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 2.5.1
+      '@phi-ag/argon2':
+        specifier: 'catalog:'
+        version: 0.6.5
       '@scholion/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -717,6 +735,12 @@ importers:
       '@scholion/spike-editor':
         specifier: workspace:*
         version: link:../editor
+      argon2id:
+        specifier: 'catalog:'
+        version: 1.0.1
+      hash-wasm:
+        specifier: 'catalog:'
+        version: 4.13.0
       loro-crdt:
         specifier: 'catalog:'
         version: 1.20.0
@@ -1167,11 +1191,18 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
+    engines: {node: '>= 20.19.0'}
+
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
   '@paulirish/trace_engine@0.0.71':
     resolution: {integrity: sha512-ZFpecFPFcPAVe730zApSMz/4HbMn74gRy/lbyyc3yaf67Hq4eEuNHzZtUmgSW+htgV+d+oClZ+ca0HuFewchBQ==}
+
+  '@phi-ag/argon2@0.6.5':
+    resolution: {integrity: sha512-WBesflUVB3mULZ05HpAbBXJQ8lAUPHqXQgQWSHj9BFZDlhwRGPHA0CeWlQajTal80XbHnBSIItfsbcG6beNw0Q==}
 
   '@playwright/test@1.66.0':
     resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
@@ -1572,6 +1603,9 @@ packages:
   ansi-styles@6.2.3:
     resolution: {integrity: sha512-4Dj6M28JB+oAH8kFkTLUo+a2jwOFkuqb3yucU0CANcRRUbxS0cP0nZYCGjcc3BNXwRIsUVmDGgzawme7zvJHvg==}
     engines: {node: '>=12'}
+
+  argon2id@1.0.1:
+    resolution: {integrity: sha512-rsiD3lX+0L0CsiZARp3bf9EGxprtuWAT7PpiJd+Fk53URV0/USOQkBIP1dLTV8t6aui0ECbymQ9W9YCcTd6XgA==}
 
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
@@ -2109,6 +2143,9 @@ packages:
   has-tostringtag@1.0.2:
     resolution: {integrity: sha512-NqADB8VjPFLM2V0VvHUewwwsw0ZWBaIdgo+ieHtK3hasLz4qeCRjYcqfB6AQrBggRKppKF8L52/VqdVsO47Dlw==}
     engines: {node: '>= 0.4'}
+
+  hash-wasm@4.13.0:
+    resolution: {integrity: sha512-GrWl7wsV46fKIXQZB5ebskLZLAmKL6d9RS0fspCxDeQyjoNu1AfTJTMLPOJyfzaQm0ldFiwFN21/w+sE/kgEFQ==}
 
   hashery@1.5.1:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
@@ -3656,11 +3693,15 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@noble/hashes@2.5.1': {}
+
   '@oxc-project/types@0.163.0': {}
 
   '@paulirish/trace_engine@0.0.71':
     dependencies:
       third-party-web: 0.30.0
+
+  '@phi-ag/argon2@0.6.5': {}
 
   '@playwright/test@1.66.0':
     dependencies:
@@ -4051,6 +4092,8 @@ snapshots:
   ansi-styles@5.2.0: {}
 
   ansi-styles@6.2.3: {}
+
+  argon2id@1.0.1: {}
 
   aria-query@5.3.0:
     dependencies:
@@ -4790,6 +4833,8 @@ snapshots:
   has-tostringtag@1.0.2:
     dependencies:
       has-symbols: 1.1.0
+
+  hash-wasm@4.13.0: {}
 
   hashery@1.5.1:
     dependencies:

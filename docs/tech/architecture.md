@@ -86,7 +86,7 @@ scholion/
 |---|---|
 | `core` | `loro-crdt`, `zod` and small pure utilities, each named in this row — nothing else |
 | `markdown` | `core` (types), micromark/remark |
-| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and one Argon2id WASM build, named here once M00-09a has chosen it — nothing else |
+| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and one Argon2id WASM build, named here once M00-09f has chosen it — nothing else |
 | `vault` | `core`, `markdown`, `crypto` |
 | `sync` | `core`, `vault`, `crypto` |
 | `editor` | `core`, `markdown`, ProseMirror/Tiptap |

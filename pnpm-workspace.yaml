@@ -66,6 +66,10 @@ catalog:
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/compat': 2.1.1
   '@eslint/js': 10.0.1
+  # Four Argon2id builds to compare in the spike lab (M00-09a, ADR-0012): @noble/hashes in pure
+  # JavaScript as the baseline, the other three in WebAssembly. One of them stays, for packages/crypto.
+  '@noble/hashes': 2.5.1
+  '@phi-ag/argon2': 0.6.5
   '@playwright/test': 1.66.0
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
@@ -77,6 +81,7 @@ catalog:
   '@types/react': 19.3.3
   '@types/react-dom': 19.3.0
   '@vitest/browser-playwright': 5.1.2
+  argon2id: 1.0.1
   # Starts Playwright's Chromium for the Lighthouse run (M00-15d).
   chrome-launcher: 1.2.3
   dependency-cruiser: 18.9.1
@@ -86,6 +91,7 @@ catalog:
   eslint-plugin-react-hooks: 7.1.1
   fast-check: 4.11.0
   happy-dom: 21.0.4
+  hash-wasm: 4.13.0
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
   lighthouse: 13.8.0
   # CRDT of the document state (ADR-0003); for now only the CRDT spike (M00-10) uses it.

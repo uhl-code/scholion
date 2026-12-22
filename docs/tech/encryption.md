@@ -26,7 +26,7 @@ Only standard primitives, only through the browser's Web Crypto API — plus one
 | Content encryption | AES-256-GCM in the STREAM construction, 64 KiB segments | Web Crypto |
 | Key derivation from keys | HKDF-SHA-256 | Web Crypto |
 | Names, commitments, key-change records | HMAC-SHA-256 | Web Crypto |
-| Passphrase to key | Argon2id (RFC 9106), minimum m = 64 MiB, t = 3, p = 1, calibrated per device to about one second | WASM build chosen in the M00 spike (maintained, permissive licence, RFC 9106 test vectors pass), runs in a worker |
+| Passphrase to key | Argon2id (RFC 9106), minimum m = 64 MiB, t = 3, p = 1, calibrated per device to about one second | WASM build chosen in the M00 spike (maintained, permissive licence, passes the RFC 9106 test vector or, if it takes no associated data, vectors from OpenSSL, which passes it; ADR-0012), runs in a worker of its own that ends after each derivation, which frees its memory |
 | Randomness | `crypto.getRandomValues` | Web Crypto |
 
 There is no weaker fallback (no PBKDF2): where Argon2id cannot run, encryption cannot be enabled. The app needs WebAssembly anyway.
@@ -48,7 +48,7 @@ Project key → HKDF subkeys: file encryption (per file, with a random 32-byte s
 - **Passphrase and recovery key are both required** when encryption is turned on. The recovery key is 256 random bits shown once as 52 characters of Crockford base32 in groups of four plus a checksum, offered for download, printing (with QR code) or copying. Setup continues only after the user types back its last group.
 - **Passphrase quality**: estimated locally (zxcvbn-ts with the language packs of the UI languages); the minimum is an estimated 10¹⁰ guesses. A "Suggest a passphrase" button generates six random words from a word list in the UI language (English: EFF large word list; licences of other lists verified in M01).
 - **Passkey unlock (ENC-07)** uses the WebAuthn PRF extension. Support in 2026 covers Chrome and Edge (with Google Password Manager, iCloud Keychain, Windows Hello since the February 2026 Windows 11 update, and security keys), Safari 18+ with iCloud Keychain, Firefox 139+ (macOS) and 148+ (Windows), and password managers such as 1Password and Proton Pass. Passkeys are bound to the website's domain, so this method is offered only once the final domain exists (D-04).
-- **Wrapped keys** live in `.scholion/keys.json`, each with its method, parameters and a random nonce. The wrapping uses the project ID, the method and the parameters as associated data, so parameters cannot be weakened unnoticed; on unlock the app also enforces the minimum Argon2id parameters.
+- **Wrapped keys** live in `.scholion/keys.json`, each with its method, parameters and a random nonce. The wrapping uses the project ID, the method and the parameters as associated data, so parameters cannot be weakened unnoticed; on unlock the app also enforces the minimum Argon2id parameters, and a maximum, because the associated data is checked only after the derivation, which a tampered file could otherwise make endless (the limits: M00-09c).
 - **Changing the passphrase** asks for the current one (or the recovery key) and re-wraps the project key; no file changes. **Re-keying** (new project key, ENC-08) re-encrypts every file; old copies elsewhere (other devices' sync history, older backups) stay readable with the old key, and the dialog says so.
 - **Key-change detection (ENC-08)**: every device remembers the commitment of the project key it unlocked (trust on first use). A synced `keys.json` with a different project key is accepted only together with a key-change record authenticated with the previous key; otherwise the app refuses it and warns — this stops an attacker with folder access from slipping in a key they know.
 
@@ -130,7 +130,7 @@ Whatever leaves the encrypted project is no longer protected. The app says so at
 
 ## Tests
 
-- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (RFC 9106), plus fixed vectors for suite 1.
+- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (RFC 9106, or vectors from OpenSSL for a build without associated data, ADR-0012), plus fixed vectors for suite 1.
 - **Independent decryption**: CI decrypts an encrypted sample project with a reference implementation in Python (`cryptography`, `argon2-cffi`) written only from this document.
 - **Property tests**: round trip for random contents and segment boundaries; any changed bit, swapped, truncated, reordered, duplicated or replayed segment or file is rejected; a wrong key is rejected; salts and nonces never repeat across 10⁶ files; weakened Argon2id parameters are rejected; a `keys.json` with an unauthenticated key change is refused.
 - **No plaintext on disk** (e2e): create an encrypted project, write marker text into every object type, attach a PDF, close; scan every stored byte (OPFS, folder, backups, archive) — the markers and the PDF's hash must not appear.

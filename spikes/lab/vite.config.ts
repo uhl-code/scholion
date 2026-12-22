@@ -10,8 +10,12 @@ const fromHere = (relative: string): string => fileURLToPath(new URL(relative, i
 // the rest would block Vite's own development helpers.
 const deployed = labHeaders();
 // Over plain HTTP on loopback, upgrade-insecure-requests would have WebKit ask for https://.
+// no-store, because `vite preview` answers a revalidation with a 304 without these headers, and WebKit
+// then refuses the second worker of a page for its missing Cross-Origin-Embedder-Policy (M00-09a);
+// Cloudflare's 304 carries them.
 const previewed = {
   ...deployed,
+  'Cache-Control': 'no-store',
   'Content-Security-Policy': (deployed['Content-Security-Policy'] ?? '')
     .split(';')
     .map((directive) => directive.trim())
@@ -35,6 +39,7 @@ export default defineConfig({
       input: {
         index: fromHere('index.html'),
         'aes-gcm': fromHere('aes-gcm/index.html'),
+        argon2id: fromHere('argon2id/index.html'),
         'crdt-load': fromHere('crdt-load/index.html'),
         outliner: fromHere('outliner/index.html'),
         prose: fromHere('prose/index.html'),
@@ -42,6 +47,8 @@ export default defineConfig({
       },
     },
   },
+  // Module workers: the Argon2id worker (M00-09a) loads only the build it measures.
+  worker: { format: 'es' },
   resolve: {
     // Loro only through its web build (spikes/crdt/src/loro.ts), also where loro-prosemirror
     // imports the bare package, so that the editor and its binding share one Loro (M00-11).

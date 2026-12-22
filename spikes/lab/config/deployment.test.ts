@@ -87,12 +87,12 @@ describe('the headers of the deployed lab', () => {
       "frame-ancestors 'none'",
       'upgrade-insecure-requests',
       "require-trusted-types-for 'script'",
-      "trusted-types 'none'",
+      'trusted-types lab-worker',
     ]);
     // No other host, no inline code, no blob: anywhere.
     const sources = policy.flatMap((directive) => directive.split(' ').slice(1));
     expect(new Set(sources)).toEqual(
-      new Set(["'none'", "'self'", "'wasm-unsafe-eval'", 'data:', "'script'"]),
+      new Set(["'none'", "'self'", "'wasm-unsafe-eval'", 'data:', "'script'", 'lab-worker']),
     );
   });
 
@@ -105,8 +105,10 @@ describe('the headers of the deployed lab', () => {
   it('M00-15e vite preview serves the same headers, the dev server only the isolating pair', () => {
     const config: UserConfig = viteConfig;
     // Over plain HTTP on loopback, upgrade-insecure-requests would have WebKit ask for https://.
+    // no-store: Vite answers a revalidation without any of these headers (M00-09a).
     expect(config.preview?.headers).toEqual({
       ...headers,
+      'Cache-Control': 'no-store',
       'Content-Security-Policy': directives(headers['Content-Security-Policy'])
         .filter((directive) => directive !== 'upgrade-insecure-requests')
         .join('; '),

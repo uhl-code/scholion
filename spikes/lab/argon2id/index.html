@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Argon2id · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Argon2id: from passphrase to key</h1>
+      <p>
+        Turns a fixed test passphrase into a key five times with each of four implementations, with
+        64 MiB of memory and 3 passes as an encrypted project will, and compares every key with the
+        expected one. Takes about a minute; keep the page in front while it runs.
+      </p>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/argon2id/main.ts"></script>
+  </body>
+</html>
