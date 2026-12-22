@@ -2,7 +2,7 @@
 // that start from it, and steps for either. A step holds intentions as plain numbers; they become
 // a command only when the step runs, against what that device sees then, so every command a
 // script runs is one a user could have given there.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { LoroDoc } from 'loro-crdt';
 import { Outline, type Place, type SectionId, type SectionStatus, titleWords } from '../outline.ts';
 
@@ -306,9 +306,9 @@ export function startDevices(base: readonly BaseSection[], swap: boolean, names:
 /**
  * Waits for the next task; a property awaits it once per run. `free()` releases a Loro document
  * only once every JS handle into it, down to the nodes and texts a read returns, is finalized, and
- * Node runs finalizers between tasks. A property that runs synchronously keeps the documents of all
- * its runs: 3,000 runs took 876 MB of WASM memory, and 10,000 ran out of it; with this, 12 MB
- * (M00-10e).
+ * Node runs finalizers between tasks. fast-check starts no task between runs, so without this a
+ * property keeps the documents of all its runs: 3,000 runs took 876 MB of WASM memory, and 10,000
+ * ran out of it; with this, 12 MB (M00-10e).
  */
 export function nextTask(): Promise<void> {
   return new Promise((resolve) => {

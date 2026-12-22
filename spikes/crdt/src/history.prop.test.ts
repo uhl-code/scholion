@@ -1,7 +1,7 @@
 // ADR-0003, criterion "undo across structural commands: correct per local peer", on one device
 // (M00-10c): undo and redo of the outline's commands restore exactly the state before and after
 // each command, and never delete a node.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { History, type UndoResult } from './history.ts';
 import type { OutlineView, SectionId, SectionView } from './outline.ts';
@@ -56,7 +56,7 @@ describe('random commands, undo and redo on one device', () => {
     'M00-10c restore exactly the state before and after each command, and never delete a node',
     async () => {
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           baseOutline,
           // size 'max': by default fast-check keeps an array to 2 × minLength + 10 elements (12
           // here), whatever maxLength says (M00-10e).

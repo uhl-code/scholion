@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { agreementSamples } from '../testing/agreement.ts';
 import { sentenceSegmenter } from './index.ts';
@@ -15,8 +15,8 @@ const piece = fc.oneof(
 const text = fc.array(piece, { maxLength: 30 }).map((pieces) => pieces.join(''));
 
 describe('the sentences of any text', () => {
-  it('M00-12: follow each other without a gap, are never empty and cover the whole text', () => {
-    fc.assert(
+  it('M00-12: follow each other without a gap, are never empty and cover the whole text', async () => {
+    await fc.assert(
       fc.property(text, segmenter, (value, split) => {
         const spans = split(value);
         let position = 0;
@@ -30,8 +30,8 @@ describe('the sentences of any text', () => {
     );
   });
 
-  it('M00-12: start with their first character: white space belongs to the sentence in front', () => {
-    fc.assert(
+  it('M00-12: start with their first character: white space belongs to the sentence in front', async () => {
+    await fc.assert(
       fc.property(text, segmenter, (value, split) => {
         for (const { start, end } of split(value).slice(1)) {
           expect(value.slice(start, end)).toMatch(/^\S/u);
@@ -40,8 +40,8 @@ describe('the sentences of any text', () => {
     );
   });
 
-  it('M00-12: never end inside a character', () => {
-    fc.assert(
+  it('M00-12: never end inside a character', async () => {
+    await fc.assert(
       fc.property(text, segmenter, (value, split) => {
         for (const { start, end } of split(value)) {
           expect(value.slice(start, end).isWellFormed()).toBe(true);
@@ -50,8 +50,8 @@ describe('the sentences of any text', () => {
     );
   });
 
-  it('M00-12: all but the last of several hold a word, a number or an atom', () => {
-    fc.assert(
+  it('M00-12: all but the last of several hold a word, a number or an atom', async () => {
+    await fc.assert(
       fc.property(text, segmenter, (value, split) => {
         const spans = split(value);
         for (const { start, end } of spans.length > 1 ? spans : []) {
@@ -61,8 +61,8 @@ describe('the sentences of any text', () => {
     );
   });
 
-  it('M00-12: do not depend on what was split before', () => {
-    fc.assert(
+  it('M00-12: do not depend on what was split before', async () => {
+    await fc.assert(
       fc.property(text, text, segmenter, (value, other, split) => {
         const before = split(value);
         split(other);
