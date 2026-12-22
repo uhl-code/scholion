@@ -43,9 +43,9 @@ const SCENARIOS = [
 type Scenario = (typeof SCENARIOS)[number];
 
 /**
- * Loro 1.21.1's panic in undo after the other device typed and deleted a character outside the
- * BMP (text-undo.test.ts): about one run in 4,500 that types such characters meets it. The run ends
- * there, its document broken.
+ * Loro 1.21.2's panic in undo after the other device typed and deleted a character outside the
+ * BMP (text-undo.test.ts): with 1.20.0 about one run in 4,500 that types such characters met it,
+ * since 1.21.2 far fewer. The run ends there, its document broken.
  */
 class KnownPanic extends Error {}
 const KNOWN_PANIC = /panicked at .*string_slice\.rs/;

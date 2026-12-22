@@ -159,7 +159,7 @@ export class Anchors implements CursorCarrier {
 
   /**
    * Writes an anchor with the origin its commit will have, set before every write, not only at the
-   * commit: Loro 1.21.1 commits what is pending when it resolves a cursor on a deleted character,
+   * commit: Loro 1.21.2 commits what is pending when it resolves a cursor on a deleted character,
    * with the origin set for the next commit if there is one, once, and without one otherwise. The
    * undo stack would record such a write as a step of its own, and an undo would take it back
    * instead of the author's last change (anchors.test.ts).
@@ -249,7 +249,7 @@ export class Anchors implements CursorCarrier {
    * anchor whose character lives keeps it: a cursor moved by positions is no better than one bound
    * to the character itself.
    *
-   * Loro 1.21.1 moves a carried cursor one place too far for every character outside the BMP that
+   * Loro 1.21.2 moves a carried cursor one place too far for every character outside the BMP that
    * a change since the step inserted in front of it, the other device's changes and the ledger's
    * own writes alike (anchors.test.ts). So the anchor moves only
    * to where the sentence's first characters are again: where Loro put it, or the nearest place

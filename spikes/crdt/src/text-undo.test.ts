@@ -117,10 +117,11 @@ describe('Loro’s undo of text edited on two devices', () => {
     }
   });
 
-  it('M00-10d Loro 1.21.1 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
-    // The smallest case the anchor property found (seed -686956390): every step is needed, and
-    // with a BMP character in place of the emoji nothing happens. No cursors are involved.
-    const run = (typed: string): string[] => {
+  it('M00-10d Loro 1.21.2 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
+    // With a BMP character in place of the emoji nothing happens; no cursors are involved. In
+    // Loro 1.21.1 this happened without `more` too, the smallest case the anchor property found
+    // (seed -686956390). 1.21.2 takes that case, but not the author typing one letter more.
+    const run = (typed: string, more: string): string[] => {
       const [a, b] = devices('ab');
       const manager = new UndoManager(a, { mergeInterval: 0 });
       const [ta, tb] = [a.getText('text'), b.getText('text')];
@@ -137,6 +138,10 @@ describe('Loro’s undo of text edited on two devices', () => {
         sync(a, b);
         tb.delete(1, typed.length);
         b.commit();
+        if (more) {
+          ta.insert(0, more);
+          a.commit();
+        }
         undo();
         sync(b, a);
         sync(a, b);
@@ -172,10 +177,14 @@ describe('Loro’s undo of text edited on two devices', () => {
       b.free();
       return seen;
     };
-    expect(run('X')).toEqual(['acXb', 'f', 'f']);
+    expect(run('X', '')).toEqual(['acXb', 'f', 'f']);
+    // The last undo brings back the `a` deleted first.
+    expect(run('X', 'a')).toEqual(['cXb', 'f', 'af']);
     const messages = quietLoro();
     try {
-      expect(run('😀')).toEqual(['ac😀b', 'f', 'RuntimeError: unreachable']);
+      expect(run('😀', '')).toEqual(['ac😀b', 'f', 'f']);
+      expect(messages()).toEqual([]);
+      expect(run('😀', 'a')).toEqual(['c😀b', 'f', 'RuntimeError: unreachable']);
       expect(messages()).toEqual([
         expect.stringMatching(/panicked at .*string_slice\.rs/),
         // The commit after it: the undo manager's state is still borrowed.
