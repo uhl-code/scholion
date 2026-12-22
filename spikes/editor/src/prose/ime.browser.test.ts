@@ -309,6 +309,27 @@ describe.runIf(CAN_COMPOSE)('another device types while the author composes', ()
     },
   );
 
+  it.each([
+    ['the only', [], 1],
+    ['the last', ['First.'], 9],
+  ] as const)(
+    'M00-11h in %s paragraph of a section, a change at its start does no harm, by chance',
+    async (_name, before, position) => {
+      const doc = section(...before, 'Hello world.');
+      const theirs = await typedElsewhere(doc, position);
+      const prose = await mount(doc);
+      await at(prose, 'Hello');
+      await compose('に', 'にほ');
+      sync(doc, theirs);
+      await compose('にほん', '日本');
+      await commit('日本');
+      // The binding draws the whole section anew, which leaves the selection in the last paragraph;
+      // ProseMirror looks for the composed text there and nowhere else.
+      expect(count).toMatchObject({ started: 1, ended: 1, brokenOff: 0 });
+      expect(shown(prose)).toBe([...before, 'XYHello日本 world.'].join('|'));
+    },
+  );
+
   it.each(ELSEWHERE)(
     'M00-11b %s, and the change waits for the end: both texts stand',
     async (_name, position, expected) => {

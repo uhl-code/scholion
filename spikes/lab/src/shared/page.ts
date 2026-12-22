@@ -78,7 +78,9 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   const labelInput = element('input');
   labelInput.id = 'lab-label';
   labelInput.autocomplete = 'off';
-  labelInput.placeholder = 'e.g. S21 FE, not a personal name';
+  const labelHint = element('span', ' for example S21 FE, not a personal name');
+  labelHint.id = 'lab-label-hint';
+  labelInput.setAttribute('aria-describedby', labelHint.id);
   labelInput.value = storedLabel(options.storage);
   labelInput.addEventListener('change', () => {
     storeLabel(options.storage, labelInput.value.trim());
@@ -103,12 +105,17 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   json.spellcheck = false;
   const jsonLabel = element('label', 'Results as JSON');
   jsonLabel.htmlFor = json.id;
+  // Next to the button: on a phone the page's status line is out of sight by then.
+  const copyStatus = element('p');
+  copyStatus.id = 'lab-copy-status';
+  copyStatus.setAttribute('role', 'status');
 
   const results = element('section');
   results.hidden = true;
   results.setAttribute('aria-labelledby', 'lab-results-heading');
   const heading = element('h2', 'Results');
   heading.id = 'lab-results-heading';
+  heading.tabIndex = -1;
   // Scrolls sideways on a narrow phone instead of widening the page, with the arrow keys too.
   const tableFrame = element('div');
   tableFrame.className = 'lab-table';
@@ -116,9 +123,21 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   tableFrame.setAttribute('role', 'group');
   tableFrame.setAttribute('aria-labelledby', heading.id);
   tableFrame.append(table);
-  results.append(heading, tableFrame, paragraph(copyButton), paragraph(jsonLabel), json);
+  results.append(
+    heading,
+    tableFrame,
+    paragraph(copyButton),
+    copyStatus,
+    paragraph(jsonLabel),
+    json,
+  );
 
-  options.container.append(paragraph(labelText, labelInput), paragraph(runButton), status, results);
+  options.container.append(
+    paragraph(labelText, labelInput, labelHint),
+    paragraph(runButton),
+    status,
+    results,
+  );
 
   function showTable(content: ResultTable | null): void {
     table.replaceChildren();
@@ -126,7 +145,14 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
     if (content === null) return;
     const row = (cells: readonly string[], tag: 'th' | 'td'): HTMLTableRowElement => {
       const tr = element('tr');
-      tr.append(...cells.map((cell) => element(tag, cell)));
+      tr.append(
+        ...cells.map((cell, index) => {
+          const node = element(index === 0 ? 'th' : tag, cell);
+          if (node instanceof HTMLTableCellElement && node.tagName === 'TH')
+            node.scope = tag === 'th' ? 'col' : 'row';
+          return node;
+        }),
+      );
       return tr;
     };
     const head = element('thead');
@@ -139,6 +165,7 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   async function run(): Promise<void> {
     runButton.disabled = true;
     results.hidden = true;
+    copyStatus.textContent = '';
     const label = labelInput.value.trim();
     storeLabel(options.storage, label);
     status.textContent = 'Running…';
@@ -166,6 +193,8 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
       showTable('results' in outcome ? options.table(outcome.results) : null);
       results.hidden = false;
       status.textContent = report.error === null ? MESSAGES.done : MESSAGES.failed(report.error);
+      // Run lost the focus when it was disabled: go on where the results are.
+      if (doc.activeElement === doc.body) heading.focus({ preventScroll: true });
     } catch (error) {
       // Describing the device failed, so there is no report to copy.
       status.textContent = MESSAGES.failed(String(error));
@@ -180,7 +209,7 @@ export function mountLabPage<Results>(options: LabPageOptions<Results>): void {
   if (options.autoRun === true) void run();
   copyButton.addEventListener('click', () => {
     void copyText(json.value, json, options.clipboard).then((outcome) => {
-      status.textContent = MESSAGES[outcome];
+      copyStatus.textContent = MESSAGES[outcome];
     });
   });
 }

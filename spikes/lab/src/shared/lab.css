@@ -29,6 +29,10 @@ button {
   padding-inline: 0.75rem;
 }
 
+#lab-label-hint {
+  display: block;
+}
+
 button:disabled {
   cursor: progress;
 }
@@ -43,8 +47,19 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
-th {
+thead th {
   white-space: nowrap;
+}
+
+tbody th {
+  font-weight: normal;
+}
+
+/* The link back to the lab's list. */
+main > p:first-child > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
 }
 
 caption {
