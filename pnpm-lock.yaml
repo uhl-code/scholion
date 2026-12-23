@@ -259,8 +259,8 @@ catalogs:
       specifier: 4.13.0
       version: 4.13.0
     lighthouse:
-      specifier: 13.9.0
-      version: 13.9.0
+      specifier: 13.9.1
+      version: 13.9.1
     loro-crdt:
       specifier: 1.21.2
       version: 1.21.2
@@ -395,7 +395,7 @@ importers:
         version: 10.17.0(supports-color@10.2.2)
       lighthouse:
         specifier: 'catalog:'
-        version: 13.9.0(supports-color@10.2.2)
+        version: 13.9.1(supports-color@10.2.2)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -2413,8 +2413,8 @@ packages:
   lighthouse-stack-packs@1.12.3:
     resolution: {integrity: sha512-d8IsOpE83kbANgnM+Tp8+x6HcMpX9o2ITBiUERssgzAIFdZCQzs/f4k6D0DLQTE59enml9mbAOU52Wu35exWtg==}
 
-  lighthouse@13.9.0:
-    resolution: {integrity: sha512-bMa67zk4q9L+ScKTtCtsIS4WyCkXgmN301fmzcnxajqSAQGhTXs6qvv3fEu2gfcHGqJxk6+NJsPdDxAJrYfiEA==}
+  lighthouse@13.9.1:
+    resolution: {integrity: sha512-cEGMFiVFQeiSaqTgvt1zRTyqzU8hnbo6tsxBvrCW8ZxEHkieH9EuEvWrbkU/d51aYYJNcj8SfaI67/cGeF1s0A==}
     engines: {node: '>=22.19'}
     hasBin: true
 
@@ -3260,18 +3260,6 @@ packages:
 
   ws@8.23.0:
     resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.23.3:
-    resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5086,7 +5074,7 @@ snapshots:
 
   lighthouse-stack-packs@1.12.3: {}
 
-  lighthouse@13.9.0(supports-color@10.2.2):
+  lighthouse@13.9.1(supports-color@10.2.2):
     dependencies:
       '@paulirish/trace_engine': 0.0.72
       axe-core: 4.14.1
@@ -5459,7 +5447,7 @@ snapshots:
       devtools-protocol: 0.0.1756183
       typed-query-selector: 2.12.4
       webdriver-bidi-protocol: 1.0.2
-      ws: 8.23.3
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - proxy-agent
@@ -6008,8 +5996,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   ws@8.23.0: {}
-
-  ws@8.23.3: {}
 
   ws@8.23.4: {}
 
