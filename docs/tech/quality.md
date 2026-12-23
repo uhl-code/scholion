@@ -102,7 +102,7 @@ A test that sends a request to anything but loopback fails, even when the test o
 5. Three-way merge of change sets: applying accepted ops never touches non-targeted content; conflicts are detected when base ≠ current.
 6. Segmentation: corpus accuracy thresholds per language.
 7. Archive round trip: export → import yields an identical document.
-8. Encryption: round trips at all segment boundaries; every tampering, swap, truncation, replay and wrong key is rejected; weakened Argon2id parameters and unauthenticated key changes are refused ([encryption.md](encryption.md#tests)).
+8. Encryption: round trips at all segment boundaries; every changed, swapped, cut off or replayed segment, every file in another place and every wrong key is rejected; weakened Argon2id parameters and unauthenticated key changes are refused ([encryption.md](encryption.md#tests)).
 
 ## Core end-to-end scenarios
 

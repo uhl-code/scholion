@@ -11,6 +11,10 @@
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/fixtures/segmentation/**"]
     },
+    "@scholion/crypto#transit": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/fixtures/crypto/**"]
+    },
     "build": {
       "dependsOn": ["transit"],
       "outputs": ["dist/**"]

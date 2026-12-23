@@ -11,8 +11,8 @@
 - [ ] **M09-01 Multi-device simulator.** In `@scholion/sync/testing` (`packages/sync/src/testing/`, architecture.md): devices, delays, reordering, duplicates, conflict copies; convergence property tests.
 - [ ] **M09-02 Compaction.** Snapshot policy, own-file deletion with grace period, load optimization by version vectors.
 - [ ] **M09-03 Folder sync UX.** Guidance for common sync tools, placeholder detection, conflict-copy listing, device list with last activity.
-- [ ] **M09-04 Backups.** Rotating archives (browser and desktop locations), restore preview, reminder for off-device copies.
-- [ ] **M09-05 Encrypted sync and key management (SYN-04, ENC-07, ENC-08).** Encrypted projects in synced folders on several devices; key-change detection with authenticated key-change records; re-key; passkey unlock through WebAuthn PRF on the final domain; encrypted backups (ENC-04).
+- [ ] **M09-04 Backups.** Rotating archives (browser and desktop locations), restore preview, reminder for off-device copies. Restoring an encrypted project as a new one changes its ID, to which every file is bound, so every file is encrypted anew.
+- [ ] **M09-05 Encrypted sync and key management (SYN-04, ENC-07, ENC-08).** Encrypted projects in synced folders on several devices; key-change detection with authenticated key-change records; turning encryption off reaches other devices only through an authenticated record; re-key, after which files of an older key epoch need the author's confirmation; passkey unlock through WebAuthn PRF on the final domain; encrypted backups (ENC-04).
 - [ ] **M09-06 Network log.** Settings → Privacy view; all outbound requests recorded.
 - [ ] **M09-07 Shared folder collaboration.** Two people on one synced project: device labels as authors in history and comments.
 - [ ] **M09-08 Optional: WebDAV sync (P2).** Browser provider for Nextcloud/WebDAV via desktop HTTP plugin or CORS-enabled servers.

@@ -11,10 +11,15 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
-    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component"
+    "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
+    "test:prop": "vitest run --config ../../scripts/src/vitest/config.ts --project prop",
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
     "eslint": "catalog:",
+    "fast-check": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
