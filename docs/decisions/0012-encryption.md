@@ -31,7 +31,7 @@ The maintainer requires that users can protect stored data with strong encryptio
 ## Consequences
 
 - Users choose: comfort without encryption, or protection with the duty to keep passphrase and recovery key. Losing both loses the project; the setup flow makes this unmissable.
-- The storage envelope carries a suite field from M00 on; every reader handles suite 0 (plain) and suite 1 (encrypted).
+- The storage envelope carries a suite field from M00 on; every reader knows suite 0 (plain) and suite 1 (encrypted), and in an encrypted project refuses suite 0 (M00-09b).
 - Agents get no plain files from encrypted projects; MCP access works only through the unlocked desktop app.
 - Passkey unlock waits for the final domain (passkeys are bound to it), which D-04 places before the public beta.
 - New package `packages/crypto` with a strict rule set (`.claude/rules/crypto.md`); every change is security-reviewed.
@@ -132,3 +132,14 @@ What the choice asks of `packages/crypto` (M00-09c), besides the rules above for
 A passphrase set on the iPad and calibrated there to one second would take the phone past the limit of 1.5 s. So the calibration chooses between 3 and **10 passes**, what the reference phone does in about one second. This costs protection only where a fast device sets the passphrase: against one second on the iPad at most a factor of 2.3, about one bit. An unlock accepts up to 32 passes, so that the ceiling can rise with the devices. The value is extrapolated; M00-09d measures 10 passes on the phone.
 
 **Passes or memory?** RFC 9106 advises to take as much memory as one can afford first, and then passes. 128 MiB with 5 passes make an attacker pay for twice the memory of 64 MiB with 10, for about the same wait (in Node on the cloud machine a fifth longer: 1.2 to 1.3 s against 1.0 to 1.1 s). But 128 MiB are untried on the phone and the iPad, so 64 MiB stand for now; M00-09d measures both, before any project is encrypted, and settles it.
+
+## M00-09b: the file format fixed
+
+`packages/crypto` writes and reads the envelope, and [encryption.md](../tech/encryption.md#file-format-suite-1) specifies it byte by byte. A script written from that text alone computed the vectors in `fixtures/crypto/suite-1.json`; a second one, from the security review, reproduced them. What was settled or changed against the first draft of the spec:
+
+- **The content length stands in front of the content** instead of inside the metadata record, so that the envelope can remove its padding without knowing what it carries. Not even the metadata record can therefore be read before the whole file is decrypted; for a snapshot of 7 MB that takes about 10 ms.
+- **Suite 0 has six bytes of header** and nothing else; its content starts right behind them.
+- **The key commitment covers the header** and so differs from file to file. What a device remembers of a project key (ENC-08) becomes a value of its own, the key identifier (M00-09c).
+- **Names are bound as they are written,** so they are limited to characters that every file system stores unchanged. Snapshot names lose the colons of their timestamps, which Windows forbids.
+- **Backups and archives are not wrapped in the envelope.** They hold encrypted files and `keys.json`, without which nobody could open them again.
+- **Three limits are stated instead of implied.** The envelope cannot notice a removed file or a returned older version of a rewritten one. A script that gets hold of the key object can derive the keys of existing files, so the object stays in the storage worker. And nothing in the folder proves that a project is encrypted, so the device remembers it and an edited `scholion.json` cannot switch encryption off (M01-22, M09-05).

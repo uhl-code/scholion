@@ -447,9 +447,18 @@ importers:
 
   packages/crypto:
     devDependencies:
+      '@vitest/browser-playwright':
+        specifier: 'catalog:'
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))(vitest@5.1.2)
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(supports-color@10.2.2)
+      fast-check:
+        specifier: 'catalog:'
+        version: 5.0.1
+      playwright:
+        specifier: 'catalog:'
+        version: 1.66.1
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -3261,18 +3270,6 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.3:
     resolution: {integrity: sha512-ezVYJPCegmCKBHT601xMRCmEkPIfkpOPwDjbAtrqG2JTYl5BlJgC5EUDoHRCq81oSMoqA0Tr0S4pns1xtL+PSg==}
     engines: {node: '>=10.0.0'}
@@ -4029,7 +4026,7 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
-      ws: 8.23.2
+      ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - msw
@@ -6011,8 +6008,6 @@ snapshots:
       strip-ansi: 7.2.0
 
   ws@8.23.0: {}
-
-  ws@8.23.2: {}
 
   ws@8.23.3: {}
 

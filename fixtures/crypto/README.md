@@ -1,0 +1,25 @@
+# Test vectors for the encryption
+
+Known answers for `packages/crypto` ([encryption.md](../../docs/tech/encryption.md)), read by `packages/crypto/src/testing/vectors.ts` and checked in Node and in every browser engine.
+
+| File | What | From |
+|---|---|---|
+| `wycheproof/aes_gcm_test.json` | AES-GCM, valid and manipulated ciphertexts | [C2SP/wycheproof](https://github.com/C2SP/wycheproof), `testvectors_v1/aes_gcm_test.json` at commit `cb2308fa39a7451e03405ef4796d62dc9924d82d`, unchanged (SHA-256 `985e5ecc172e181eaf49e89508b9470dcf478002eb7e8559c707eb42dc97dfe7`) |
+| `suite-1.json` | Whole files of suite 1 with every intermediate value | Computed for this repository (below) |
+
+The vectors of RFC 5869 (HKDF) and RFC 4231 (HMAC) are short and stand in `packages/crypto/src/testing/vectors.ts`.
+
+## `suite-1.json`
+
+Computed on 2026-12-23 in Python (`cryptography` 50.0.1, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code, so the two check each other. The reference decryptor of M00-09d, in the repository, will check them again. All values are hexadecimal unless named otherwise.
+
+- `projectKey`, `epoch`, `salt`, `noncePrefix`, `projectId`, `kind`, `name`: the inputs. The salts are patterns; a real file has random ones.
+- `content`: `{ "hex": … }`, or `{ "counting": n }` for n bytes of which byte i is i mod 251.
+- `commitmentKey`, `commitment`, `fileKey`, `paddedLength` and `segments` (numbers), `associatedData` (the same for every segment), `firstNonce`, `lastNonce`: the intermediate values.
+- `fileLength` (a number), `fileSha256`, and for short files `file`: the result.
+
+These values never change: a suite is fixed once it exists, and another format gets a new number and vectors of its own.
+
+## Licences
+
+`wycheproof/` is Apache-2.0 ([its licence](wycheproof/LICENSE)), test data that never ships. Everything else here: MPL-2.0 like the rest of the repository's code and test data.

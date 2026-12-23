@@ -37,13 +37,15 @@ Inside a project, `.scholion/` holds the Loro data:
 ```
 .scholion/
 ├── sync/<deviceId>/<peerId>-<counter>.loro    one file per persisted batch (append-only, never modified)
-└── snapshots/<deviceId>-<iso-timestamp>.loro   full document state with history
+└── snapshots/<deviceId>-<timestamp>.loro       full document state with history
 ```
 
-File format: header (magic `SCHL`, format version, encryption suite, kind `update|snapshot`, peer ID, counter, version vector, SHA-256 of payload) followed by the Loro payload (`doc.export({ mode: 'update', from })` or `{ mode: 'snapshot' }`). Suite 0 is plain; in encrypted projects (suite 1) everything after the minimal header — including kind, version vector and checksum — is inside the ciphertext ([encryption.md](encryption.md#file-format-suite-1)).
+The timestamp is UTC in the basic format of ISO 8601, `20261223T080000.000Z`: Windows allows no colon in a file name.
+
+File format: six bytes (magic `SCHL`, format version, encryption suite), then the content: a metadata record (kind `update|snapshot`, peer ID, counter, version vector, SHA-256 of payload) followed by the Loro payload (`doc.export({ mode: 'update', from })` or `{ mode: 'snapshot' }`). Suite 0 is plain; in encrypted projects (suite 1) the header goes on and the content — metadata record included — is inside the ciphertext ([encryption.md](encryption.md#file-format-suite-1), which specifies both headers byte by byte; `packages/crypto` reads and writes them). The byte layout of the metadata record is specified here with M00-09. Each kind of file has a size limit, checked before the file is read, so that a planted file cannot fill the memory.
 
 - **Persist**: the main thread exports the delta since the last persisted version vector (debounced 300 ms, max 1 s) and sends it to the storage worker, which writes the next counter file atomically.
-- **Load**: read all snapshot headers → import the snapshot covering the most operations → import all update files whose operations are not covered (import is idempotent, the check only saves time) → verify checksums; corrupted files are skipped and reported, never deleted → move sections out of withdrawn ones, as after every import ([data-model.md](data-model.md#invariants-tested-with-property-tests), invariant 6).
+- **Load**: read the metadata record of every snapshot (in an encrypted project that means decrypting the whole file, since nothing of it counts before its last segment has passed: about 10 ms for the 7 MB of a 300-page project, measured in Node on the cloud machine) → import the snapshot covering the most operations → import all update files whose operations are not covered (import is idempotent, the check only saves time) → verify checksums; corrupted files are skipped and reported, never deleted → move sections out of withdrawn ones, as after every import ([data-model.md](data-model.md#invariants-tested-with-property-tests), invariant 6).
 - **Snapshot**: each device writes a new snapshot when its own update files since the last snapshot exceed 200 files or 10 MB, and when the app goes idle or closes.
 - **Compaction**: a device deletes only its *own* update files, only when one of its own snapshots covers them, and only after a grace period of 7 days (so that sync tools have propagated the snapshot). Other devices' files are never deleted.
 - **Single writer per device**: the Web Locks API ensures one tab writes a project; other tabs follow via BroadcastChannel.
