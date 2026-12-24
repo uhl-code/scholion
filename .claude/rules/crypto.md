@@ -13,4 +13,4 @@ Spec: [encryption.md](../../docs/tech/encryption.md); decision: [ADR-0012](../..
 - Compare secrets and tags only through Web Crypto verification or a constant-time helper; never with `===` on strings.
 - Enforce minimum Argon2id parameters on unlock; never accept weaker parameters from a file.
 - Refuse unknown suites, malformed headers and unauthenticated key changes with a typed error and a clear user message; never fall back to plaintext.
-- Every change ships with known-answer tests, property tests for tampering, and keeps the Python reference decryptor in CI green; ask the `security-reviewer` subagent before marking the task done.
+- Every change ships with known-answer tests, property tests for tampering, and keeps the Python reference decryptor green (`pnpm crypto:reference`, in CI too): when the format changes, change encryption.md first and the decryptor from that text, never from the TypeScript code; ask the `security-reviewer` subagent before marking the task done.

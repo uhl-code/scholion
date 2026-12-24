@@ -49,7 +49,7 @@ scholion/
 │   ├── core/         domain model, operations, ledger, checks, packs, change sets — no DOM, no I/O
 │   ├── vault/        storage adapters, update logs, snapshots, Markdown/YAML mirror, archives
 │   ├── sync/         folder sync, cloud providers
-│   ├── crypto/       encryption envelope, key hierarchy, Argon2id worker (Web Crypto only)
+│   ├── crypto/       encryption envelope, key hierarchy, Argon2id worker (Web Crypto only); reference/: the same in Python, for tests
 │   ├── markdown/     "Scholion Markdown" dialect (micromark/remark extensions)
 │   ├── editor/       ProseMirror schema, Tiptap extensions, node views, Loro binding
 │   ├── citations/    CSL data, citeproc wrapper, importers, identifier lookups, legal parsers

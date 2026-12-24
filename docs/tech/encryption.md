@@ -33,8 +33,8 @@ Only standard primitives, only through the browser's Web Crypto API — plus one
 
 - The salt is 16 random bytes, new whenever a passphrase is set or changed.
 - **The worker** receives the passphrase as bytes (moved, not copied) and answers with the key as a non-extractable AES-256-GCM `CryptoKey`; the 32 bytes of output never leave it. The storage worker starts it, or whichever worker holds the keys, and ends it after that one answer, or after a minute without one. If Argon2id cannot run (no WebAssembly, no memory for it), the app says so and never calls it a wrong passphrase.
-- **Calibration**, when a passphrase is set: a run with 3 passes in a fresh worker, and a second one unless the first already gives the most passes; the run that gives more counts, so that one slow start (the first load of the worker, a busy device) does not weaken the passphrase for good. Of a run, a third of its derivation counts as the time per pass, the rest as fixed; the number of passes is the largest whose unlock, from starting the worker to its answer, stays within 1.0 s, but at least 3 and at most 10; a clock too coarse to see the derivation counts as a fast device. Ten take about one second on the reference phone (extrapolated in ADR-0012, measured in M00-09d). The ceiling is there because a project is unlocked on all of its author's devices: one second on a fast tablet would be more than two on the phone.
-- **Limits on unlock**, checked before the worker starts: m exactly 64 MiB, p exactly 1, t a whole number from 3 to 32 (about 3 s on the reference phone), salt exactly 16 bytes. Anything else is refused with an error of its own, not as a wrong passphrase.
+- **Calibration**, when a passphrase is set: a run with 3 passes in a fresh worker, and a second one unless the first already gives the most passes; the run that gives more counts, so that one slow start (the first load of the worker, a busy device) does not weaken the passphrase for good. Of a run, a third of its derivation counts as the time per pass, the rest as fixed; the number of passes is the largest whose unlock, from starting the worker to its answer, stays within 1.0 s, but at least 3 and at most 10; a clock too coarse to see the derivation counts as a fast device. Ten take about one second on the reference phone (extrapolated in ADR-0012, measured in M00-09i). The ceiling is there because a project is unlocked on all of its author's devices: one second on a fast tablet would be more than two on the phone.
+- **Limits on unlock**, checked before the worker starts: m exactly 64 MiB, p exactly 1, t a whole number from 3 to 32 (about 3 s on the reference phone), salt exactly 16 bytes. Anything else is refused with an error of its own, not as a wrong passphrase. The limits concern only the passphrase: the recovery key still opens the same key file. (A number that no key file may hold at all, such as 3.5 or 2³² passes, already makes the file unreadable, see [Reading](#key-files).)
 
 There is no weaker fallback (no PBKDF2): where Argon2id cannot run, encryption cannot be enabled. The app needs WebAssembly anyway.
 
@@ -48,7 +48,7 @@ Keyboards and systems write the same text differently: `ü` as one character or 
 2. every space character (Unicode general category `Zs`) becomes U+0020;
 3. Unicode normalization form C (NFC);
 4. every run of U+0020 becomes one, and those at the start and at the end are removed;
-5. UTF-8.
+5. UTF-8, where half of a surrogate pair, which has no form of its own, becomes U+FFFD as in the browsers' `TextEncoder`. (Two halves that step 1 has brought together are one character.)
 
 Steps 2 and 3 are those of the OpaqueString profile for passwords (RFC 8265); steps 1 and 4 are additions. Nothing else changes: upper and lower case count, and so do typographic quotes and full-width letters. The strength estimate looks at the text after step 4.
 
@@ -83,7 +83,7 @@ Each subkey has an HKDF info string of its own: those of the files stand [with t
 
 ### Key files
 
-Every project key has a file of its own, `.scholion/keys/<epoch>-<id>.json`: the key epoch in decimal digits, and the first 16 characters of the [key identifier](#key-identifier-and-attachment-names). A key file is only ever replaced by one for the same key. If all keys shared one file, two devices that turn encryption on, re-key or change a passphrase at the same time would overwrite each other's, and with it the only way to open what was written under the lost key.
+Every project key has a file of its own, `.scholion/keys/<epoch>-<id>.json`: the key epoch in decimal digits without leading zeros, and the first 16 characters of the [key identifier](#key-identifier-and-attachment-names). A key file is only ever replaced by one for the same key. If all keys shared one file, two devices that turn encryption on, re-key or change a passphrase at the same time would overwrite each other's, and with it the only way to open what was written under the lost key.
 
 It is a readable JSON file (UTF-8), because without it nobody could open the project:
 
@@ -110,7 +110,7 @@ It is a readable JSON file (UTF-8), because without it nobody could open the pro
 }
 ```
 
-Bytes are written in lower-case hexadecimal. `epoch` is the key epoch: 0 for the project's first key, one more after each re-keying, at most 2³² − 1. Both entries wrap the same project key:
+Bytes are written in lower-case hexadecimal, and upper case is refused. `epoch` is the key epoch: 0 for the project's first key, one more after each re-keying, at most 2³² − 1. Both entries wrap the same project key:
 
 - **`revision`** counts how often this entry was set, from 1 to 2³² − 1.
 - **`wrappedKey`** = AES-256-GCM(wrapping key, `nonce`, project key), the ciphertext (32 bytes) followed by the tag (16 bytes). The nonce is random and new for every wrapping.
@@ -136,9 +136,9 @@ Then the file and the copy are **merged**, each only if its `mac` fits. Of two e
 
 A change of the passphrase or the recovery key opens and merges in the same way and tells the same, since a new file may have arrived after the project was opened.
 
-**Several key files.** Only names of exactly the form above count, and only if the key that the file opens to has the epoch and the identifier in the name; what a sync tool sets aside as a conflict copy never opens a project by itself, but is merged like the device's copy if its `mac` fits, so that a change in it is not lost (M09-05). A device opens the file named after the identifier it remembers. If there is another one with a higher epoch, or with the same epoch and another identifier, a key-change record or the author has to settle which key is valid: after a re-keying the device would otherwise go on writing with a key that someone else may know. Until then it writes nothing into the project, puts no copy back and keeps new edits, encrypted, on the device alone. A device that knows no key tries the files from the highest epoch downwards, eight at a time, and offers to go on; if a higher one did not open, or two have the same epoch, it says so and writes nothing until the author has confirmed the key (M09-05).
+**Several key files.** Only names of exactly the form above count, and only if the key that the file opens to has the epoch and the identifier in the name (another `epoch` in the file is refused at once, before Argon2id runs); what a sync tool sets aside as a conflict copy never opens a project by itself, but is merged like the device's copy if its `mac` fits, so that a change in it is not lost (M09-05). A device opens the file named after the identifier it remembers. If there is another one with a higher epoch, or with the same epoch and another identifier, a key-change record or the author has to settle which key is valid: after a re-keying the device would otherwise go on writing with a key that someone else may know. Until then it writes nothing into the project, puts no copy back and keeps new edits, encrypted, on the device alone. A device that knows no key tries the files from the highest epoch downwards, those with the same epoch in the order of their names, until one opens; after every eight, unreadable ones included, it stops and offers to go on; if a higher one did not open, or two have the same epoch, it says so and writes nothing until the author has confirmed the key (M09-05).
 
-**Reading.** A key file has at most 65,536 bytes. A larger one is refused, and so is one that lacks one of these members, has another type or length in it (the numbers are whole and fit into 4 bytes) or has more than 32 levels of objects and lists. So is a `formatVersion` that the app does not know, with a message that names it. A byte order mark is skipped, and of two members with the same name the last one counts. Members it does not know the app ignores, and keeps when it writes the file again, except those inside an entry that is wrapped anew: so an older version of the app does not remove what a newer one has added, such as passkeys (ENC-07). What an older version must not ignore raises `formatVersion`, and with it the first field of the associated data, so that nobody can pass the new file off as an old one.
+**Reading.** A key file has at most 65,536 bytes. A larger one is refused, and so is one that is not JSON in UTF-8, has another `format`, lacks one of these members, has another type or length in it (the numbers are whole in value, so `3.0` is 3, and fit into 4 bytes; a revision is at least 1) or has more than 32 levels of objects and lists, the outermost object being the first. So is a `formatVersion` above 1, with a message that names it. The order is: size, JSON, `format`, `formatVersion`, everything else, because another version may have other members and more levels. A byte order mark is skipped, and of two members with the same name only the last one counts, for the levels too. Members it does not know the app ignores, and keeps when it writes the file again, except those inside an entry that is wrapped anew: so an older version of the app does not remove what a newer one has added, such as passkeys (ENC-07). What an older version must not ignore raises `formatVersion`, and with it the first field of the associated data, so that nobody can pass the new file off as an old one.
 
 **Writing.** Whoever writes a key file vouches for both entries with the `mac`. So a change replaces one entry and keeps the merged one of the other method; a damaged file is changed only by replacing the entry that did not open. The new revision is one more than the highest one known for this method. The number in a damaged file is only a claim and counts for at most 2³¹, so that nobody can use up the revisions; at the highest revision, and above 65,536 bytes, a change ends with an error and nothing is written. The project's file is read again just before it is replaced. The key file is stored before the first file is encrypted with its key, and removed only when no file of its key is left. If the project's key file was lost or cannot be read, the app opens and offers to put back the copy: without a key file, all that is encrypted is gone.
 
@@ -194,7 +194,7 @@ The `1` in the info is the suite, so that another suite gets keys of its own fro
 
 **Plaintext** = content length (8 bytes) ‖ content ‖ zero bytes up to the padded length. The content is what follows the six bytes in suite 0: for update files and snapshots the metadata record and the payload ([storage-sync.md](storage-sync.md#canonical-data-files), which specifies them), for every other kind the file itself. To the envelope it is bytes.
 
-**Padding** (Padmé) hides the exact length and adds at most 12 %. For the length L = 8 + content length, with E = ⌊log₂ L⌋, S = ⌊log₂ E⌋ + 1 and z = E − S, the padded length is L rounded up to the next multiple of 2^z. A reader refuses a content length whose padded length is not the one it decrypted, and padding that is not zero.
+**Padding** (Padmé) hides the exact length and adds at most 12 %. For the length L = 8 + content length, with E = ⌊log₂ L⌋, S = ⌊log₂ E⌋ + 1 and z = E − S, the padded length is L rounded up to the next multiple of 2^z. A reader refuses a plaintext of less than 8 bytes, a content length whose padded length is not the one it decrypted, and padding that is not zero.
 
 **Segments** (the STREAM construction, as in Tink's AES-GCM-HKDF streaming AEAD and the payload of the age format). The plaintext is cut into segments of 65,536 bytes; the last one has 1 to 65,536 bytes and is never empty. Each is encrypted with AES-256-GCM under the file key and written as ciphertext ‖ 16-byte tag, one after the other behind the header:
 
@@ -212,18 +212,18 @@ The **logical name** is the file's path inside `.scholion/` with `/` between its
 | `attachment` | `blobs/<name-hmac>` |
 | `change-set` | `changes/<chg-id>.json` |
 | `mirror-map` | `mirror/<deviceId>.json` |
-| `search-index` | in `cache/`, specified with the index |
+| `search-index` | any name in `cache/`; specified with the index |
 
-A new kind of file gets a new kind here; that needs no new suite. Project ID and logical name consist of `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_`, `-` and `/`, 1 to 255 characters. Every file system and sync service stores these as they are; a renamed file would no longer open.
+A new kind of file gets a new kind here; that needs no new suite. Apart from the key files, everything the app stores in `.scholion/` of an encrypted project has one of these kinds and is encrypted (where a key-change record goes is specified with M09-05); a program that decrypts a project reports whatever else it finds there, such as what an interrupted write left behind. Project ID and logical name consist of `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_`, `-` and `/`, 1 to 255 characters. Every file system and sync service stores these as they are; a renamed file would no longer open.
 
-**Reading.** The header does not say how many segments there are; the size of the file does: ⌈(size − 81) / 65,552⌉, and the last of them must have more than the 16 bytes of its tag. A reader checks in this order and stops at the first failure:
+**Reading.** The header does not say how many segments there are; the size of the file does: ⌈(size − 81) / 65,552⌉. A reader checks in this order and stops at the first failure:
 
 1. six bytes that start with the magic, or it is not a data file;
 2. the format version, then the suite: unknown ones are refused with a message that names them;
 3. suite 0: refused, because the reader of an encrypted project never takes a plain file. Otherwise someone who can write to the folder could put one of their own in place of an encrypted one;
 4. all 81 bytes of the header, then the key epoch, which must be that of the key at hand;
 5. the key commitment;
-6. every segment, then the content length and the padding.
+6. that there is a segment and that the last one has more than the 16 bytes of its tag; then every segment, then the content length and the padding.
 
 Until step 5 has passed, the header is only what the file claims: whoever can write to the folder can make it name another version or epoch. The app therefore never asks for a passphrase because of it. No content is handed out before the last segment has passed.
 
@@ -295,7 +295,7 @@ Whatever leaves the encrypted project is no longer protected. The app says so at
 ## Tests
 
 - **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (vectors from OpenSSL, which itself computes the vector of RFC 9106; hash-wasm takes no associated data, ADR-0012), plus fixed vectors for suite 1, for the bytes of a typed passphrase and for key files with their names, the recovery key, the key identifier and an attachment name.
-- **Independent decryption**: CI decrypts an encrypted sample project with a reference implementation in Python (`cryptography`, `argon2-cffi`) written only from this document.
+- **Independent decryption**: a [reference decryptor](../../packages/crypto/reference/README.md) in Python (`cryptography`, `argon2-cffi`), written only from this document, opens a project that `packages/crypto` encrypts anew in every run, once with the passphrase and once with the recovery key, notices a changed file, and computes the fixed vectors again (`pnpm crypto:reference`, in CI; the two tables of Unicode 15.1 only with Python 3.13). It also opens a real project without the app.
 - **Property tests**: round trip for random contents and segment boundaries; any changed bit, any swapped, truncated, reordered, duplicated or replayed segment and any file moved to another place is rejected; a wrong key is rejected; file salts never repeat across 10⁶ files, so that no two files share a key; weakened, oversized and fractional Argon2id parameters are rejected (2, 33, 2³², 2³² + 3 and 3.5 passes among them); the calibration chooses 3 to 10 passes; a passphrase gives the same bytes however its characters and spaces are written; a recovery key is read again however it is typed, and refused with a wrong or swapped character; a wrapped key with anything changed opens nothing; two devices that change, exchange, damage and roll back key files in any order never lose a change without a notice, and a stored key file opens with both secrets; a key file with an unauthenticated key change is refused.
 - **No plaintext on disk** (e2e): create an encrypted project, write marker text into every object type, attach a PDF, close; scan every stored byte (OPFS, folder, backups, archive) — the markers and the PDF's hash must not appear.
 - **Flows** (e2e, all viewports): set up with recovery key, lock, auto-lock, unlock with passphrase and with recovery key, change passphrase, re-key, turn off; passkey unlock with a virtual authenticator.

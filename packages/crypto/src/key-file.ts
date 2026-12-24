@@ -208,7 +208,15 @@ export function reveal(
   });
 }
 
-function algorithm(binding: Binding, iv: Bytes): AesGcmParams {
+/** The DOM's AesGcmParams, a name that Node's types do not have; scripts/ checks this file too. */
+interface GcmParameters {
+  readonly name: 'AES-GCM';
+  readonly iv: Bytes;
+  readonly additionalData: Bytes;
+  readonly tagLength: number;
+}
+
+function algorithm(binding: Binding, iv: Bytes): GcmParameters {
   return {
     name: 'AES-GCM',
     iv,

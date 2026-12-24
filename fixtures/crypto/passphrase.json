@@ -110,6 +110,16 @@
       "comment": "nothing but spaces and invisible characters",
       "typed": " \u3000 \u200b\u200d\ufe0f",
       "utf8": ""
+    },
+    {
+      "comment": "halves of surrogate pairs, which only an entered passphrase can have",
+      "typed": "a\ud83d \ude42b",
+      "utf8": "61efbfbd20efbfbd62"
+    },
+    {
+      "comment": "two halves with a removed character between them",
+      "typed": "\ud83d\u200b\ude42",
+      "utf8": "f09f9982"
     }
   ],
   "argon2id": [

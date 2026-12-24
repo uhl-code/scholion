@@ -9,6 +9,10 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Python (packages/crypto/reference)
+__pycache__/
+packages/crypto/reference/venv/
+
 # Tests
 playwright-report/
 test-results/
