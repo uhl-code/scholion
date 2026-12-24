@@ -359,9 +359,11 @@ class ReadingKeyFiles(ReferenceTest):
         for levels in (900, 5_000, 9_000, 20_000):
             file = self.nested(1).replace(b'{"in":0}', b"[" * levels + b"]" * levels)
             self.assert_refused("key-file-too-deep", reference.read_key_file, file)
-        # What Python cannot parse has no version yet, or is not even JSON.
+        # Cut short, so not even JSON. Python up to 3.13 gives up before it gets that far.
         for file in (b"[" * 65_536, b'{"a":' * 13_000):
-            self.assert_refused("key-file-too-deep", reference.read_key_file, file)
+            with self.assertRaises(ScholionError) as caught:
+                reference.read_key_file(file)
+            self.assertIn(caught.exception.code, ("key-file-not-json", "key-file-too-deep"))
 
     def test_what_is_not_a_key_file(self) -> None:
         for data in (b"", b"{", b"\xff", b'{"a": NaN}', b"{} {}", "{}".encode("utf-16")):
