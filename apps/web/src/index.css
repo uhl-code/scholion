@@ -1,0 +1,26 @@
+/* The placeholder page until the app shell arrives (M00-05a): the real colours and typefaces. */
+@import '@scholion/ui/tokens.css';
+@import '@scholion/ui/fonts.css';
+
+body {
+  margin: 0;
+  background: var(--color-gesso);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui-body);
+  line-height: var(--text-ui-body--line-height);
+}
+
+main {
+  padding-block: calc(var(--spacing) * 10);
+  padding-inline: calc(var(--spacing) * 4);
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-writing);
+  font-size: var(--text-write-question);
+  font-weight: var(--text-write-question--font-weight);
+  line-height: var(--text-write-question--line-height);
+  text-wrap: balance;
+}

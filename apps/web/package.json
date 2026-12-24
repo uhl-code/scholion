@@ -13,7 +13,8 @@
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component"
   },
   "dependencies": {
-    "@scholion/core": "workspace:*"
+    "@scholion/core": "workspace:*",
+    "@scholion/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -21,6 +22,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:",
-    "wrangler": "catalog:"
+    "wrangler": "catalog:",
+    "zod": "catalog:"
   }
 }

@@ -23,6 +23,7 @@
     "eslint-plugin-lingui": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "playwright": "catalog:",
+    "prettier": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:",

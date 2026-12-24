@@ -1,0 +1,447 @@
+/* Generated from packages/ui/tokens.json by `pnpm tokens:generate`. Do not edit.
+   What the tokens mean and where each is used: docs/ux/design-system.md. */
+
+:root {
+  --font-ui:
+    'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Next Fallback Arial',
+    'Atkinson Hyperlegible Next Fallback Roboto', system-ui, sans-serif;
+  --font-writing:
+    'Source Serif 4', 'Source Serif 4 Fallback Georgia', 'Source Serif 4 Fallback Noto Serif',
+    'Source Serif 4 Fallback Times', serif;
+  --font-code: 'IBM Plex Mono', 'IBM Plex Mono Fallback Courier', ui-monospace, monospace;
+  --text-ui-caption: 0.75rem;
+  --text-ui-caption--line-height: calc(16 / 12);
+  --text-ui-caption--font-weight: 400;
+  --text-ui-small: 0.8125rem;
+  --text-ui-small--line-height: calc(18 / 13);
+  --text-ui-small--font-weight: 400;
+  --text-ui-body: 0.9375rem;
+  --text-ui-body--line-height: calc(22 / 15);
+  --text-ui-body--font-weight: 400;
+  --text-ui-title: 1.0625rem;
+  --text-ui-title--line-height: calc(24 / 17);
+  --text-ui-title--font-weight: 500;
+  --text-ui-heading: 1.25rem;
+  --text-ui-heading--line-height: calc(28 / 20);
+  --text-ui-heading--font-weight: 700;
+  --text-write-body: 1.125rem;
+  --text-write-body--line-height: calc(29 / 18);
+  --text-write-body--font-weight: 400;
+  --text-write-sketch: 1.0625rem;
+  --text-write-sketch--line-height: calc(26 / 17);
+  --text-write-sketch--font-weight: 400;
+  --text-write-h1: 1.625rem;
+  --text-write-h1--line-height: calc(34 / 26);
+  --text-write-h1--font-weight: 600;
+  --text-write-h2: 1.375rem;
+  --text-write-h2--line-height: calc(30 / 22);
+  --text-write-h2--font-weight: 600;
+  --text-write-h3: 1.1875rem;
+  --text-write-h3--line-height: calc(28 / 19);
+  --text-write-h3--font-weight: 600;
+  --text-write-h4: 1.125rem;
+  --text-write-h4--line-height: calc(28 / 18);
+  --text-write-h4--font-weight: 600;
+  --text-write-question: 2rem;
+  --text-write-question--line-height: calc(40 / 32);
+  --text-write-question--font-weight: 500;
+  --text-write-note: 0.9375rem;
+  --text-write-note--line-height: calc(22 / 15);
+  --text-write-note--font-weight: 400;
+  --spacing: 0.25rem;
+  --radius-chip: 4px;
+  --radius-button: 6px;
+  --radius-popover: 8px;
+  --radius-dialog: 12px;
+  --radius-sheet: 16px;
+  --duration-press: 90ms;
+  --duration-state: 120ms;
+  --duration-popover: 180ms;
+  --duration-panel: 240ms;
+  --duration-formulate: 320ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.3, 0, 0.2, 1);
+  --layer-bar: 10;
+  --layer-sidebar: 20;
+  --layer-popover: 30;
+  --layer-dialog: 40;
+  --layer-palette: 45;
+  --layer-toast: 50;
+  --layer-tooltip: 60;
+}
+
+@media (width < 600px) {
+  :root {
+    --text-write-body: 1.0625rem;
+    --text-write-body--line-height: calc(27 / 17);
+    --text-write-question: 1.625rem;
+    --text-write-question--line-height: calc(34 / 26);
+  }
+}
+
+/* Themes: `data-theme` holds the choice of the user, on <html> or on a part of the page. */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --color-gesso: #f6f7f5;
+  --color-vellum: #ffffff;
+  --color-vellum-raised: #ffffff;
+  --color-raised-border: transparent;
+  --color-ink: #1d2330;
+  --color-ink-muted: #5a6272;
+  --color-ink-faint: #a7adb8;
+  --color-line: #dde0e4;
+  --color-line-strong: #878e9b;
+  --color-lapis: #2a4da8;
+  --color-on-lapis: #ffffff;
+  --color-verdigris: #2b7a68;
+  --color-rubric: #a7372c;
+  --color-orpiment: #8a6512;
+  --color-orpiment-tint: #f4e3b5;
+  --color-indigo: #4b3f9e;
+  --color-iron: #3e5c76;
+  --color-hover: color-mix(in srgb, #1d2330 5%, transparent);
+  --color-pressed: color-mix(in srgb, #1d2330 9%, transparent);
+  --color-selected: #eaedf6;
+  --color-text-selection: #d4dbee;
+  --color-scrim: rgba(20, 24, 33, 0.32);
+  --color-verdigris-wash: #eaf2f0;
+  --color-rubric-wash: #f6ebea;
+  --color-lapis-wash: #eaedf6;
+  --color-orpiment-wash: #f3f0e7;
+  --color-indigo-wash: #edecf5;
+  --color-iron-wash: #eceff1;
+  --shadow-popover: 0 1px 2px rgba(20, 24, 33, 0.06), 0 8px 24px rgba(20, 24, 33, 0.12);
+  --shadow-dialog: 0 2px 6px rgba(20, 24, 33, 0.08), 0 24px 56px rgba(20, 24, 33, 0.18);
+  --border-width-default: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme])) {
+    color-scheme: dark;
+    --color-gesso: #141821;
+    --color-vellum: #1a1f2a;
+    --color-vellum-raised: #222836;
+    --color-raised-border: #2c3342;
+    --color-ink: #e6e4df;
+    --color-ink-muted: #a3aab7;
+    --color-ink-faint: #4e5768;
+    --color-line: #2c3342;
+    --color-line-strong: #6a7489;
+    --color-lapis: #8ea6f5;
+    --color-on-lapis: #0f1422;
+    --color-verdigris: #6cc2ac;
+    --color-rubric: #ee8a7c;
+    --color-orpiment: #e2b85c;
+    --color-orpiment-tint: #3a3020;
+    --color-indigo: #b1a6fa;
+    --color-iron: #8fb1cc;
+    --color-hover: color-mix(in srgb, #e6e4df 6%, transparent);
+    --color-pressed: color-mix(in srgb, #e6e4df 10%, transparent);
+    --color-selected: #313a53;
+    --color-text-selection: #414d6f;
+    --color-scrim: rgba(0, 0, 0, 0.52);
+    --color-verdigris-wash: #27393f;
+    --color-rubric-wash: #3c3037;
+    --color-lapis-wash: #2d354a;
+    --color-orpiment-wash: #3a3732;
+    --color-indigo-wash: #32354b;
+    --color-iron-wash: #2d3644;
+    --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.4);
+    --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.5);
+    --border-width-default: 1px;
+  }
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-gesso: #141821;
+  --color-vellum: #1a1f2a;
+  --color-vellum-raised: #222836;
+  --color-raised-border: #2c3342;
+  --color-ink: #e6e4df;
+  --color-ink-muted: #a3aab7;
+  --color-ink-faint: #4e5768;
+  --color-line: #2c3342;
+  --color-line-strong: #6a7489;
+  --color-lapis: #8ea6f5;
+  --color-on-lapis: #0f1422;
+  --color-verdigris: #6cc2ac;
+  --color-rubric: #ee8a7c;
+  --color-orpiment: #e2b85c;
+  --color-orpiment-tint: #3a3020;
+  --color-indigo: #b1a6fa;
+  --color-iron: #8fb1cc;
+  --color-hover: color-mix(in srgb, #e6e4df 6%, transparent);
+  --color-pressed: color-mix(in srgb, #e6e4df 10%, transparent);
+  --color-selected: #313a53;
+  --color-text-selection: #414d6f;
+  --color-scrim: rgba(0, 0, 0, 0.52);
+  --color-verdigris-wash: #27393f;
+  --color-rubric-wash: #3c3037;
+  --color-lapis-wash: #2d354a;
+  --color-orpiment-wash: #3a3732;
+  --color-indigo-wash: #32354b;
+  --color-iron-wash: #2d3644;
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.5);
+  --border-width-default: 1px;
+}
+
+[data-theme='reading-room'] {
+  color-scheme: light;
+  --color-gesso: #efebe3;
+  --color-vellum: #f7f4ee;
+  --color-vellum-raised: #fbf9f5;
+  --color-raised-border: transparent;
+  --color-ink: #2a2622;
+  --color-ink-muted: #625a50;
+  --color-ink-faint: #b5aca0;
+  --color-line: #ded7cb;
+  --color-line-strong: #877e72;
+  --color-lapis: #2c4a97;
+  --color-on-lapis: #ffffff;
+  --color-verdigris: #22695a;
+  --color-rubric: #a0342a;
+  --color-orpiment: #785710;
+  --color-orpiment-tint: #f0dda8;
+  --color-indigo: #4b3f94;
+  --color-iron: #3b566d;
+  --color-hover: color-mix(in srgb, #2a2622 5%, transparent);
+  --color-pressed: color-mix(in srgb, #2a2622 9%, transparent);
+  --color-selected: #e3e3e5;
+  --color-text-selection: #ced2dd;
+  --color-scrim: rgba(42, 38, 34, 0.32);
+  --color-verdigris-wash: #e2e6df;
+  --color-rubric-wash: #eee1da;
+  --color-lapis-wash: #e3e3e5;
+  --color-orpiment-wash: #eae4d8;
+  --color-indigo-wash: #e6e2e5;
+  --color-iron-wash: #e4e4e1;
+  --shadow-popover: 0 1px 2px rgba(42, 38, 34, 0.06), 0 8px 24px rgba(42, 38, 34, 0.12);
+  --shadow-dialog: 0 2px 6px rgba(42, 38, 34, 0.08), 0 24px 56px rgba(42, 38, 34, 0.18);
+  --border-width-default: 1px;
+}
+
+[data-theme='high-contrast'] {
+  color-scheme: light;
+  --color-gesso: #ffffff;
+  --color-vellum: #ffffff;
+  --color-vellum-raised: #ffffff;
+  --color-raised-border: #000000;
+  --color-ink: #000000;
+  --color-ink-muted: #3b4049;
+  --color-ink-faint: #6b7280;
+  --color-line: #6b7280;
+  --color-line-strong: #000000;
+  --color-lapis: #1c3a8c;
+  --color-on-lapis: #ffffff;
+  --color-verdigris: #0f5445;
+  --color-rubric: #8a1f16;
+  --color-orpiment: #5f4300;
+  --color-orpiment-tint: #ffe58f;
+  --color-indigo: #3a2e87;
+  --color-iron: #28455e;
+  --color-hover: color-mix(in srgb, #000000 8%, transparent);
+  --color-pressed: color-mix(in srgb, #000000 14%, transparent);
+  --color-selected: #dbdfed;
+  --color-text-selection: #bfc8df;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-verdigris-wash: #e7eeec;
+  --color-rubric-wash: #f3e9e8;
+  --color-lapis-wash: #e8ebf4;
+  --color-orpiment-wash: #efece6;
+  --color-indigo-wash: #ebeaf3;
+  --color-iron-wash: #eaecef;
+  --shadow-popover: none;
+  --shadow-dialog: none;
+  --border-width-default: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='high-contrast'] {
+    color-scheme: dark;
+    --color-gesso: #000000;
+    --color-vellum: #000000;
+    --color-vellum-raised: #000000;
+    --color-raised-border: #ffffff;
+    --color-ink: #ffffff;
+    --color-ink-muted: #d3d7df;
+    --color-ink-faint: #8c94a3;
+    --color-line: #8c94a3;
+    --color-line-strong: #ffffff;
+    --color-lapis: #afc1ff;
+    --color-on-lapis: #000000;
+    --color-verdigris: #8fe0cb;
+    --color-rubric: #ffaea3;
+    --color-orpiment: #f5cf7a;
+    --color-orpiment-tint: #54400f;
+    --color-indigo: #cac2ff;
+    --color-iron: #b2d1e9;
+    --color-hover: color-mix(in srgb, #ffffff 14%, transparent);
+    --color-pressed: color-mix(in srgb, #ffffff 22%, transparent);
+    --color-selected: #2a2e3d;
+    --color-text-selection: #4a516b;
+    --color-scrim: rgba(0, 0, 0, 0.72);
+    --color-verdigris-wash: #1d2d29;
+    --color-rubric-wash: #332321;
+    --color-lapis-wash: #232733;
+    --color-orpiment-wash: #312918;
+    --color-indigo-wash: #282733;
+    --color-iron-wash: #242a2f;
+    --shadow-popover: none;
+    --shadow-dialog: none;
+    --border-width-default: 2px;
+  }
+}
+
+/* The system asks for more contrast: every choice follows but the reading room. */
+
+@media (prefers-contrast: more) {
+  :root:where(:not([data-theme])),
+  [data-theme='light'] {
+    color-scheme: light;
+    --color-gesso: #ffffff;
+    --color-vellum: #ffffff;
+    --color-vellum-raised: #ffffff;
+    --color-raised-border: #000000;
+    --color-ink: #000000;
+    --color-ink-muted: #3b4049;
+    --color-ink-faint: #6b7280;
+    --color-line: #6b7280;
+    --color-line-strong: #000000;
+    --color-lapis: #1c3a8c;
+    --color-on-lapis: #ffffff;
+    --color-verdigris: #0f5445;
+    --color-rubric: #8a1f16;
+    --color-orpiment: #5f4300;
+    --color-orpiment-tint: #ffe58f;
+    --color-indigo: #3a2e87;
+    --color-iron: #28455e;
+    --color-hover: color-mix(in srgb, #000000 8%, transparent);
+    --color-pressed: color-mix(in srgb, #000000 14%, transparent);
+    --color-selected: #dbdfed;
+    --color-text-selection: #bfc8df;
+    --color-scrim: rgba(0, 0, 0, 0.6);
+    --color-verdigris-wash: #e7eeec;
+    --color-rubric-wash: #f3e9e8;
+    --color-lapis-wash: #e8ebf4;
+    --color-orpiment-wash: #efece6;
+    --color-indigo-wash: #ebeaf3;
+    --color-iron-wash: #eaecef;
+    --shadow-popover: none;
+    --shadow-dialog: none;
+    --border-width-default: 2px;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme])) {
+    color-scheme: dark;
+    --color-gesso: #000000;
+    --color-vellum: #000000;
+    --color-vellum-raised: #000000;
+    --color-raised-border: #ffffff;
+    --color-ink: #ffffff;
+    --color-ink-muted: #d3d7df;
+    --color-ink-faint: #8c94a3;
+    --color-line: #8c94a3;
+    --color-line-strong: #ffffff;
+    --color-lapis: #afc1ff;
+    --color-on-lapis: #000000;
+    --color-verdigris: #8fe0cb;
+    --color-rubric: #ffaea3;
+    --color-orpiment: #f5cf7a;
+    --color-orpiment-tint: #54400f;
+    --color-indigo: #cac2ff;
+    --color-iron: #b2d1e9;
+    --color-hover: color-mix(in srgb, #ffffff 14%, transparent);
+    --color-pressed: color-mix(in srgb, #ffffff 22%, transparent);
+    --color-selected: #2a2e3d;
+    --color-text-selection: #4a516b;
+    --color-scrim: rgba(0, 0, 0, 0.72);
+    --color-verdigris-wash: #1d2d29;
+    --color-rubric-wash: #332321;
+    --color-lapis-wash: #232733;
+    --color-orpiment-wash: #312918;
+    --color-indigo-wash: #282733;
+    --color-iron-wash: #242a2f;
+    --shadow-popover: none;
+    --shadow-dialog: none;
+    --border-width-default: 2px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --color-gesso: #000000;
+    --color-vellum: #000000;
+    --color-vellum-raised: #000000;
+    --color-raised-border: #ffffff;
+    --color-ink: #ffffff;
+    --color-ink-muted: #d3d7df;
+    --color-ink-faint: #8c94a3;
+    --color-line: #8c94a3;
+    --color-line-strong: #ffffff;
+    --color-lapis: #afc1ff;
+    --color-on-lapis: #000000;
+    --color-verdigris: #8fe0cb;
+    --color-rubric: #ffaea3;
+    --color-orpiment: #f5cf7a;
+    --color-orpiment-tint: #54400f;
+    --color-indigo: #cac2ff;
+    --color-iron: #b2d1e9;
+    --color-hover: color-mix(in srgb, #ffffff 14%, transparent);
+    --color-pressed: color-mix(in srgb, #ffffff 22%, transparent);
+    --color-selected: #2a2e3d;
+    --color-text-selection: #4a516b;
+    --color-scrim: rgba(0, 0, 0, 0.72);
+    --color-verdigris-wash: #1d2d29;
+    --color-rubric-wash: #332321;
+    --color-lapis-wash: #232733;
+    --color-orpiment-wash: #312918;
+    --color-indigo-wash: #282733;
+    --color-iron-wash: #242a2f;
+    --shadow-popover: none;
+    --shadow-dialog: none;
+    --border-width-default: 2px;
+  }
+}
+
+/* The system has colours of its own (Windows contrast themes): nothing else counts. */
+
+@media (forced-colors: active) {
+  :root,
+  [data-theme] {
+    --color-gesso: Canvas;
+    --color-vellum: Canvas;
+    --color-vellum-raised: Canvas;
+    --color-raised-border: CanvasText;
+    --color-ink: CanvasText;
+    --color-ink-muted: CanvasText;
+    --color-ink-faint: GrayText;
+    --color-line: CanvasText;
+    --color-line-strong: CanvasText;
+    --color-lapis: LinkText;
+    --color-on-lapis: Canvas;
+    --color-verdigris: CanvasText;
+    --color-rubric: CanvasText;
+    --color-orpiment: CanvasText;
+    --color-orpiment-tint: Canvas;
+    --color-indigo: CanvasText;
+    --color-iron: CanvasText;
+    --color-hover: Canvas;
+    --color-pressed: Canvas;
+    --color-selected: Canvas;
+    --color-text-selection: Highlight;
+    --color-verdigris-wash: Canvas;
+    --color-rubric-wash: Canvas;
+    --color-lapis-wash: Canvas;
+    --color-orpiment-wash: Canvas;
+    --color-indigo-wash: Canvas;
+    --color-iron-wash: Canvas;
+  }
+}
