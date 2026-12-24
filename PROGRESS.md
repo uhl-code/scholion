@@ -93,7 +93,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | Comlink | 4.4.2 | Apache-2.0 | 2026-11-29 |
 | Argon2id-Kandidaten (seit M00-09a im Spike-Labor) | hash-wasm 4.13.0, argon2id 1.0.1, `@phi-ag/argon2` 0.6.5, `@noble/hashes` 2.5.1 – gewählt: hash-wasm (M00-09f); die übrigen gehen mit dem Labor (M00-16) | MIT | 2026-12-22 |
 | wrangler (Cloudflare-Deploy, seit M00-15 im Einsatz) | 4.176.0 (von Renovate am 2026-12-22, #46) – ohne die `@img/*`-Binärdateien von sharp (LGPL), `ws` von miniflare per Override auf 8.23.4 (GHSA-37g9-w4hg-h9qr; Renovate hebt den Override an, #28) | MIT oder Apache-2.0 | 2026-12-22 |
-| Lighthouse (seit M00-15d, nur im CI und `e2e/`) | `lighthouse` 13.9.0 (von Renovate am 2026-12-22, #49) mit `chrome-launcher` 1.2.3 – statt Lighthouse CI (`@lhci/cli` 0.16.1: 323 Pakete samt Sentry); `chromium-bidi` 157.0.8090-0 (über Puppeteer) als einzige, mit dir abgestimmte Ausnahme von der Herkunftsregel | Apache-2.0 | 2026-12-22 |
+| Lighthouse (seit M00-15d, nur im CI und `e2e/`) | `lighthouse` 13.9.1 (von Renovate am 2026-12-24, #72) mit `chrome-launcher` 1.2.3 – statt Lighthouse CI (`@lhci/cli` 0.16.1: 323 Pakete samt Sentry); `chromium-bidi` 157.0.8090-0 (über Puppeteer) als einzige, mit dir abgestimmte Ausnahme von der Herkunftsregel | Apache-2.0 | 2026-12-22 |
 | Yjs (nur Vergleich im Spike) | 13.6.33 | MIT | 2026-11-29 |
 | Tauri (CLI, API; ab M08) | 2.13.0 | Apache-2.0 oder MIT | 2026-11-29 |
 | Rust (lokal) | 1.91.1 – vor M08 `rustup update` | MIT oder Apache-2.0 | 2026-11-29 |
