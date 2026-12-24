@@ -19,7 +19,8 @@
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
-    "hash-wasm": "catalog:"
+    "hash-wasm": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "catalog:",

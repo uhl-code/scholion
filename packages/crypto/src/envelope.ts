@@ -1,5 +1,6 @@
 // Encrypts and decrypts one file (docs/tech/encryption.md#file-format-suite-1): AES-256-GCM in the
 // STREAM construction. The format is fixed; any change is a new suite (ADR-0012).
+import { isPlainName, join, lengthPrefixed, utf8 } from './bytes.ts';
 import {
   ENCRYPTED_HEADER_BYTES,
   type HeaderError,
@@ -11,6 +12,7 @@ import {
 } from './header.ts';
 import { paddedLength } from './padding.ts';
 import { fileKey, type ProjectKey } from './project-key.ts';
+import { isRefusal } from './refusal.ts';
 import { type Bytes, failure, type Result, success } from './result.ts';
 
 const SEGMENT_BYTES = 65_536;
@@ -180,13 +182,8 @@ function withoutPadding(plaintext: Bytes): Bytes | undefined {
 
 /** Undefined for a place that no file can have been written for. */
 function encodePlace({ projectId, kind, name }: FilePlace): Bytes | undefined {
-  const parts: number[] = [];
-  for (const text of [projectId, kind, name]) {
-    if (!/^[\w./-]{1,255}$/u.test(text)) return undefined;
-    parts.push(text.length >> 8, text.length & 0xff);
-    for (let index = 0; index < text.length; index += 1) parts.push(text.charCodeAt(index));
-  }
-  return Uint8Array.from(parts);
+  const texts = [projectId, kind, name];
+  return texts.every(isPlainName) ? lengthPrefixed(...texts.map(utf8)) : undefined;
 }
 
 /** The number cannot overflow: 2³² segments are 256 TiB, more than any buffer holds. */
@@ -204,27 +201,4 @@ async function inBatches(count: number, work: (index: number) => Promise<void>):
     const size = Math.min(BATCH, count - start);
     await Promise.all(Array.from({ length: size }, (_, offset) => work(start + offset)));
   }
-}
-
-function join(...parts: readonly Bytes[]): Bytes {
-  const joined = new Uint8Array(parts.reduce((length, part) => length + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    joined.set(part, at);
-    at += part.length;
-  }
-  return joined;
-}
-
-/**
- * Web Crypto reports a failed authentication as an OperationError. Told by its name, because the
- * class can be that of another realm, as in happy-dom.
- */
-function isRefusal(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    error.name === 'OperationError'
-  );
 }

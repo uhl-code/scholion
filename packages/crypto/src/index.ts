@@ -10,7 +10,20 @@ export {
   type PlainHeader,
   readHeader,
 } from './header.ts';
+export { type KeyFile, type KeyFileError, readKeyFile, writeKeyFile } from './key-file.ts';
+export { attachmentName, hasKeyIdentifier, keyFileName, keyIdentifier } from './names.ts';
+export type { KnownKey, KnownProject, LockedProject, Secret, UnlockError } from './opening.ts';
 export { checkNewPassphrase, type NewPassphraseError, normalizePassphrase } from './passphrase.ts';
 export type { DerivationError, DerivationWorker, StartWorker } from './passphrase-key.ts';
-export { importProjectKey, type ProjectKey } from './project-key.ts';
+export type { ProjectKey } from './project-key.ts';
 export type { Bytes, Result } from './result.ts';
+export {
+  changePassphrase,
+  createProjectKey,
+  type KeyFileNotice,
+  type NewProjectKey,
+  replaceRecoveryKey,
+  type RewriteError,
+  unlock,
+  type Unlocked,
+} from './unlock.ts';

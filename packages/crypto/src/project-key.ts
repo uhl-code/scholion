@@ -1,11 +1,11 @@
 // The project key and the keys that follow from it (docs/tech/encryption.md#file-format-suite-1).
+import { utf8 } from './bytes.ts';
 import { MAX_EPOCH } from './header.ts';
 import type { Bytes } from './result.ts';
 
 export const PROJECT_KEY_BYTES = 32;
 
-const FILE_KEY_INFO = new TextEncoder().encode('SCHL/1/file-key');
-const COMMITMENT_KEY_INFO = new TextEncoder().encode('SCHL/1/key-commitment');
+const FILE_KEY_INFO = utf8('SCHL/1/file-key');
 
 /**
  * An unlocked project key. No script can read the key itself, but one that holds this object can
@@ -25,22 +25,40 @@ export async function importProjectKey(raw: Bytes, epoch: number): Promise<Proje
     if (raw.length !== PROJECT_KEY_BYTES) {
       throw new RangeError(`A project key has ${String(PROJECT_KEY_BYTES)} bytes.`);
     }
-    if (!Number.isInteger(epoch) || epoch < 0 || epoch > MAX_EPOCH) {
-      throw new RangeError('A key epoch is a whole number of 32 bits.');
-    }
     const hkdf = await crypto.subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
-    const commitment = await crypto.subtle.deriveKey(
-      { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: COMMITMENT_KEY_INFO },
-      hkdf,
-      // Without a length, Web Crypto derives 64 bytes.
-      { name: 'HMAC', hash: 'SHA-256', length: 256 },
-      false,
-      ['sign', 'verify'],
-    );
-    return { epoch, hkdf, commitment };
+    return await projectKeyFrom(hkdf, epoch);
   } finally {
     raw.fill(0);
   }
+}
+
+/** A project key that never was in readable bytes here, because it was unwrapped as `hkdf`. */
+export async function projectKeyFrom(hkdf: CryptoKey, epoch: number): Promise<ProjectKey> {
+  if (!Number.isInteger(epoch) || epoch < 0 || epoch > MAX_EPOCH) {
+    throw new RangeError('A key epoch is a whole number of 32 bits.');
+  }
+  const commitment = await macKey(hkdf, 'SCHL/1/key-commitment', ['sign', 'verify']);
+  return { epoch, hkdf, commitment };
+}
+
+/** The subkey for HMAC-SHA-256 that has this info string (docs/tech/encryption.md). */
+export function macKey(
+  hkdf: CryptoKey,
+  info:
+    | 'SCHL/1/key-commitment'
+    | 'SCHL/1/key-identifier'
+    | 'SCHL/1/attachment-name'
+    | 'SCHL/1/key-file',
+  usages: readonly ('sign' | 'verify')[],
+): Promise<CryptoKey> {
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: utf8(info) },
+    hkdf,
+    // Without a length, Web Crypto derives 64 bytes.
+    { name: 'HMAC', hash: 'SHA-256', length: 256 },
+    false,
+    usages,
+  );
 }
 
 /** The key of one file, which its random salt makes a key of its own. */

@@ -58,7 +58,7 @@ File format: six bytes (magic `SCHL`, format version, encryption suite), then th
 
 ## Archive format (`.scholion`)
 
-ZIP with `mimetype` stored first and uncompressed (`application/vnd.scholion+zip`), `scholion.json`, the mirror files, `.scholion/snapshots/` (one compacted snapshot) and attachments. Archives of encrypted projects contain `keys.json` and encrypted files only, no mirror. Import protections: maximum entry count and total uncompressed size, rejected absolute paths and `..` segments (zip slip), checksum verification.
+ZIP with `mimetype` stored first and uncompressed (`application/vnd.scholion+zip`), `scholion.json`, the mirror files, `.scholion/snapshots/` (one compacted snapshot) and attachments. Archives of encrypted projects contain the key file and encrypted files only, no mirror. Import protections: maximum entry count and total uncompressed size, rejected absolute paths and `..` segments (zip slip), checksum verification.
 
 ## Sync
 
@@ -89,7 +89,7 @@ Prepared by the CRDT (presence via Loro's ephemeral store) but not built for 1.0
 Encrypted projects are specified in [encryption.md](encryption.md). For storage and sync this means:
 
 - Every file an encrypted project writes — updates, snapshots, attachments, change sets, caches, backups, archives — is encrypted in the storage worker before it reaches any adapter; adapters and sync tools only ever see ciphertext.
-- Synced folders contain the encrypted files and `.scholion/keys.json` with the wrapped project keys; **no plain-text mirror** is written into them.
+- Synced folders contain the encrypted files and, in `.scholion/keys/`, a key file with the wrapped project key. A device replaces a key file only by one for the same key ([why](encryption.md#key-files)); **no plain-text mirror** is written into them.
 - Devices refuse unauthenticated changes of the project key in a synced folder ([encryption.md](encryption.md#keys)).
 
 ## Git (VER-11, P2)

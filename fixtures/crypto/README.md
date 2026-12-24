@@ -7,6 +7,7 @@ Known answers for `packages/crypto` ([encryption.md](../../docs/tech/encryption.
 | `wycheproof/aes_gcm_test.json` | AES-GCM, valid and manipulated ciphertexts | [C2SP/wycheproof](https://github.com/C2SP/wycheproof), `testvectors_v1/aes_gcm_test.json` at commit `cb2308fa39a7451e03405ef4796d62dc9924d82d`, unchanged (SHA-256 `985e5ecc172e181eaf49e89508b9470dcf478002eb7e8559c707eb42dc97dfe7`) |
 | `suite-1.json` | Whole files of suite 1 with every intermediate value | Computed for this repository (below) |
 | `passphrase.json` | The characters of Unicode 15.1, typed passphrases, their bytes and the keys that Argon2id gives | Computed for this repository (below) |
+| `key-files.json` | The key files of three projects with every intermediate value, recovery keys as text, key identifiers and attachment names | Computed for this repository (below) |
 
 The vectors of RFC 5869 (HKDF) and RFC 4231 (HMAC) are short and stand in `packages/crypto/src/testing/vectors.ts`.
 
@@ -28,6 +29,16 @@ Computed on 2026-12-24 in Python 3.13 (`unicodedata`, which has Unicode 15.1, an
 - `unicode`: number (`count`) and SHA-256 of a list with one line for each code point, in ascending order, without a line break at the end. `assigned` lists every code point that Unicode 15.1 assigns, without surrogates, in lower-case hexadecimal. `normalized` lists those with a combining class or a normal form of their own, as `<code point>=<NFC>=<NFD>`, code points in hexadecimal with spaces between them.
 - `normalization`: `typed`, the text as a keyboard gives it, and `utf8`, its bytes for Argon2id in hexadecimal.
 - `argon2id`: the same two, `salt` (hexadecimal), the parameters `memoryKiB`, `passes` and `lanes` (numbers), and `key`, the 32 bytes of the AES-256-GCM key.
+
+## `key-files.json`
+
+Computed on 2026-12-24 in Python 3.13 (`cryptography` 50.0.1, `hashlib`, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code. Bytes are hexadecimal.
+
+- `projectId`, `projectKey`, `passphrase` (in its normalized form) and `recoveryKey`: the inputs. Salts and nonces are patterns; a real file has random ones.
+- `passphraseKey`, `recoveryWrappingKey` and `associatedData`: the intermediate values.
+- `keyFile`: its `name` inside `.scholion/` and its `content`.
+- `recoveryKeyText`: the recovery key as the user sees it.
+- `keyIdentifier`, and `attachment` with `content` and the `name` of its file.
 
 ## Licences
 
