@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkNewPassphrase } from './passphrase.ts';
+import { checkNewPassphrase, normalizePassphrase } from './passphrase.ts';
 
 describe('a new passphrase', () => {
   it('ENC-02: is accepted in the form that counts for its strength', () => {
@@ -17,7 +17,17 @@ describe('a new passphrase', () => {
     });
   });
 
-  it.each(['', ' ', '\u00A0\u3000', '\u200B'])(
+  it.each([
+    ['a heart with and without the sign for its look', 'I \u2764\uFE0F tea', 'I \u2764 tea'],
+    ['a joined emoji and its parts', '\u{1F469}\u200D\u{1F52C} lab', '\u{1F469}\u{1F52C} lab'],
+    ['a stray joiner in a Latin word', 'caf\u200C\u00E9', 'caf\u00E9'],
+    ['a Han character with and without its variant', '\u845B\u{E0100}', '\u845B'],
+  ])('ENC-02: is the same for %s, which look alike or nearly so', (_, one, other) => {
+    expect(normalizePassphrase(one)).toBe(normalizePassphrase(other));
+    expect(checkNewPassphrase(one)).toEqual({ ok: true, value: other });
+  });
+
+  it.each(['', ' ', '\u00A0\u3000', '\u200B', '\u200D', '\uFE0F \u200C'])(
     'ENC-02: is refused when nothing is left of it: %j',
     (typed) => {
       expect(checkNewPassphrase(typed)).toEqual({ ok: false, error: { code: 'empty' } });
@@ -31,6 +41,7 @@ describe('a new passphrase', () => {
     ['a line separator', 'two\u2028words'],
     ['a filler that shows nothing', 'Hangul \u3164'],
     ['a deprecated format character', 'old \u206A'],
+    ['the Mongolian vowel separator', 'a\u180Eb'],
     ['tag characters, which can hide a text', 'hidden \u{E0041}'],
     ['a mark too new for some system libraries', '\u0628\u0897\u0650'],
     ['two letters too new for some to be joined', '\u{105D2}\u0307'],

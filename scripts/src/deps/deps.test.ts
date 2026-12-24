@@ -120,6 +120,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     files: {
       'index.ts': "export { view } from 'react';",
       'uses-core.ts': "export { APP } from '@scholion/core';",
+      'worker-url.ts': "export { default } from '@scholion/crypto/argon2id-worker?worker&url';",
       'core-testing.test.ts': "export { APP } from '@scholion/core/testing';",
     },
   },
@@ -354,6 +355,9 @@ describe('the dependency rules on a fixture workspace', () => {
     }
     expect(reported('packages/crypto/src/argon2id-worker.ts')).toEqual([]);
     expect(reported('apps/web/src/worker-url.ts')).toEqual([]);
+    expect(reported('packages/ui/src/worker-url.ts')).toEqual([
+      'argon2id-worker-url-only-in-apps → @scholion/crypto/argon2id-worker?worker&url',
+    ]);
   });
 
   it('M00-03b rejects Node built-ins in core outside its tests', () => {
@@ -569,6 +573,7 @@ describe('the dependency rules on a fixture workspace', () => {
       'spikes/lab/src/relative-core.ts',
       'packages/crypto/src/uses-argon2id.ts',
       'packages/crypto/src/uses-worker.ts',
+      'packages/ui/src/worker-url.ts',
       'apps/web/src/uses-worker.ts',
       'packages/crypto/src/uses-hash-wasm.ts',
       'packages/vault/src/uses-hash-wasm.ts',

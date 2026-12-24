@@ -142,6 +142,8 @@ function rowRules(row: PackageRow): IForbiddenRuleType[] {
   return rules;
 }
 
+const ARGON2ID_WORKER_URL = String.raw`^@scholion/crypto/argon2id-worker\?worker&url$`;
+
 /** Rules beyond the table: they keep the graph honest so that the table rules can hold. */
 const GENERAL_RULES: readonly IForbiddenRuleType[] = [
   {
@@ -161,7 +163,7 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     // the resolver does not find an entry of `exports` once a Vite query follows it.
     to: {
       couldNotResolve: true,
-      pathNot: ['^virtual:', String.raw`^@scholion/crypto/argon2id-worker\?worker&url$`],
+      pathNot: ['^virtual:', ARGON2ID_WORKER_URL],
     },
   },
   {
@@ -248,6 +250,15 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
       pathNot: [TEST_FILE, TEST_SUPPORT, String.raw`^packages/crypto/src/argon2id-worker\.ts$`],
     },
     to: { path: String.raw`^packages/crypto/src/argon2id(-worker)?\.ts$` },
+  },
+  {
+    // The resolver does not find this URL (see not-to-unresolvable), so no other rule sees it.
+    name: 'argon2id-worker-url-only-in-apps',
+    comment:
+      'Only an app starts the Argon2id worker; packages take a function that does (docs/decisions/0012-encryption.md)',
+    severity: 'error',
+    from: { pathNot: '^(apps|spikes)/' },
+    to: { path: ARGON2ID_WORKER_URL },
   },
   {
     // Build configuration is exempt from the npm and built-in limits of its row; imported from

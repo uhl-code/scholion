@@ -153,6 +153,8 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "import text from 'hash-wasm/dist/index.esm.js?raw';",
     "export const later = () => import('hash-wasm');",
     'export const used = [argon2id, pbkdf2, everything, sha256, text];',
+    'export const template = () => import(`hash-wasm`);',
+    'export const named = (name: string) => import(name);',
   ].join('\n'),
   'packages/crypto/src/argon2id.test.ts': [
     "import { it } from 'vitest';",
@@ -244,6 +246,8 @@ describe('the encryption guard', () => {
     ]);
     expect(reported('packages/crypto/src/argon2id.ts', 'no-restricted-syntax')).toEqual([
       '6:no-restricted-syntax',
+      '8:no-restricted-syntax',
+      '9:no-restricted-syntax',
     ]);
   });
 

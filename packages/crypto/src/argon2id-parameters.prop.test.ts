@@ -34,7 +34,16 @@ it('ENC-01: accepts whole numbers of passes from 3 to 32 and nothing else', asyn
 });
 
 it('ENC-02: a passphrase has one form, however its characters and spaces are written', async () => {
-  const space = fc.constantFrom(' ', '\u00A0', '\u2003', '\u202F', '\u3000', '  ', '\u200B ');
+  const space = fc.constantFrom(
+    ' ',
+    '\u00A0',
+    '\u2003',
+    '\u202F',
+    '\u3000',
+    '  ',
+    '\u200B ',
+    ' \u200D',
+  );
   const word = fc
     .string({ unit: 'grapheme', minLength: 1 })
     .filter((text) => !/\p{Zs}/u.test(text));

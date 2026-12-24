@@ -42,9 +42,9 @@ Keys are held as **non-extractable `CryptoKey` objects** wherever the API allows
 
 ### From the typed passphrase to bytes
 
-Keyboards and systems write the same text differently: `ü` as one character or as `u` with a combining mark, a space as a no-break space, one more space behind a suggested word. So the typed text first gets one form, the same when a passphrase is set and when it is entered:
+Keyboards and systems write the same text differently: `ü` as one character or as `u` with a combining mark, a space as a no-break space, one more space behind a suggested word, a heart with or without the sign that makes it red. So the typed text first gets one form, the same when a passphrase is set and when it is entered:
 
-1. invisible characters that come along with pasted text are removed: U+00AD, U+061C, U+200B, U+200E, U+200F, U+202A to U+202E, U+2060, U+2066 to U+2069 and U+FEFF;
+1. characters that show nothing themselves and that one keyboard, or a pasted text, has and another lacks are removed: U+00AD, U+061C, U+200B to U+200F (the joiners among them), U+202A to U+202E, U+2060, U+2066 to U+2069, U+FEFF, and the variation selectors U+180B to U+180D, U+180F, U+FE00 to U+FE0F and U+E0100 to U+E01EF;
 2. every space character (Unicode general category `Zs`) becomes U+0020;
 3. Unicode normalization form C (NFC);
 4. every run of U+0020 becomes one, and those at the start and at the end are removed;
@@ -55,7 +55,7 @@ Steps 2 and 3 are those of the OpaqueString profile for passwords (RFC 8265); st
 A **new** passphrase is refused if nothing is left of it, or if it still has one of these:
 
 - a character that is not text: control characters, line and paragraph separators, halves of surrogate pairs;
-- another character that shows nothing (Unicode property `Default_Ignorable_Code_Point`), except the joiners U+200C and U+200D and the variation selectors, which scripts and emoji need;
+- another character that shows nothing (Unicode property `Default_Ignorable_Code_Point`), such as the Hangul filler U+3164;
 - a code point that **Unicode 15.1** does not assign. For the characters of one version, Unicode promises the same normal form in every later one; a newer character can give other bytes in a browser whose system does not know it yet. A test compares the tables of every engine with those of Unicode 15.1. The version may be raised once every supported browser knows the newer one.
 
 An **entered** passphrase is refused only if nothing is left of it. Anything else is tried, so that no version of the app ever refuses what another one has set.
