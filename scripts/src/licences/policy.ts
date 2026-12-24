@@ -28,6 +28,7 @@ export const LICENCE_POLICY: readonly LicenceRule[] = [
   { id: 'Apache-2.0', scope: 'app' },
   { id: 'MPL-2.0', scope: 'app' },
   { id: 'Zlib', scope: 'app' },
+  { id: 'OFL-1.1', scope: 'app' },
   { id: 'BlueOak-1.0.0', scope: 'tools' },
   { id: 'CC0-1.0', scope: 'tools' },
   { id: 'CC-BY-4.0', scope: 'tools' },

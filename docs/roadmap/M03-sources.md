@@ -15,7 +15,7 @@
 - [ ] **M03-05 Import.** BibTeX/BibLaTeX, RIS, CSL-JSON with mapping tables per source program; import report; duplicate detection and merge.
 - [ ] **M03-06 Zotero web API.** Read-only key, choose collections, incremental update.
 - [ ] **M03-07 Citation node and picker.** `@` picker, multiple refs, locators (table in references.md), prefix/suffix, suppress author, in-text mode; editing an existing citation.
-- [ ] **M03-08 citeproc integration.** Engine per style/locale; document-order processing across sections; incremental visible updates; full pass in worker; note styles → automatic footnotes.
+- [ ] **M03-08 citeproc integration.** Engine per style/locale; document-order processing across sections; incremental visible updates; full pass in worker; note styles → automatic footnotes. Styles that prescribe small capitals need true ones, which the shipped Source Serif 4 files lack ([design-system.md](../ux/design-system.md#typefaces)): decide on a source for them and for the missing characters.
 - [ ] **M03-09 Styles.** Bundled curated styles pinned at build; style picker with preview; import `.csl` (file/URL) with validation; Rn. term override for the law pack.
 - [ ] **M03-10 Bibliography.** Rendering with pack rules (German legal exclusions); preview panel.
 - [ ] **M03-11 Excerpts.** Per-source excerpts (quote, paraphrase, note) with pinpoints; drag into sketch/text with citation.

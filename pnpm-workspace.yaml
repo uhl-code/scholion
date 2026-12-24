@@ -66,6 +66,11 @@ catalog:
   '@eslint-community/eslint-plugin-eslint-comments': 4.8.1
   '@eslint/compat': 2.1.1
   '@eslint/js': 10.0.1
+  # The typefaces of the app (M00-05b, docs/ux/design-system.md#typefaces), SIL OFL 1.1: files only,
+  # one per script.
+  '@fontsource-variable/atkinson-hyperlegible-next': 5.3.1
+  '@fontsource-variable/source-serif-4': 5.3.2
+  '@fontsource/ibm-plex-mono': 5.3.2
   # Four Argon2id builds to compare in the spike lab (M00-09a, ADR-0012): @noble/hashes in pure
   # JavaScript as the baseline, the other three in WebAssembly. hash-wasm was chosen for
   # packages/crypto (M00-09f); the others go with the lab (M00-16).

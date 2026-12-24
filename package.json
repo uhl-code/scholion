@@ -23,6 +23,7 @@
     "depcruise": "node scripts/src/deps/cli.ts",
     "licenses:check": "node scripts/src/licences/cli.ts",
     "budgets:check": "node scripts/src/budgets/cli.ts",
+    "tokens:generate": "node scripts/src/tokens/cli.ts",
     "crypto:reference": "node scripts/src/crypto/cli.ts",
     "verify:fast": "TURBO_TELEMETRY_DISABLED=1 turbo run typecheck lint test --output-logs=errors-only --continue",
     "verify": "TURBO_TELEMETRY_DISABLED=1 turbo run typecheck lint test build --output-logs=errors-only --continue && pnpm -s test:prop && pnpm -s test:browser && pnpm -s depcruise && pnpm -s licenses:check && pnpm -s budgets:check && pnpm -s format:check",

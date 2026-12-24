@@ -35,6 +35,8 @@ export async function expectScreen(
     await document.fonts.ready;
     const failed: string[] = [];
     document.fonts.forEach((face) => {
+      // The stand-ins of fonts.css name fonts of several systems; no system has all of them.
+      if (face.family.includes(' Fallback ')) return;
       if (face.status === 'error') failed.push(`${face.family} ${face.style} ${face.weight}`);
     });
     return { failed, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };

@@ -43,11 +43,12 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 | `gesso` | App background | `#F6F7F5` | `#141821` |
 | `vellum` | Page/editor surface | `#FFFFFF` | `#1A1F2A` |
 | `vellum-raised` | Popovers, menus, sheets | `#FFFFFF` | `#222836` |
+| `raised-border` | Border of popovers, menus, sheets and dialogs, always drawn so that no theme changes a size | `transparent` | `#2C3342` |
 | `ink` | Primary text | `#1D2330` | `#E6E4DF` |
 | `ink-muted` | Secondary text, numbers, placeholders | `#5A6272` | `#A3AAB7` |
 | `ink-faint` | Thread lines, disabled glyphs (never text that must be read) | `#A7ADB8` | `#4E5768` |
 | `line` | Decorative separators | `#DDE0E4` | `#2C3342` |
-| `line-strong` | Boundaries of inputs and controls (≥ 3:1) | `#878E9B` | `#646E82` |
+| `line-strong` | Boundaries of inputs and controls (≥ 3:1) | `#878E9B` | `#6A7489` |
 | `lapis` | Accent: links, focus ring, primary actions, embeds | `#2A4DA8` | `#8EA6F5` |
 | `on-lapis` | Text on `lapis` buttons | `#FFFFFF` | `#0F1422` |
 | `verdigris` | Pro arguments, insertions, success | `#2B7A68` | `#6CC2AC` |
@@ -75,34 +76,93 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 
 ### Contrast (computed, WCAG 2.2)
 
-| Pair | Light | Dark |
-|---|---|---|
-| `ink` on `gesso` / `vellum` | 14.6 / 15.7 | 14.0 / 13.0 |
-| `ink-muted` on `gesso` / `vellum` | 5.7 / 6.1 | 7.6 / 7.1 |
-| `lapis` on `vellum` | 7.7 | 7.0 |
-| `verdigris`, `rubric`, `orpiment`, `indigo`, `iron` on `vellum` | 5.1, 6.5, 5.3, 8.4, 7.0 | 7.8, 6.7, 8.8, 7.6, 7.3 |
-| each pigment on its own wash | ≥ 4.5 | ≥ 5.1 |
-| `ink` on `selected` / `text-selection` | 13.4 / 11.4 | 8.9 / 6.6 |
-| `on-lapis` on `lapis` | 7.7 | 7.8 |
-| `line-strong` on `vellum` / `gesso` | 3.3 / 3.1 | 3.2 / 3.5 |
+| Pair | Light | Dark | Reading room | High contrast, light | High contrast, dark |
+|---|---|---|---|---|---|
+| `ink` on `gesso` / `vellum` | 14.6 / 15.7 | 14.0 / 13.0 | 12.6 / 13.7 | 21.0 / 21.0 | 21.0 / 21.0 |
+| `ink-muted` on `gesso` / `vellum` | 5.7 / 6.1 | 7.6 / 7.1 | 5.7 / 6.2 | 10.4 / 10.4 | 14.6 / 14.6 |
+| `ink-muted` on `vellum-raised` / `selected` | 6.1 / 5.2 | 6.3 / 4.8 | 6.4 / 5.3 | 10.4 / 7.8 | 14.6 / 9.4 |
+| `lapis` on `gesso` / `vellum` | 7.2 / 7.7 | 7.5 / 7.0 | 7.0 / 7.6 | 10.3 / 10.3 | 11.9 / 11.9 |
+| `verdigris`, `rubric`, `orpiment`, `indigo`, `iron` on `vellum` | 5.1, 6.5, 5.3, 8.4, 7.0 | 7.8, 6.7, 8.8, 7.6, 7.3 | 5.9, 6.3, 6.0, 7.8, 7.0 | 8.8, 9.2, 9.2, 10.9, 10.0 | 13.7, 11.8, 14.1, 12.7, 13.2 |
+| `verdigris`, `rubric`, `orpiment`, `indigo`, `iron` on `gesso` | 4.8, 6.1, 4.9, 7.8, 6.5 | 8.4, 7.2, 9.5, 8.2, 7.9 | 5.5, 5.8, 5.6, 7.2, 6.5 | 8.8, 9.2, 9.2, 10.9, 10.0 | 13.7, 11.8, 14.1, 12.7, 13.2 |
+| each pigment on its own wash | ≥ 4.5 | ≥ 5.1 | ≥ 5.1 | ≥ 7.5 | ≥ 8.4 |
+| `ink` on `selected` / `text-selection` | 13.4 / 11.4 | 8.9 / 6.6 | 11.7 / 9.9 | 15.8 / 12.5 | 13.5 / 7.8 |
+| `ink` on `orpiment-tint` | 12.4 | 10.2 | 11.2 | 16.9 | 9.9 |
+| `on-lapis` on `lapis` | 7.7 | 7.8 | 8.3 | 10.3 | 11.9 |
+| `line-strong` on `vellum` / `gesso` | 3.3 / 3.1 | 3.5 / 3.8 | 3.6 / 3.4 | 21.0 / 21.0 | 21.0 / 21.0 |
+| `line-strong` on `vellum-raised` | 3.3 | 3.1 | 3.8 | 21.0 | 21.0 |
 
 Rules:
 
 - Text uses only `ink`, `ink-muted`, `lapis`, `on-lapis` and the pigments. Inside `orpiment-tint` highlights text is always `ink` (green and ochre text drop below 4.5:1 there).
+- On `selected` rows text is `ink`, `ink-muted` or `lapis`; pigments appear there only as glyphs, which need 3:1. Selected text (`::selection`) is always `ink`, because `ink-muted` and the pigments drop below 4.5:1 on `text-selection`; under forced colours it keeps the system's own pair, `Highlight` with `HighlightText`. A control inside a selected row draws its boundary with `ink-muted`, because `line-strong` drops below 3:1 there.
 - Pigments mark small things — glyphs, chips, thin accents, diff washes — never large areas.
 - Inputs and controls draw their boundary with `line-strong`; `line` is decoration only.
 - The focus ring is 2 px `lapis` with 2 px offset, following the element's radius.
-- `color-scheme: light dark` is set so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--ink-faint) transparent`).
+- Every theme sets its `color-scheme`, so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--color-ink-faint) transparent`).
 - Images and PDFs keep their colours in dark mode; a setting dims them to 88 % brightness.
 
 ### Themes
 
 - **Light** (default) and **Dark** follow the system.
-- **High contrast**: `ink` `#000000` on `#FFFFFF` (dark: `#FFFFFF` on `#000000`), 2 px borders, pigments darkened (light) or lightened (dark) to ≥ 7:1.
+- **High contrast**: `ink` `#000000` on `#FFFFFF` (dark: `#FFFFFF` on `#000000`), 2 px borders, no shadows, pigments darkened (light) or lightened (dark) to ≥ 7:1. It has a light and a dark half, which follow the system.
 - **Reading room** (optional, warm, lower blue light): ground `#EFEBE3`, page `#F7F4EE`, ink `#2A2622`. Offered for long reading; not the default.
-- `forced-colors: active` maps everything to system colours; the margin rail and block glyphs keep their shapes.
+- The attribute `data-theme` on `<html>` holds the user's choice (`light`, `dark`, `high-contrast`, `reading-room`); without it the system decides. It also works on a part of the page, such as a preview of a theme.
+- `prefers-contrast: more` turns the automatic theme, Light and Dark into high contrast. Someone who chose the reading room keeps it.
+- `forced-colors: active` maps everything to system colours, whatever the choice; the margin rail and block glyphs keep their shapes. Hover, pressed, selected and the washes all become `Canvas` there, so components show these states by a border or an outline too.
 
-All colours are CSS custom properties (`--color-ink`, …) in `packages/ui/src/tokens.css`, generated from one token file (`packages/ui/tokens.json`) that the reference screens use too. Components never use raw values.
+| Token | Reading room | High contrast, light | High contrast, dark | Forced colours |
+|---|---|---|---|---|
+| `gesso` | `#EFEBE3` | `#FFFFFF` | `#000000` | `Canvas` |
+| `vellum` | `#F7F4EE` | `#FFFFFF` | `#000000` | `Canvas` |
+| `vellum-raised` | `#FBF9F5` | `#FFFFFF` | `#000000` | `Canvas` |
+| `raised-border` | `transparent` | `#000000` | `#FFFFFF` | `CanvasText` |
+| `ink` | `#2A2622` | `#000000` | `#FFFFFF` | `CanvasText` |
+| `ink-muted` | `#625A50` | `#3B4049` | `#D3D7DF` | `CanvasText` |
+| `ink-faint` | `#B5ACA0` | `#6B7280` | `#8C94A3` | `GrayText` |
+| `line` | `#DED7CB` | `#6B7280` | `#8C94A3` | `CanvasText` |
+| `line-strong` | `#877E72` | `#000000` | `#FFFFFF` | `CanvasText` |
+| `lapis` | `#2C4A97` | `#1C3A8C` | `#AFC1FF` | `LinkText` |
+| `on-lapis` | `#FFFFFF` | `#FFFFFF` | `#000000` | `Canvas` |
+| `verdigris` | `#22695A` | `#0F5445` | `#8FE0CB` | `CanvasText` |
+| `rubric` | `#A0342A` | `#8A1F16` | `#FFAEA3` | `CanvasText` |
+| `orpiment` | `#785710` | `#5F4300` | `#F5CF7A` | `CanvasText` |
+| `orpiment-tint` | `#F0DDA8` | `#FFE58F` | `#54400F` | `Canvas` |
+| `indigo` | `#4B3F94` | `#3A2E87` | `#CAC2FF` | `CanvasText` |
+| `iron` | `#3B566D` | `#28455E` | `#B2D1E9` | `CanvasText` |
+| `hover` | `ink` at 5 % | `ink` at 8 % | `ink` at 14 % | `Canvas` |
+| `pressed` | `ink` at 9 % | `ink` at 14 % | `ink` at 22 % | `Canvas` |
+| `selected` | `#E3E3E5` | `#DBDFED` | `#2A2E3D` | `Canvas` |
+| `text-selection` | `#CED2DD` | `#BFC8DF` | `#4A516B` | `Highlight` |
+| `scrim` | `rgba(42,38,34,.32)` | `rgba(0,0,0,.6)` | `rgba(0,0,0,.72)` | unchanged |
+| `verdigris-wash` | `#E2E6DF` | `#E7EEEC` | `#1D2D29` | `Canvas` |
+| `rubric-wash` | `#EEE1DA` | `#F3E9E8` | `#332321` | `Canvas` |
+| `lapis-wash` | `#E3E3E5` | `#E8EBF4` | `#232733` | `Canvas` |
+| `orpiment-wash` | `#EAE4D8` | `#EFECE6` | `#312918` | `Canvas` |
+| `indigo-wash` | `#E6E2E5` | `#EBEAF3` | `#282733` | `Canvas` |
+| `iron-wash` | `#E4E4E1` | `#EAECEF` | `#242A2F` | `Canvas` |
+
+Shadows in the reading room are those of the light theme in the colour of its ink; high contrast has none, its 2 px `raised-border` separates the layers.
+
+All colours are CSS custom properties (`--color-ink`, …) in `packages/ui/src/tokens.css`, generated by `pnpm tokens:generate` from one token file (`packages/ui/tokens.json`), which the reference screens use too. Tests recompute every contrast in this document from it and keep the tables equal to it. Components never use raw values.
+
+### Names in the code
+
+The token file also holds the type scale, the base spacing unit, radii, shadows, layers, breakpoints and motion. The sizes of components and panes stay in this document and in [components.md](components.md). The names of the properties follow Tailwind's:
+
+| Property | Tokens |
+|---|---|
+| `--color-…` | the colours above |
+| `--font-…` | `ui`, `writing`, `code` |
+| `--text-…`, with `--text-…--line-height` and `--text-…--font-weight` | the type scale; smaller sizes below 600 px |
+| `--spacing` | the base unit, 4 px at the default text size |
+| `--radius-…` | `chip`, `button`, `popover`, `dialog`, `sheet` |
+| `--shadow-…` | `popover`, `dialog` |
+| `--border-width-default` | 1 px, in high contrast 2 px |
+| `--duration-…` | `press`, `state`, `popover`, `panel`, `formulate` |
+| `--ease-…` | `enter`, `leave`, `move` |
+| `--layer-…` | `bar`, `sidebar`, `popover`, `dialog`, `palette`, `toast`, `tooltip` |
+
+The breakpoints have no property, because a media query cannot read one; the generator writes them into its media queries.
 
 ## Typography
 
@@ -110,10 +170,24 @@ All colours are CSS custom properties (`--color-ink`, …) in `packages/ui/src/t
 
 | Role | Typeface | Notes |
 |---|---|---|
-| Interface | Atkinson Hyperlegible Next | Weights 400, 500, 700; designed for legibility, distinctive letterforms |
+| Interface | Atkinson Hyperlegible Next, variable | Weights 400, 500, 700; designed for legibility, distinctive letterforms |
 | Writing (sketch, text, question line, headings) | Source Serif 4, variable with optical sizes | `font-optical-sizing: auto`; the optical size follows the font size |
-| Code and LaTeX source | IBM Plex Mono | Only for code and formula source — never for labels or numbers |
+| Code and LaTeX source | IBM Plex Mono | Regular only. Only for code and formula source — never for labels or numbers |
 | Mathematics | KaTeX fonts | Inherit size from the surrounding text |
+
+The files come from the npm packages of Fontsource (SIL OFL 1.1), one WOFF2 file per script and style. A browser loads a file only when a page shows a character of its script: Latin for every page, then Latin Extended, Greek (monotonic, Source Serif 4 only), Cyrillic and Vietnamese (Source Serif 4 and IBM Plex Mono).
+
+While a file loads, a font of the user's system stands in for it, scaled for each weight so that text takes the same width (within 2 % at every step of the type scale) and the same line height:
+
+| Typeface | Stand-ins, in this order |
+|---|---|
+| Atkinson Hyperlegible Next | Arial (Linux: Liberation Sans), Roboto |
+| Source Serif 4 | Georgia, Noto Serif, Times New Roman (Linux: Liberation Serif) |
+| IBM Plex Mono | Courier New (Linux: Liberation Mono) |
+
+The browser test of `packages/ui` measures the stand-ins the machine has; in CI those are the Liberation fonts. The other ratios were measured once in Chromium, Firefox and WebKit (2026-12-24): Roboto and Noto Serif with their own files, Georgia with Gelasio, which has the same widths.
+
+Known gaps of these files: Source Serif 4 has no small capitals (`smcp`), no superscript figures (`sups`), and lacks ‡, ⁴, →, ≠, ≤, the narrow no-break space (U+202F) and the non-breaking hyphen (U+2011), which come from a stand-in. M03 decides how citation styles that prescribe small capitals get true ones; own subsets of the font would need another name, because "Source" (like "Plex") is a reserved font name.
 
 ### Scale
 
@@ -143,7 +217,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 - **Links in prose**: `lapis`, underline 1 px at 0.18 em offset; visited links look the same.
 - **Citations in prose**: the rendered citation in `ink` with a 1 px dotted `iron` underline (author-date styles) or a superscript numeral (note styles); never a pill.
 - **Caret** `lapis`, 2 px; **selection** `text-selection`.
-- **Font loading**: self-hosted, subset per script, `font-display: swap` with metric-matched fallbacks (`size-adjust`, `ascent-override`) so swapping fonts never shifts layout.
+- **Font loading**: self-hosted, subset per script, `font-display: swap` with metric-matched fallbacks (`size-adjust`, `ascent-override`; the table under [Typefaces](#typefaces)) so swapping fonts never shifts layout.
 - Writing-font options: Source Serif 4 (default), Literata, Atkinson Hyperlegible Next, Noto Serif, system serif. Text size 14–28 px, line height 1.4–2.0, paragraph spacing and letter spacing adjustable.
 - Scripts not covered by the shipped fonts (CJK, Arabic, Hebrew, Devanagari, polytonic Greek) use system fonts first; Noto families download on demand when a project's content language needs them, then stay cached offline.
 - Sentence case everywhere. No all-caps labels.
@@ -174,7 +248,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 
 - Radius by hierarchy: 0 for the page surface, 4 px chips and inputs, 6 px buttons, 8 px menus, popovers and canvas cards, 12 px dialogs, 16 px top corners of phone sheets.
 - Nested radii: inner radius = outer radius − padding (minimum 2 px).
-- Elevation only for floating layers. Light: popovers `0 1px 2px rgba(20,24,33,.06), 0 8px 24px rgba(20,24,33,.12)`; dialogs `0 2px 6px rgba(20,24,33,.08), 0 24px 56px rgba(20,24,33,.18)`. Dark: `vellum-raised` plus a 1 px `line` border and a faint shadow `0 12px 32px rgba(0,0,0,.4)`. Static content has no shadow.
+- Elevation only for floating layers. Light: popovers `0 1px 2px rgba(20,24,33,.06), 0 8px 24px rgba(20,24,33,.12)`; dialogs `0 2px 6px rgba(20,24,33,.08), 0 24px 56px rgba(20,24,33,.18)`. Dark: `vellum-raised` plus a 1 px border in the colour of `line` and a faint shadow, popovers `0 12px 32px rgba(0,0,0,.4)`, dialogs `0 16px 48px rgba(0,0,0,.5)`. Static content has no shadow.
 - Layers (`z-index`): sticky bars 10, overlay sidebar 20, popovers and menus 30, sheets and dialogs 40, command palette 45, toasts 50, tooltips 60.
 
 ### Breakpoints and containers
