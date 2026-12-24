@@ -1,0 +1,152 @@
+{
+  "unicode": {
+    "version": "15.1.0",
+    "assigned": {
+      "count": 287346,
+      "sha256": "9563378774d1f8a440fd41a41fc4b45c83127191cc8920d39d9721bf931f5647"
+    },
+    "normalized": {
+      "count": 14151,
+      "sha256": "800d1fafceb0d9a860ba0888b7d57e0403a5826c2d3c12789f47770c21c30d90"
+    }
+  },
+  "normalization": [
+    {
+      "comment": "ASCII stays as it is, upper and lower case too",
+      "typed": "Correct horse, battery Staple!",
+      "utf8": "436f727265637420686f7273652c206261747465727920537461706c6521"
+    },
+    {
+      "comment": "one character for u with diaeresis",
+      "typed": "M\u00fcnchen",
+      "utf8": "4dc3bc6e6368656e"
+    },
+    {
+      "comment": "u and a combining diaeresis",
+      "typed": "Mu\u0308nchen",
+      "utf8": "4dc3bc6e6368656e"
+    },
+    {
+      "comment": "two combining marks in the other order",
+      "typed": "q\u0307\u0323",
+      "utf8": "71cca3cc87"
+    },
+    {
+      "comment": "Hangul syllable from its letters",
+      "typed": "\u1112\u1161\u11ab",
+      "utf8": "ed959c"
+    },
+    {
+      "comment": "no-break space, narrow no-break space and ideographic space",
+      "typed": "a\u00a0b\u202fc\u3000d",
+      "utf8": "61206220632064"
+    },
+    {
+      "comment": "en quad, which NFC alone would turn into an en space",
+      "typed": "a\u2000b",
+      "utf8": "612062"
+    },
+    {
+      "comment": "runs of spaces, and spaces at both ends",
+      "typed": " \u00a0six  random \u2003 words ",
+      "utf8": "7369782072616e646f6d20776f726473"
+    },
+    {
+      "comment": "a space in front of a combining mark stays",
+      "typed": "a \u0301b",
+      "utf8": "6120cc8162"
+    },
+    {
+      "comment": "compatibility characters stay: ligature, full-width letter, superscript",
+      "typed": "\ufb01 \uff21 \u00b2",
+      "utf8": "efac8120efbca120c2b2"
+    },
+    {
+      "comment": "typographic quotes and dashes stay",
+      "typed": "\u201ea\u201c \u2013 \u2019",
+      "utf8": "e2809e61e2809c20e2809320e28099"
+    },
+    {
+      "comment": "emoji of several code points",
+      "typed": "\ud83d\udc69\u200d\ud83d\udd2c \u2764\ufe0f",
+      "utf8": "f09f91a9e2808df09f94ac20e29da4efb88f"
+    },
+    {
+      "comment": "Arabic marks in the order they are typed",
+      "typed": "\u0628\u064e\u0651",
+      "utf8": "d8a8d98ed991"
+    },
+    {
+      "comment": "the joiner that Persian words need stays",
+      "typed": "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645",
+      "utf8": "d985db8ce2808cd8aed988d8a7d987d985"
+    },
+    {
+      "comment": "invisible characters from a pasted text",
+      "typed": "\ufeffcor\u00adrect\u200b horse\u2060 \u200e\u2066staple\u2069\u200f",
+      "utf8": "636f727265637420686f72736520737461706c65"
+    },
+    {
+      "comment": "an invisible character between a letter and its mark, and between spaces",
+      "typed": "u\u200b\u0308 \u200b x",
+      "utf8": "c3bc2078"
+    },
+    {
+      "comment": "nothing but spaces and invisible characters",
+      "typed": " \u3000 \u200b",
+      "utf8": ""
+    }
+  ],
+  "argon2id": [
+    {
+      "comment": "the least work of an unlock",
+      "typed": "correct horse battery staple",
+      "utf8": "636f727265637420686f727365206261747465727920737461706c65",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "memoryKiB": 65536,
+      "passes": 3,
+      "lanes": 1,
+      "key": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e"
+    },
+    {
+      "comment": "typed another way: decomposed, with a no-break space and one space more",
+      "typed": "Ma\u0308rz\u00a0Stra\u00dfe \u5bc6\u7801 ",
+      "utf8": "4dc3a4727a2053747261c39f6520e5af86e7a081",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "memoryKiB": 65536,
+      "passes": 3,
+      "lanes": 1,
+      "key": "d414efc2c33a5e80c8bd70033012d3eb4b18d0c7d125a8e25ae61aacdd8ce9d2"
+    },
+    {
+      "comment": "longer than one block of BLAKE2b (128 bytes)",
+      "typed": "six random words six random words six random words six random words six random words six random words six random words six random words ",
+      "utf8": "7369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473",
+      "salt": "ffffffffffffffffffffffffffffffff",
+      "memoryKiB": 65536,
+      "passes": 4,
+      "lanes": 1,
+      "key": "536ad67a52b31012616bff65aa140b4ae0b50aa35a553d4d352280768b62fd96"
+    },
+    {
+      "comment": "the most work of the calibration",
+      "typed": "x",
+      "utf8": "78",
+      "salt": "00000000000000000000000000000000",
+      "memoryKiB": 65536,
+      "passes": 10,
+      "lanes": 1,
+      "key": "29e536045245684eba9b6a1db1b185a724cb6a1d62b83217a196f4b5fcb3c2a9"
+    },
+    {
+      "comment": "the most work an unlock accepts",
+      "typed": "x",
+      "utf8": "78",
+      "salt": "00000000000000000000000000000000",
+      "memoryKiB": 65536,
+      "passes": 32,
+      "lanes": 1,
+      "key": "e8312b7070ae230c70cfc338491c2c83f30c3bec3405da79f9a31162e6eaaa03"
+    }
+  ]
+}

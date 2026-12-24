@@ -4,9 +4,12 @@
   "description": "Encryption envelope, key hierarchy and Argon2id worker on Web Crypto",
   "license": "MPL-2.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/argon2id-worker.ts"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./argon2id-worker": "./src/argon2id-worker.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -14,6 +17,9 @@
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
     "test:prop": "vitest run --config ../../scripts/src/vitest/config.ts --project prop",
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
+  },
+  "dependencies": {
+    "hash-wasm": "catalog:"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "catalog:",

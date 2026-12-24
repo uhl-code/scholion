@@ -32,12 +32,33 @@ Only standard primitives, only through the browser's Web Crypto API — plus one
 **Argon2id in detail** (version 0x13, 32 bytes of output, no secret, no associated data):
 
 - The salt is 16 random bytes, new whenever a passphrase is set or changed.
-- **Calibration**, when a passphrase is set: one run with 3 passes in a fresh worker; a third of its derivation counts as the time per pass, the rest as fixed; the number of passes is the largest whose unlock, from starting the worker to its answer, stays within 1.0 s, but at least 3 and at most 10. Ten take about one second on the reference phone (extrapolated in ADR-0012, measured in M00-09d). The ceiling is there because a project is unlocked on all of its author's devices: one second on a fast tablet would be more than two on the phone.
+- **The worker** receives the passphrase as bytes (moved, not copied) and answers with the key as a non-extractable AES-256-GCM `CryptoKey`; the 32 bytes of output never leave it. The storage worker starts it, or whichever worker holds the keys, and ends it after that one answer, or after a minute without one. If Argon2id cannot run (no WebAssembly, no memory for it), the app says so and never calls it a wrong passphrase.
+- **Calibration**, when a passphrase is set: a run with 3 passes in a fresh worker, and a second one unless the first already gives the most passes; the run that gives more counts, so that one slow start (the first load of the worker, a busy device) does not weaken the passphrase for good. Of a run, a third of its derivation counts as the time per pass, the rest as fixed; the number of passes is the largest whose unlock, from starting the worker to its answer, stays within 1.0 s, but at least 3 and at most 10; a clock too coarse to see the derivation counts as a fast device. Ten take about one second on the reference phone (extrapolated in ADR-0012, measured in M00-09d). The ceiling is there because a project is unlocked on all of its author's devices: one second on a fast tablet would be more than two on the phone.
 - **Limits on unlock**, checked before the worker starts: m exactly 64 MiB, p exactly 1, t a whole number from 3 to 32 (about 3 s on the reference phone), salt exactly 16 bytes. Anything else is refused with an error of its own, not as a wrong passphrase.
 
 There is no weaker fallback (no PBKDF2): where Argon2id cannot run, encryption cannot be enabled. The app needs WebAssembly anyway.
 
-Keys are held as **non-extractable `CryptoKey` objects** wherever the API allows it: the project key is unwrapped directly into a non-extractable HKDF key, all subkeys are derived non-extractable. So no script can copy the project key out. A script that got hold of the key object could still derive the subkeys again in a readable form — Web Crypto offers no way to forbid that —, and with them read the existing files and forge new ones later, but not read files written afterwards. Therefore the key object exists only in the storage worker, and never reaches the page. Raw bytes that must exist briefly — the Argon2id output, and the project key while it is wrapped for a new or changed unlock method — are overwritten immediately afterwards. What the Argon2id build itself leaves in its memory (the block the key follows from, part of a long passphrase) cannot be overwritten; it goes when its worker ends, right after the derivation.
+Keys are held as **non-extractable `CryptoKey` objects** wherever the API allows it: the project key is unwrapped directly into a non-extractable HKDF key, all subkeys are derived non-extractable. So no script can copy the project key out. A script that got hold of the key object could still derive the subkeys again in a readable form — Web Crypto offers no way to forbid that —, and with them read the existing files and forge new ones later, but not read files written afterwards. Therefore the key object exists only in the storage worker, and never reaches the page. Raw bytes that must exist briefly — the encoded passphrase, the Argon2id output, and the project key while it is wrapped for a new or changed unlock method — are overwritten immediately afterwards. What the Argon2id build itself leaves in its memory (the block the key follows from, part of a long passphrase) cannot be overwritten; it goes when its worker ends, right after the derivation. The passphrase as it was typed is a JavaScript string, which nothing can overwrite either; the app keeps no reference to it once the key is derived.
+
+### From the typed passphrase to bytes
+
+Keyboards and systems write the same text differently: `ü` as one character or as `u` with a combining mark, a space as a no-break space, one more space behind a suggested word. So the typed text first gets one form, the same when a passphrase is set and when it is entered:
+
+1. invisible characters that come along with pasted text are removed: U+00AD, U+061C, U+200B, U+200E, U+200F, U+202A to U+202E, U+2060, U+2066 to U+2069 and U+FEFF;
+2. every space character (Unicode general category `Zs`) becomes U+0020;
+3. Unicode normalization form C (NFC);
+4. every run of U+0020 becomes one, and those at the start and at the end are removed;
+5. UTF-8.
+
+Steps 2 and 3 are those of the OpaqueString profile for passwords (RFC 8265); steps 1 and 4 are additions. Nothing else changes: upper and lower case count, and so do typographic quotes and full-width letters. The strength estimate looks at the text after step 4.
+
+A **new** passphrase is refused if nothing is left of it, or if it still has one of these:
+
+- a character that is not text: control characters, line and paragraph separators, halves of surrogate pairs;
+- another character that shows nothing (Unicode property `Default_Ignorable_Code_Point`), except the joiners U+200C and U+200D and the variation selectors, which scripts and emoji need;
+- a code point that **Unicode 15.1** does not assign. For the characters of one version, Unicode promises the same normal form in every later one; a newer character can give other bytes in a browser whose system does not know it yet. A test compares the tables of every engine with those of Unicode 15.1. The version may be raised once every supported browser knows the newer one.
+
+An **entered** passphrase is refused only if nothing is left of it. Anything else is tried, so that no version of the app ever refuses what another one has set.
 
 ## Keys
 
@@ -51,7 +72,7 @@ Project key (256-bit, random, one per project)
 Project key → HKDF subkeys: file encryption (per file, with a random 32-byte salt) · key commitment · key identifier · attachment names
 ```
 
-Each subkey has an HKDF info string of its own: those of the files stand [below](#file-format-suite-1), those of the key identifier and the attachment names come with M00-09c.
+Each subkey has an HKDF info string of its own: those of the files stand [below](#file-format-suite-1), those of the key identifier and the attachment names come with M00-09g.
 - **Passphrase and recovery key are both required** when encryption is turned on. The recovery key is 256 random bits shown once as 52 characters of Crockford base32 in groups of four plus a checksum, offered for download, printing (with QR code) or copying. Setup continues only after the user types back its last group.
 - **Passphrase quality**: estimated locally (zxcvbn-ts with the language packs of the UI languages); the minimum is an estimated 10¹⁰ guesses. A "Suggest a passphrase" button generates six random words from a word list in the UI language (English: EFF large word list; licences of other lists verified in M01).
 - **Passkey unlock (ENC-07)** uses the WebAuthn PRF extension. Support in 2026 covers Chrome and Edge (with Google Password Manager, iCloud Keychain, Windows Hello since the February 2026 Windows 11 update, and security keys), Safari 18+ with iCloud Keychain, Firefox 139+ (macOS) and 148+ (Windows), and password managers such as 1Password and Proton Pass. Passkeys are bound to the website's domain, so this method is offered only once the final domain exists (D-04).
@@ -193,9 +214,9 @@ Whatever leaves the encrypted project is no longer protected. The app says so at
 
 ## Tests
 
-- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (vectors from OpenSSL, which itself computes the vector of RFC 9106; hash-wasm takes no associated data, ADR-0012), plus fixed vectors for suite 1.
+- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (vectors from OpenSSL, which itself computes the vector of RFC 9106; hash-wasm takes no associated data, ADR-0012), plus fixed vectors for suite 1 and for the bytes of a typed passphrase.
 - **Independent decryption**: CI decrypts an encrypted sample project with a reference implementation in Python (`cryptography`, `argon2-cffi`) written only from this document.
-- **Property tests**: round trip for random contents and segment boundaries; any changed bit, any swapped, truncated, reordered, duplicated or replayed segment and any file moved to another place is rejected; a wrong key is rejected; file salts never repeat across 10⁶ files, so that no two files share a key; weakened, oversized and fractional Argon2id parameters are rejected (2, 33, 2³², 2³² + 3 and 3.5 passes among them); the calibration chooses 3 to 10 passes; a `keys.json` with an unauthenticated key change is refused.
+- **Property tests**: round trip for random contents and segment boundaries; any changed bit, any swapped, truncated, reordered, duplicated or replayed segment and any file moved to another place is rejected; a wrong key is rejected; file salts never repeat across 10⁶ files, so that no two files share a key; weakened, oversized and fractional Argon2id parameters are rejected (2, 33, 2³², 2³² + 3 and 3.5 passes among them); the calibration chooses 3 to 10 passes; a passphrase gives the same bytes however its characters and spaces are written; a `keys.json` with an unauthenticated key change is refused.
 - **No plaintext on disk** (e2e): create an encrypted project, write marker text into every object type, attach a PDF, close; scan every stored byte (OPFS, folder, backups, archive) — the markers and the PDF's hash must not appear.
 - **Flows** (e2e, all viewports): set up with recovery key, lock, auto-lock, unlock with passphrase and with recovery key, change passphrase, re-key, turn off; passkey unlock with a virtual authenticator.
 - **Budgets**: unlock ≤ 1.5 s on the reference phone with 10 passes, the most the calibration sets; encrypting an update file ≤ 2 ms; opening an encrypted 100-page project ≤ 1.2 s warm.
