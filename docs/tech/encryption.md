@@ -38,7 +38,7 @@ Only standard primitives, only through the browser's Web Crypto API — plus one
 
 There is no weaker fallback (no PBKDF2): where Argon2id cannot run, encryption cannot be enabled. The app needs WebAssembly anyway.
 
-Keys are held as **non-extractable `CryptoKey` objects** wherever the API allows it: the project key is unwrapped directly into a non-extractable HKDF key, all subkeys are derived non-extractable. So no script can copy the project key out. A script that got hold of the key object could still derive the subkeys again in a readable form — Web Crypto offers no way to forbid that —, and with them read the existing files and forge new ones later, but not read files written afterwards. Therefore the key object exists only in the storage worker, and never reaches the page. Raw bytes that must exist briefly — the encoded passphrase, the Argon2id output, and the project key while it is wrapped for a new or changed unlock method — are overwritten immediately afterwards. What the Argon2id build itself leaves in its memory (the block the key follows from, part of a long passphrase) cannot be overwritten; it goes when its worker ends, right after the derivation. The passphrase as it was typed is a JavaScript string, which nothing can overwrite either; the app keeps no reference to it once the key is derived.
+Keys are held as **non-extractable `CryptoKey` objects** wherever the API allows it: the project key is unwrapped directly into a non-extractable HKDF key, all subkeys are derived non-extractable. So no script can copy the project key out. A script that got hold of the key object could still derive the subkeys again in a readable form — Web Crypto offers no way to forbid that —, and with them read the existing files and forge new ones later, but not read files written afterwards. Therefore the key object exists only in the storage worker, and never reaches the page. Raw bytes that must exist briefly — the encoded passphrase, the Argon2id output, the recovery key, and the project key while it is wrapped for a new or changed unlock method — are overwritten immediately afterwards. What the Argon2id build itself leaves in its memory (the block the key follows from, part of a long passphrase) cannot be overwritten; it goes when its worker ends, right after the derivation. The passphrase as it was typed and the recovery key as it is shown or typed are JavaScript strings, which nothing can overwrite either; the app keeps no reference to them once they have done their work.
 
 ### From the typed passphrase to bytes
 
@@ -72,17 +72,95 @@ Project key (256-bit, random, one per project)
 Project key → HKDF subkeys: file encryption (per file, with a random 32-byte salt) · key commitment · key identifier · attachment names
 ```
 
-Each subkey has an HKDF info string of its own: those of the files stand [below](#file-format-suite-1), those of the key identifier and the attachment names come with M00-09g.
-- **Passphrase and recovery key are both required** when encryption is turned on. The recovery key is 256 random bits shown once as 52 characters of Crockford base32 in groups of four plus a checksum, offered for download, printing (with QR code) or copying. Setup continues only after the user types back its last group.
+Each subkey has an HKDF info string of its own: those of the files stand [with the file format](#file-format-suite-1), the others [below](#key-identifier-and-attachment-names).
+
+- **Passphrase and recovery key are both required** when encryption is turned on. The recovery key is 256 random bits, shown once as [56 characters in groups of four](#recovery-key), a checksum among them, and offered for download, printing (with QR code) or copying. Setup continues only after the user types back its last group.
 - **Passphrase quality**: estimated locally (zxcvbn-ts with the language packs of the UI languages); the minimum is an estimated 10¹⁰ guesses. A "Suggest a passphrase" button generates six random words from a word list in the UI language (English: EFF large word list; licences of other lists verified in M01).
 - **Passkey unlock (ENC-07)** uses the WebAuthn PRF extension. Support in 2026 covers Chrome and Edge (with Google Password Manager, iCloud Keychain, Windows Hello since the February 2026 Windows 11 update, and security keys), Safari 18+ with iCloud Keychain, Firefox 139+ (macOS) and 148+ (Windows), and password managers such as 1Password and Proton Pass. Passkeys are bound to the website's domain, so this method is offered only once the final domain exists (D-04).
-- **Wrapped keys** live in `.scholion/keys.json`, each with its method, parameters and a random nonce. The wrapping uses the project ID, the method and the parameters as associated data, so parameters cannot be weakened unnoticed; on unlock the app also enforces the minimum Argon2id parameters, and a maximum, because the associated data is checked only after the derivation, which a tampered file could otherwise make endless (the limits: [above](#cryptography)).
-- **Changing the passphrase** asks for the current one (or the recovery key) and re-wraps the project key; no file changes. **Re-keying** (new project key, ENC-08) re-encrypts every file; old copies elsewhere (other devices' sync history, older backups) stay readable with the old key, and the dialog says so. A project is often re-keyed because someone else knows the old key, who can still write valid files with it. So a reader accepts only files of the project's current key epoch; files of an older epoch, from a device that had not heard of the new key yet, are read during the re-keying itself or after the author confirms them.
-- **Key-change detection (ENC-08)**: every device remembers the identifier of the project key it unlocked, a value derived from the key that does not reveal it (trust on first use). A synced `keys.json` with a different project key is accepted only together with a key-change record authenticated with the previous key; otherwise the app refuses it and warns — this stops an attacker with folder access from slipping in a key they know. It does not stop someone who knows the previous key: towards a device that has not seen the genuine change yet, they can authenticate one of their own.
+- **Wrapped keys** live in a [key file](#key-files) in `.scholion/keys/`, each with its method, parameters and a random nonce. The wrapping uses the project ID, the key epoch, the method and the parameters as associated data, so parameters cannot be weakened unnoticed; on unlock the app also enforces the minimum Argon2id parameters, and a maximum, because the associated data is checked only after the derivation, which a tampered file could otherwise make endless (the limits: [above](#cryptography)).
+- **Changing the passphrase** asks for the current one (or the recovery key) and re-wraps the project key; only the key file changes. **A new recovery key**, for one that was lost, works in the same way. The project key stays the same, so an older copy of the key file still opens with the old passphrase: someone who knows that and has such a copy can read everything, also what is written later. Only re-keying locks them out, and the dialog says so. **Re-keying** (new project key, ENC-08) re-encrypts every file; old copies elsewhere (other devices' sync history, older backups) stay readable with the old key, and the dialog says so. A project is often re-keyed because someone else knows the old key, who can still write valid files with it. So a reader accepts only files of the project's current key epoch; files of an older epoch, from a device that had not heard of the new key yet, are read during the re-keying itself or after the author confirms them.
+- **Key-change detection (ENC-08)**: every device remembers the identifier of the project key it unlocked, a value derived from the key that does not reveal it (trust on first use). A synced key file with a different project key is accepted only together with a key-change record authenticated with the previous key; otherwise the app refuses it and warns — this stops an attacker with folder access from slipping in a key they know. It does not stop someone who knows the previous key: towards a device that has not seen the genuine change yet, they can authenticate one of their own.
+
+### Key files
+
+Every project key has a file of its own, `.scholion/keys/<epoch>-<id>.json`: the key epoch in decimal digits, and the first 16 characters of the [key identifier](#key-identifier-and-attachment-names). A key file is only ever replaced by one for the same key. If all keys shared one file, two devices that turn encryption on, re-key or change a passphrase at the same time would overwrite each other's, and with it the only way to open what was written under the lost key.
+
+It is a readable JSON file (UTF-8), because without it nobody could open the project:
+
+```json
+{
+  "format": "scholion-keys",
+  "formatVersion": 1,
+  "epoch": 0,
+  "passphrase": {
+    "memoryKiB": 65536,
+    "passes": 10,
+    "lanes": 1,
+    "salt": "16 bytes",
+    "revision": 1,
+    "nonce": "12 bytes",
+    "wrappedKey": "48 bytes"
+  },
+  "recoveryKey": {
+    "revision": 1,
+    "nonce": "12 bytes",
+    "wrappedKey": "48 bytes"
+  },
+  "mac": "32 bytes"
+}
+```
+
+Bytes are written in lower-case hexadecimal. `epoch` is the key epoch: 0 for the project's first key, one more after each re-keying, at most 2³² − 1. Both entries wrap the same project key:
+
+- **`revision`** counts how often this entry was set, from 1 to 2³² − 1.
+- **`wrappedKey`** = AES-256-GCM(wrapping key, `nonce`, project key), the ciphertext (32 bytes) followed by the tag (16 bytes). The nonce is random and new for every wrapping.
+- **Wrapping key**, 32 bytes: for the passphrase what Argon2id gives with the parameters of the entry ([above](#cryptography)); for the recovery key HKDF-SHA-256 of its 32 bytes with an empty salt and the info `SCHL/1/recovery-key` (ASCII).
+- **Associated data** = six fields, each as its length in bytes (2 bytes, big-endian) ‖ its bytes:
+  1. the text `SCHL/1/wrapped-key`;
+  2. the project ID;
+  3. the epoch (4 bytes, big-endian);
+  4. the method, `passphrase` or `recovery-key` (ASCII);
+  5. the revision (4 bytes, big-endian);
+  6. the parameters: for the passphrase `memoryKiB`, `passes` and `lanes` (4 bytes each, big-endian) and the salt; for the recovery key none, so a length of 0.
+- **`mac`** = HMAC-SHA-256 with a [subkey](#key-identifier-and-attachment-names) of the project key over six fields, each again behind its length in 2 bytes: associated data, nonce and wrapped key of the passphrase's entry, then the same three of the recovery key's.
+
+**Opening.** An entry that was changed or comes from another project, another epoch or the other method opens nothing. A wrong passphrase looks the same, so the message for it leaves open that the file was changed.
+
+A device remembers, outside the project, the identifier of the key and a copy of the key file. It tries what the user enters on the project's file and, if that does not open and the copy has another entry for this method, on the copy. A project key with another identifier than the remembered one counts for nothing; if nothing else opens, the app refuses it, and only a key-change record can vouch for it (ENC-08). A device that has never opened the project has only the project's file and accepts its key.
+
+Then the file and the copy are **merged**, each only if its `mac` fits. Of two entries for the same method the one with the higher revision counts, or, if two devices set the same revision, the one whose `wrappedKey` is greater as text; so every device comes to the same result, and two devices that changed different entries lose neither. The entry that has just opened counts as genuine even if the `mac` of its file does not fit. The app stores the result in the project and as its copy, unless the user has to decide first, and tells the user when
+
+- **the secret was replaced**: what they entered opens an entry that does not count any more, because an old file came back or two devices changed the same entry at once. Nothing is stored until they enter the newer secret or set a new one, so nobody is locked out by a passphrase they do not remember;
+- **the file is damaged**: its `mac` does not fit, so the entry of the other method was changed and is probably dead. The user sets that one anew or has the state put back that the copy holds. Without this check they would find a dead recovery key on the day they need it;
+- **the other method was replaced**: another entry counts than the one in the copy, because it was set on another device. Whoever did not do that knows at once that someone else did.
+
+**Several key files.** Only names of exactly the form above count, and only if the key that the file opens to has the epoch and the identifier in the name; what a sync tool adds as a conflict copy is listed, not read. A device opens the file named after the identifier it remembers. If there is another one with a higher epoch, or with the same epoch and another identifier, a key-change record or the author has to settle which key is valid: after a re-keying the device would otherwise go on writing with a key that someone else may know. Until then it writes nothing into the project, puts no copy back and keeps new edits, encrypted, on the device alone. A device that knows no key tries the files from the highest epoch downwards, eight at a time, and offers to go on; if a higher one did not open, or two have the same epoch, it says so and writes nothing until the author has confirmed the key (M09-05).
+
+**Reading.** A key file has at most 65,536 bytes. A larger one is refused, and so is one that lacks one of these members, has another type or length in it (the numbers are whole and fit into 4 bytes) or has more than 32 levels of objects and lists. So is a `formatVersion` that the app does not know, with a message that names it. A byte order mark is skipped, and of two members with the same name the last one counts. Members it does not know the app ignores, and keeps when it writes the file again, except those inside an entry that is wrapped anew: so an older version of the app does not remove what a newer one has added, such as passkeys (ENC-07). What an older version must not ignore raises `formatVersion`, and with it the first field of the associated data, so that nobody can pass the new file off as an old one.
+
+**Writing.** Whoever writes a key file vouches for both entries with the `mac`. So a change replaces one entry and keeps the merged one of the other method; a damaged file is changed only by replacing the entry that did not open. The new revision is one more than the highest one known for this method. The number in a damaged file is only a claim and counts for at most 2³¹, so that nobody can use up the revisions. The key file is stored before the first file is encrypted with its key, and removed only when no file of its key is left. If the project's key file was lost or cannot be read, the app opens and offers to put back the copy: without a key file, all that is encrypted is gone.
+
+### Recovery key
+
+32 random bytes. As text: these 32 bytes and the first 3 bytes of their SHA-256, together 35 bytes, in Crockford's base32 (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`, most significant bit first), which gives 56 characters without padding; written in 14 groups of four with `-` between them.
+
+What the user types or pastes is read in this order: Unicode normalization form NFKC (full-width letters become plain ones), upper case, without white space (Unicode property `White_Space`), dashes (general category `Pd` and U+2212) and invisible format characters (`Cf`), `I` and `L` as `1`, `O` as `0`. If this does not leave 56 characters of the alphabet with the right checksum, the app reports a typing error at once instead of trying the key; of random errors, one in 16.8 million gets past it. The checksum gives nothing away, because it is never shown or stored without the key.
+
+### Key identifier and attachment names
+
+Three subkeys of the project key for HMAC-SHA-256, 32 bytes each, derived like those of the files with an empty HKDF salt:
+
+| Value | HKDF info (ASCII) | What the HMAC covers |
+|---|---|---|
+| Key identifier (ENC-08), which a device remembers next to the project | `SCHL/1/key-identifier` | key epoch (4 bytes, big-endian) ‖ project ID |
+| Name of an attachment in `blobs/` | `SCHL/1/attachment-name` | the SHA-256 of its content (32 bytes) |
+| `mac` of a key file | `SCHL/1/key-file` | the six fields named [above](#key-files) |
+
+All are written as 64 characters of lower-case hexadecimal. An attachment's hash inside the project ([data-model.md](data-model.md)) stays its plain SHA-256; only the file has the keyed name, and re-keying renames it.
 
 ## File format (suite 1)
 
-Every file an encrypted project writes — update files, snapshots, attachments, pending change sets, the mirror map, a persisted search index — uses one envelope: a header, then the content in encrypted segments. Backups and archives are ZIP files that hold these files as they are, next to `keys.json`, which has to stay readable. This section specifies the envelope completely: from it, the project key and its epoch (both from `keys.json`), and the project ID (`projectId` of `scholion.json`, prefix included), a program can read and write such files. Numbers are unsigned and big-endian; `‖` joins bytes.
+Every file an encrypted project writes — update files, snapshots, attachments, pending change sets, the mirror map, a persisted search index — uses one envelope: a header, then the content in encrypted segments. Backups and archives are ZIP files that hold these files as they are, next to the key file, which has to stay readable. This section specifies the envelope completely: from it, the project key and its epoch (both from the key file), and the project ID (`projectId` of `scholion.json`, prefix included), a program can read and write such files. Numbers are unsigned and big-endian; `‖` joins bytes.
 
 **Header.** The first six bytes are the same in every suite:
 
@@ -161,14 +239,14 @@ Projekt/
 ├── scholion.json           format, version, projectId, "encryption": { "suite": 1 } — no title
 ├── README.md               generic: "This folder is an encrypted Scholion project" — no content
 └── .scholion/
-    ├── keys.json           wrapped project keys, parameters, key-change records
+    ├── keys/<epoch>-<id>.json      the wrapped project key and its parameters
     ├── sync/…              encrypted update files
     ├── snapshots/…         encrypted snapshots
     ├── changes/…, mirror/…, cache/…    encrypted, where they exist
-    └── blobs/<name-hmac>   encrypted attachments, named by HMAC(name key, SHA-256 of content)
+    └── blobs/<name-hmac>   encrypted attachments, named by [a keyed hash](#key-identifier-and-attachment-names)
 ```
 
-- **Whether a project is encrypted** follows from the project, never from a single file: it is if this device remembers it as encrypted (next to the identifier of its key), if `scholion.json` says so, or if there is a `keys.json` or any file of suite 1. `scholion.json` is readable, and anyone with access to the folder can change it, so its entry can switch encryption on but never off: when a project that this device knows as encrypted turns up as a plain one, the app opens nothing, writes nothing into the folder and says what it found. Otherwise a sync provider could turn the encryption off and receive the author's next text unencrypted. Turning it off on one device reaches the others through a record authenticated with the project key (M09-05). A device that has never opened the project cannot notice.
+- **Whether a project is encrypted** follows from the project, never from a single file: it is if this device remembers it as encrypted (next to the identifier of its key), if `scholion.json` says so, or if there is a key file or any file of suite 1. `scholion.json` is readable, and anyone with access to the folder can change it, so its entry can switch encryption on but never off: when a project that this device knows as encrypted turns up as a plain one, the app opens nothing, writes nothing into the folder and says what it found. Otherwise a sync provider could turn the encryption off and receive the author's next text unencrypted. Turning it off on one device reaches the others through a record authenticated with the project key (M09-05). A device that has never opened the project cannot notice.
 - **No plain-text mirror** — no `sections/`, `notes/`, `sources/`, no `AGENTS.md`. A user who wants AI agents to work on files can opt in to a plain-text mirror in a separate, local, non-synced folder, after a warning that this copy is unprotected.
 - Attachment names are keyed hashes, so nobody can confirm that the project contains a known PDF by hashing it.
 - The app's list of recent projects shows "Locked project" without a title unless the user allows titles on this device.
@@ -214,9 +292,9 @@ Whatever leaves the encrypted project is no longer protected. The app says so at
 
 ## Tests
 
-- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (vectors from OpenSSL, which itself computes the vector of RFC 9106; hash-wasm takes no associated data, ADR-0012), plus fixed vectors for suite 1 and for the bytes of a typed passphrase.
+- **Known-answer tests**: AES-GCM (Wycheproof), HKDF (RFC 5869), HMAC (RFC 4231), Argon2id (vectors from OpenSSL, which itself computes the vector of RFC 9106; hash-wasm takes no associated data, ADR-0012), plus fixed vectors for suite 1, for the bytes of a typed passphrase and for key files with their names, the recovery key, the key identifier and an attachment name.
 - **Independent decryption**: CI decrypts an encrypted sample project with a reference implementation in Python (`cryptography`, `argon2-cffi`) written only from this document.
-- **Property tests**: round trip for random contents and segment boundaries; any changed bit, any swapped, truncated, reordered, duplicated or replayed segment and any file moved to another place is rejected; a wrong key is rejected; file salts never repeat across 10⁶ files, so that no two files share a key; weakened, oversized and fractional Argon2id parameters are rejected (2, 33, 2³², 2³² + 3 and 3.5 passes among them); the calibration chooses 3 to 10 passes; a passphrase gives the same bytes however its characters and spaces are written; a `keys.json` with an unauthenticated key change is refused.
+- **Property tests**: round trip for random contents and segment boundaries; any changed bit, any swapped, truncated, reordered, duplicated or replayed segment and any file moved to another place is rejected; a wrong key is rejected; file salts never repeat across 10⁶ files, so that no two files share a key; weakened, oversized and fractional Argon2id parameters are rejected (2, 33, 2³², 2³² + 3 and 3.5 passes among them); the calibration chooses 3 to 10 passes; a passphrase gives the same bytes however its characters and spaces are written; a recovery key is read again however it is typed, and refused with a wrong or swapped character; a wrapped key with anything changed opens nothing; two devices that change, exchange, damage and roll back key files in any order never lose a change without a notice, and a stored key file opens with both secrets; a key file with an unauthenticated key change is refused.
 - **No plaintext on disk** (e2e): create an encrypted project, write marker text into every object type, attach a PDF, close; scan every stored byte (OPFS, folder, backups, archive) — the markers and the PDF's hash must not appear.
 - **Flows** (e2e, all viewports): set up with recovery key, lock, auto-lock, unlock with passphrase and with recovery key, change passphrase, re-key, turn off; passkey unlock with a virtual authenticator.
 - **Budgets**: unlock ≤ 1.5 s on the reference phone with 10 passes, the most the calibration sets; encrypting an update file ≤ 2 ms; opening an encrypted 100-page project ≤ 1.2 s warm.

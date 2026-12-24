@@ -60,7 +60,7 @@ scholion/
 │   └── test-utils/   domain-free test helpers: Vitest setup, network guards, engines, fixture loader, fake clock
 ├── fixtures/samples/ example projects (also tutorial content and test data)
 ├── fixtures/segmentation/ annotated sentences for the sentence segmentation
-├── fixtures/crypto/  test vectors for the encryption (Wycheproof, suite 1, passphrases)
+├── fixtures/crypto/  test vectors for the encryption (Wycheproof, suite 1, passphrases, wrapped keys)
 ├── e2e/              Playwright tests (workspace package `@scholion/e2e`, quality.md)
 ├── spikes/           throwaway spikes of M00 (`spikes/crdt` …) and the spike lab (`spikes/lab`), removed in M00-16
 ├── scripts/          repository checks and build scripts (licences, budgets) with their tests
@@ -87,7 +87,7 @@ scholion/
 |---|---|
 | `core` | `loro-crdt`, `zod` and small pure utilities, each named in this row — nothing else |
 | `markdown` | `core` (types), micromark/remark |
-| `crypto` | Web Crypto, `zod` for the schema of the wrapped-keys file, and `hash-wasm` for Argon2id (ADR-0012) — nothing else |
+| `crypto` | Web Crypto, `zod` for the schema of the key file, and `hash-wasm` for Argon2id (ADR-0012) — nothing else |
 | `vault` | `core`, `markdown`, `crypto` |
 | `sync` | `core`, `vault`, `crypto` |
 | `editor` | `core`, `markdown`, ProseMirror/Tiptap |
@@ -134,7 +134,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Export | `docx` library, own LaTeX/Typst/Markdown/HTML writers, typst.ts (WASM) for PDF, optional pandoc.wasm | ADR-007 |
 | Archives | fflate | — |
 | Text diff | diff-match-patch | — |
-| Validation | zod | — |
+| Validation | zod; every module of the app that defines a schema calls `z.config({ jitless: true })` before it, because zod otherwise generates code, which the content security policy forbids and reports | — |
 | Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM (hash-wasm) | ADR-0012 |
 | Internationalisation | Lingui 6 (ICU MessageFormat, PO catalogs) | ADR-009, ADR-0014 |
 | Offline/PWA | vite-plugin-pwa 2 (Workbox 7) | ADR-005, ADR-0014 |

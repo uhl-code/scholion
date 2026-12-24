@@ -1,8 +1,12 @@
 // The known-answer tests, for Node and for every browser engine: each brings its own Web Crypto.
 import { describe, expect, it } from 'vitest';
 import { open, sealWith } from '../envelope.ts';
+import { readKeyFile, signKeyFile, wrap } from '../key-file.ts';
+import { attachmentName, keyFileName } from '../names.ts';
 import { passphraseBytes } from '../passphrase.ts';
 import { importProjectKey } from '../project-key.ts';
+import { recoveryWrappingKey } from '../recovery-key.ts';
+import { unlock } from '../unlock.ts';
 import { sameBytes } from './files.ts';
 import {
   AES_256_GCM,
@@ -10,6 +14,7 @@ import {
   hex,
   HKDF_SHA_256,
   HMAC_SHA_256,
+  KEY_FILES,
   PASSPHRASES,
   SUITE_1,
   toHex,
@@ -80,6 +85,46 @@ export function knownAnswerTests(): void {
 
       const opened = await open(key, vector, file);
       expect(opened.ok && sameBytes(opened.value, contentOf(vector))).toBe(true);
+    });
+  });
+
+  describe('a key file', () => {
+    it.each(KEY_FILES)('ENC-02: opens with the recovery key: $comment', async (vector) => {
+      const { projectId, recoveryKeyText, keyIdentifier, attachment, keyFile } = vector;
+      const read = readKeyFile(new TextEncoder().encode(JSON.stringify(keyFile.content)));
+      if (!read.ok) throw new Error(read.error.code);
+      const noWorker = (): never => {
+        throw new Error('A recovery key needs no Argon2id.');
+      };
+      const known = { identifier: keyIdentifier, copy: undefined };
+      const secret = { recoveryKey: recoveryKeyText };
+      const unlocked = await unlock(noWorker, { projectId, known }, read.value, secret);
+      if (!unlocked.ok) throw new Error(unlocked.error.code);
+      const { key, notice } = unlocked.value;
+      expect(notice).toBeUndefined();
+      expect(unlocked.value.keyFile).toEqual(keyFile.content);
+      expect(await keyFileName(key, projectId)).toBe(keyFile.name);
+      const sha256 = new Uint8Array(await subtle.digest('SHA-256', hex(attachment.content)));
+      expect(await attachmentName(key, sha256)).toBe(attachment.name);
+    });
+
+    it.each(KEY_FILES)('ENC-01: is written as in the fixed vector: $comment', async (vector) => {
+      const { projectId, keyFile } = vector;
+      const { epoch, passphrase, recoveryKey } = keyFile.content;
+      const raw = hex(vector.projectKey);
+      const { memoryKiB, passes, lanes, salt, ...wrapped } = passphrase;
+      const argon2id = { memoryKiB, passes, lanes, salt: hex(salt) };
+      const stretched = hex(vector.passphraseKey);
+      const wrapping = await subtle.importKey('raw', stretched, 'AES-GCM', false, ['encrypt']);
+      const place = { projectId, epoch, revision: passphrase.revision, argon2id };
+      expect(await wrap(wrapping, place, raw, hex(passphrase.nonce))).toEqual(wrapped);
+      const recovery = await recoveryWrappingKey(hex(vector.recoveryKey), ['encrypt']);
+      const other = { ...place, revision: recoveryKey.revision, argon2id: undefined };
+      expect(await wrap(recovery, other, raw, hex(recoveryKey.nonce))).toEqual(recoveryKey);
+      const key = await importProjectKey(raw, epoch);
+      expect(await signKeyFile(key, projectId, { passphrase, recoveryKey })).toEqual(
+        keyFile.content,
+      );
     });
   });
 

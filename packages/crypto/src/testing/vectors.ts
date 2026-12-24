@@ -1,20 +1,14 @@
 // The known answers in fixtures/crypto/ (its README names the sources) and those of two RFCs.
+import keyFiles from '../../../../fixtures/crypto/key-files.json?raw';
 import passphrase from '../../../../fixtures/crypto/passphrase.json?raw';
 import suite1 from '../../../../fixtures/crypto/suite-1.json?raw';
 import wycheproof from '../../../../fixtures/crypto/wycheproof/aes_gcm_test.json?raw';
+import { fromHex as hex, toHex } from '../bytes.ts';
 import type { FileKind } from '../envelope.ts';
+import type { KeyFile } from '../key-file.ts';
 import type { Bytes } from '../result.ts';
 
-export function hex(text: string): Bytes {
-  if (!/^(?:[0-9a-f]{2})*$/u.test(text)) throw new Error(`Not hexadecimal: ${text}`);
-  return Uint8Array.from({ length: text.length / 2 }, (_, index) =>
-    Number.parseInt(text.slice(index * 2, index * 2 + 2), 16),
-  );
-}
-
-export function toHex(bytes: ArrayBuffer | Bytes): string {
-  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+export { hex, toHex };
 
 export interface AeadVector {
   readonly tcId: number;
@@ -95,6 +89,21 @@ export const {
   normalization: PASSPHRASES,
   argon2id: ARGON2ID,
 } = JSON.parse(passphrase) as PassphraseVectors;
+
+export interface KeyFileVector {
+  readonly comment: string;
+  readonly projectId: string;
+  readonly projectKey: string;
+  readonly passphrase: string;
+  readonly passphraseKey: string;
+  readonly recoveryKey: string;
+  readonly recoveryKeyText: string;
+  readonly keyFile: { readonly name: string; readonly content: KeyFile };
+  readonly keyIdentifier: string;
+  readonly attachment: { readonly content: string; readonly name: string };
+}
+
+export const KEY_FILES = JSON.parse(keyFiles) as readonly KeyFileVector[];
 
 /** RFC 5869, appendix A.1 to A.3: the test cases with SHA-256. */
 export const HKDF_SHA_256 = [
