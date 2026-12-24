@@ -455,8 +455,8 @@ def read_key_file(data: bytes) -> KeyFile:
     except ValueError as error:  # also what is raised for text that is not UTF-8
         raise ScholionError("key-file-not-json", f"the key file is not JSON: {error}") from error
     except RecursionError as error:
-        # Python's parser gives up at some thousand levels, far above the 32 that are allowed. Then
-        # nothing of the file is known, not even its version.
+        # Python's parser gives up at some thousand levels (3.14 much later), far above the 32 that
+        # are allowed. Then nothing of the file is known, not even its version.
         raise ScholionError("key-file-too-deep", "the key file has far too many levels") from error
     if not isinstance(content, dict) or content.get("format") != KEY_FILE_FORMAT:
         raise ScholionError("key-file-format", "this is not a Scholion key file")
