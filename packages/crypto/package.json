@@ -9,7 +9,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./argon2id-worker": "./src/argon2id-worker.ts"
+    "./argon2id-worker": "./src/argon2id-worker.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

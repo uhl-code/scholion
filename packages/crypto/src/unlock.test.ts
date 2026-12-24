@@ -155,6 +155,15 @@ describe('unlocking', () => {
     },
   );
 
+  it('ENC-02: opens with the recovery key whatever Argon2id parameters the file has', async () => {
+    for (const passes of [0, 2, 33, 2 ** 32 - 1]) {
+      const changed = { ...keyFile, passphrase: { ...keyFile.passphrase, passes } };
+      const file = valueOf(readKeyFile(valueOf(writeKeyFile(changed))));
+      const opened = valueOf(await unlock(never, UNKNOWN, file, { recoveryKey }));
+      expect(opened.notices).toEqual(['damaged']);
+    }
+  });
+
   // The stand-in derives the same key whatever the parameters are, so with more passes or another
   // salt it is their binding that refuses, not another derivation.
   it.each<[string, (file: KeyFile) => KeyFile]>([

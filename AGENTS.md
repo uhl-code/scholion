@@ -56,6 +56,7 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |
 | `pnpm budgets:check` | Initial JavaScript of the web app (gzip) against its budget in quality.md; reads the last `pnpm build` |
+| `pnpm crypto:reference` | The reference decryptor in Python (`packages/crypto/reference/`) against the fixed vectors and a project that `packages/crypto` has just encrypted; needs Python 3.12 or newer and once per package version PyPI, then cached; CI runs it (encryption.md, "Tests") |
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
 | `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s; the Stop hook runs it) |
 | `pnpm verify` | Types, lint, unit, property and browser tests, build, dependency rules, licences, budgets, formatting — the commit gate |

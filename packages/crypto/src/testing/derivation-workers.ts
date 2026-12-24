@@ -26,7 +26,9 @@ function standIn(derive: (request: DerivationRequest) => Promise<Bytes>): StartW
       },
       postMessage: (request) => {
         void derive(request).then(async (raw) => {
-          const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, request.uses);
+          const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [
+            ...request.uses,
+          ]);
           answerTo({ data: { key, deriveMs: 1 } });
         });
       },

@@ -60,6 +60,11 @@ jobs:
       - name: Bundle budget
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm budgets:check
+      # With the runner's own Python; its packages from PyPI, wheels only, each file held to its hash
+      # (docs/tech/encryption.md#tests). Last, so that none of them could touch the results above.
+      - name: Reference decryptor
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm crypto:reference
 
   tests:
     name: Unit, property and browser tests

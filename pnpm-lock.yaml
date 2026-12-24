@@ -626,6 +626,9 @@ importers:
       '@eslint/js':
         specifier: 'catalog:'
         version: 10.0.1(eslint@10.17.0(supports-color@7.2.0))
+      '@scholion/crypto':
+        specifier: workspace:*
+        version: link:../packages/crypto
       '@scholion/test-utils':
         specifier: workspace:*
         version: link:../packages/test-utils

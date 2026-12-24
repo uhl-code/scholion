@@ -134,6 +134,7 @@ describe('the checks the workflows must run', () => {
         'pnpm depcruise',
         'pnpm licenses:check',
         'pnpm audit',
+        'pnpm crypto:reference',
         'pnpm build',
         'pnpm budgets:check',
         'pnpm test',

@@ -117,6 +117,25 @@ describe('a key file', () => {
     };
     expect(readKeyFile(nested(32)).ok).toBe(true);
     for (const levels of [33, 30_000]) expect(readKeyFile(nested(levels))).toEqual(MALFORMED);
+    // Another version may have more, and what a later member of the same name replaces is gone.
+    const text = new TextDecoder().decode(nested(33));
+    const newer = utf8(text.replace('"formatVersion":1', '"formatVersion":2'));
+    expect(readKeyFile(newer)).toEqual({
+      ok: false,
+      error: { code: 'unsupported-version', version: 2 },
+    });
+    expect(readKeyFile(utf8(text.replace(/\}$/u, ',"note":0}'))).ok).toBe(true);
+  });
+
+  it('ENC-01: is read with whole numbers however they are written', () => {
+    const text = JSON.stringify(KEYS).replace('"formatVersion":1', '"formatVersion":1.0');
+    const passes = `"passes":${String(KEYS.passphrase.passes)}`;
+    expect(text).toContain(passes);
+    const keys = readKeyFile(utf8(text.replace(passes, '"passes":0.5e1')));
+    expect(keys).toMatchObject({
+      ok: true,
+      value: { formatVersion: 1, passphrase: { passes: 5 } },
+    });
   });
 
   it('ENC-01: cannot change what other objects inherit', () => {

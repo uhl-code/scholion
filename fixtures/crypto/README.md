@@ -11,9 +11,11 @@ Known answers for `packages/crypto` ([encryption.md](../../docs/tech/encryption.
 
 The vectors of RFC 5869 (HKDF) and RFC 4231 (HMAC) are short and stand in `packages/crypto/src/testing/vectors.ts`.
 
+The reference decryptor (`packages/crypto/reference/`, M00-09d), written later and from encryption.md alone, computes everything in the three files made for this repository again; `pnpm crypto:reference` runs it, in CI too. Only the two tables of `unicode` need a Python with Unicode 15.1, which is 3.13, and are left out with any other.
+
 ## `suite-1.json`
 
-Computed on 2026-12-23 in Python (`cryptography` 50.0.1, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code, so the two check each other. The reference decryptor of M00-09d, in the repository, will check them again. All values are hexadecimal unless named otherwise.
+Computed on 2026-12-23 in Python (`cryptography` 50.0.1, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code, so the two check each other. All values are hexadecimal unless named otherwise.
 
 - `projectKey`, `epoch`, `salt`, `noncePrefix`, `projectId`, `kind`, `name`: the inputs. The salts are patterns; a real file has random ones.
 - `content`: `{ "hex": … }`, or `{ "counting": n }` for n bytes of which byte i is i mod 251.
