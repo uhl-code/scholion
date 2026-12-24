@@ -145,6 +145,19 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "import type { Page } from '@playwright/test';",
     'export const all = (page: Page) => [chromium, devices, expect, test, playwright, page];',
   ].join('\n'),
+  'packages/crypto/src/argon2id.ts': [
+    "import { argon2id } from 'hash-wasm';",
+    "import { pbkdf2 } from 'hash-wasm';",
+    "import * as everything from 'hash-wasm';",
+    "import { sha256 } from 'hash-wasm/dist/index.esm.js';",
+    "import text from 'hash-wasm/dist/index.esm.js?raw';",
+    "export const later = () => import('hash-wasm');",
+    'export const used = [argon2id, pbkdf2, everything, sha256, text];',
+  ].join('\n'),
+  'packages/crypto/src/argon2id.test.ts': [
+    "import { it } from 'vitest';",
+    "it.only('one', () => import('hash-wasm'));",
+  ].join('\n'),
   'apps/mcp/src/log.ts': ["console.log('started');", "console.error('failed');"].join('\n'),
   'scripts/src/log.ts': "console.log('report');",
 };
@@ -218,6 +231,27 @@ describe('the guards of packages/core', () => {
 
   it('M00-03a allows the clock and randomness outside core', () => {
     expect(reported('packages/vault/src/clock.ts')).toEqual([]);
+  });
+});
+
+describe('the encryption guard', () => {
+  it('M00-09c takes nothing but argon2id from hash-wasm', () => {
+    const rule = '@typescript-eslint/no-restricted-imports';
+    expect(reported('packages/crypto/src/argon2id.ts', rule)).toEqual([
+      `2:${rule}`,
+      `3:${rule}`,
+      `4:${rule}`,
+    ]);
+    expect(reported('packages/crypto/src/argon2id.ts', 'no-restricted-syntax')).toEqual([
+      '6:no-restricted-syntax',
+    ]);
+  });
+
+  it('M00-09c keeps the encryption guard and the test guards in the tests of crypto', () => {
+    expect(reported('packages/crypto/src/argon2id.test.ts', 'no-restricted-syntax')).toEqual([
+      '2:no-restricted-syntax',
+      '2:no-restricted-syntax',
+    ]);
   });
 });
 

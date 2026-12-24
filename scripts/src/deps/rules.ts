@@ -157,8 +157,12 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     comment: 'The import resolves to no file; a workspace package must be declared to be linked',
     severity: 'error',
     from: {},
-    // Vite plugin modules such as virtual:pwa-register (M00-07) exist only inside the build.
-    to: { couldNotResolve: true, pathNot: '^virtual:' },
+    // Vite plugin modules such as virtual:pwa-register (M00-07) exist only inside the build, and
+    // the resolver does not find an entry of `exports` once a Vite query follows it.
+    to: {
+      couldNotResolve: true,
+      pathNot: ['^virtual:', String.raw`^@scholion/crypto/argon2id-worker\?worker&url$`],
+    },
   },
   {
     name: 'no-undeclared-dependency',
@@ -222,6 +226,28 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     severity: 'error',
     from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT] },
     to: { path: TEST_SUPPORT },
+  },
+  {
+    // hash-wasm also has hashes, HMAC and PBKDF2, which the app takes from Web Crypto or not at all.
+    // The lab compares it with other builds until M00-16 removes it.
+    name: 'hash-wasm-only-for-argon2id',
+    comment:
+      'Only packages/crypto/src/argon2id.ts and its test import hash-wasm (docs/decisions/0012-encryption.md)',
+    severity: 'error',
+    from: { pathNot: [String.raw`^packages/crypto/src/argon2id(\.test)?\.ts$`, '^spikes/lab/'] },
+    to: { path: npmPath(['hash-wasm']) },
+  },
+  {
+    // Outside its worker, Argon2id would block the thread and leave traces of the passphrase and
+    // the key in memory that nothing frees.
+    name: 'argon2id-only-in-its-worker',
+    comment:
+      'Nothing imports the Argon2id worker or what it runs: an app starts it by its URL, `…/argon2id-worker?worker&url` (docs/tech/encryption.md#cryptography)',
+    severity: 'error',
+    from: {
+      pathNot: [TEST_FILE, TEST_SUPPORT, String.raw`^packages/crypto/src/argon2id-worker\.ts$`],
+    },
+    to: { path: String.raw`^packages/crypto/src/argon2id(-worker)?\.ts$` },
   },
   {
     // Build configuration is exempt from the npm and built-in limits of its row; imported from

@@ -1,4 +1,5 @@
 // The known answers in fixtures/crypto/ (its README names the sources) and those of two RFCs.
+import passphrase from '../../../../fixtures/crypto/passphrase.json?raw';
 import suite1 from '../../../../fixtures/crypto/suite-1.json?raw';
 import wycheproof from '../../../../fixtures/crypto/wycheproof/aes_gcm_test.json?raw';
 import type { FileKind } from '../envelope.ts';
@@ -66,6 +67,34 @@ export function contentOf({ content }: Suite1Vector): Bytes {
   for (let index = 0; index < bytes.length; index += 1) bytes[index] = index % 251;
   return bytes;
 }
+
+interface PassphraseVectors {
+  /** All characters of one version, and those that normalization changes or moves. */
+  readonly unicode: Readonly<
+    Record<'assigned' | 'normalized', { readonly count: number; readonly sha256: string }>
+  >;
+  readonly normalization: readonly {
+    readonly comment: string;
+    readonly typed: string;
+    readonly utf8: string;
+  }[];
+  readonly argon2id: readonly {
+    readonly comment: string;
+    readonly typed: string;
+    readonly utf8: string;
+    readonly salt: string;
+    readonly memoryKiB: number;
+    readonly passes: number;
+    readonly lanes: number;
+    readonly key: string;
+  }[];
+}
+
+export const {
+  unicode: UNICODE_15_1,
+  normalization: PASSPHRASES,
+  argon2id: ARGON2ID,
+} = JSON.parse(passphrase) as PassphraseVectors;
 
 /** RFC 5869, appendix A.1 to A.3: the test cases with SHA-256. */
 export const HKDF_SHA_256 = [

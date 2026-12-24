@@ -54,9 +54,15 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     },
   },
   'packages/crypto': {
-    dependencies: ['zod', 'left-pad'],
+    dependencies: ['zod', 'left-pad', 'hash-wasm'],
     files: {
       'index.ts': 'export const CRYPTO = 1;',
+      'uses-argon2id.ts': "export { stretch } from './argon2id.ts';",
+      'uses-worker.ts': "import './argon2id-worker.ts';",
+      'argon2id-worker.ts': "export { stretch } from './argon2id.ts';",
+      'argon2id.ts': "export { argon2id as stretch } from 'hash-wasm';",
+      'argon2id.test.ts': "export { argon2id } from 'hash-wasm';",
+      'uses-hash-wasm.ts': "export { sha256 } from 'hash-wasm';",
       'uses-zod.ts': "export { z } from 'zod';",
       'uses-left-pad.ts': "export { pad } from 'left-pad';",
       'node_modules_shim.ts': "export { pad } from 'left-pad';",
@@ -71,6 +77,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       '@scholion/scripts',
       '@scholion/lab',
       'react',
+      'hash-wasm',
     ],
     devDependencies: ['@scholion/test-utils', 'vitest'],
     files: {
@@ -78,6 +85,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'view.ts': "export { view } from 'react';",
       'uses-core.ts': "export { APP } from '@scholion/core';",
       'relative-core.ts': "export { APP } from '../../core/src/index.ts';",
+      'uses-hash-wasm.ts': "export { argon2id } from 'hash-wasm';",
       'uses-app.ts': "export { WEB } from '@scholion/web';",
       'uses-scripts.ts': "export { CHECK } from '@scholion/scripts';",
       'uses-lab.ts': "export { LAB } from '@scholion/lab';",
@@ -128,11 +136,14 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       '@scholion/core',
       '@scholion/ui',
       '@scholion/vault',
+      '@scholion/crypto',
       '@scholion/mcp',
       '@scholion/lab',
     ],
     devDependencies: ['@scholion/test-utils', 'vite'],
     files: {
+      'uses-worker.ts': "import '@scholion/crypto/argon2id-worker';",
+      'worker-url.ts': "export { default } from '@scholion/crypto/argon2id-worker?worker&url';",
       'index.ts': [
         "export { APP } from '@scholion/core';",
         "export { view } from '@scholion/ui';",
@@ -179,7 +190,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
     },
   },
   'spikes/lab': {
-    dependencies: ['@scholion/core', '@scholion/web'],
+    dependencies: ['@scholion/core', '@scholion/web', 'hash-wasm'],
     devDependencies: ['@scholion/test-utils'],
     files: {
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
@@ -187,11 +198,12 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'index.ts': "export { APP } from '@scholion/core';\nexport const LAB = 1;",
       'uses-app.ts': "export { WEB } from '@scholion/web';",
       'relative-core.ts': "export { APP } from '../../../packages/core/src/index.ts';",
+      'uses-hash-wasm.ts': "export { argon2id } from 'hash-wasm';",
     },
   },
 };
 
-const NPM_PACKAGES = ['zod', 'left-pad', 'react', 'vitest', 'vite', 'fast-check'];
+const NPM_PACKAGES = ['zod', 'left-pad', 'react', 'vitest', 'vite', 'fast-check', 'hash-wasm'];
 
 function manifestName(dir: string): string {
   return `@scholion/${path.basename(dir)}`;
@@ -235,7 +247,11 @@ function fillFixture(root: string): void {
       JSON.stringify({
         name: manifestName(dir),
         type: 'module',
-        exports: { '.': './src/index.ts', './testing': './src/testing/index.ts' },
+        exports: {
+          '.': './src/index.ts',
+          './testing': './src/testing/index.ts',
+          './argon2id-worker': './src/argon2id-worker.ts',
+        },
         dependencies: version(dependencies),
         devDependencies: version(devDependencies),
       }),
@@ -311,6 +327,33 @@ describe('the dependency rules on a fixture workspace', () => {
     ]);
     expect(reported('packages/core/src/uses-zod.ts')).toEqual([]);
     expect(reported('packages/crypto/src/uses-zod.ts')).toEqual([]);
+  });
+
+  it('M00-09c only the Argon2id module of crypto and the lab import hash-wasm', () => {
+    for (const file of [
+      'packages/crypto/src/uses-hash-wasm.ts',
+      'packages/vault/src/uses-hash-wasm.ts',
+    ]) {
+      expect(reported(file), file).toEqual([
+        'hash-wasm-only-for-argon2id → node_modules/hash-wasm/index.js',
+      ]);
+    }
+    expect(reported('packages/crypto/src/argon2id.ts')).toEqual([]);
+    expect(reported('packages/crypto/src/argon2id.test.ts')).toEqual([]);
+    expect(reported('spikes/lab/src/uses-hash-wasm.ts')).toEqual([]);
+  });
+
+  it('M00-09c nothing runs Argon2id outside its worker', () => {
+    expect(reported('packages/crypto/src/uses-argon2id.ts')).toEqual([
+      'argon2id-only-in-its-worker → packages/crypto/src/argon2id.ts',
+    ]);
+    for (const file of ['packages/crypto/src/uses-worker.ts', 'apps/web/src/uses-worker.ts']) {
+      expect(reported(file), file).toEqual([
+        'argon2id-only-in-its-worker → packages/crypto/src/argon2id-worker.ts',
+      ]);
+    }
+    expect(reported('packages/crypto/src/argon2id-worker.ts')).toEqual([]);
+    expect(reported('apps/web/src/worker-url.ts')).toEqual([]);
   });
 
   it('M00-03b rejects Node built-ins in core outside its tests', () => {
@@ -524,6 +567,11 @@ describe('the dependency rules on a fixture workspace', () => {
       'scripts/src/uses-lab.ts',
       'spikes/lab/src/uses-app.ts',
       'spikes/lab/src/relative-core.ts',
+      'packages/crypto/src/uses-argon2id.ts',
+      'packages/crypto/src/uses-worker.ts',
+      'apps/web/src/uses-worker.ts',
+      'packages/crypto/src/uses-hash-wasm.ts',
+      'packages/vault/src/uses-hash-wasm.ts',
       'spikes/lab/src/uses-test-utils.ts',
     ]);
     expect(violations.filter(({ from }) => !expected.has(from))).toEqual([]);

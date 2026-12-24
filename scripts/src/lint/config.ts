@@ -76,6 +76,14 @@ const CORE_SYNTAX = [
   { selector: "CallExpression[callee.name='Date']", message: DETERMINISM },
 ];
 
+const ONLY_ARGON2ID =
+  'Only argon2id, by a static import from the package itself; everything else comes from Web Crypto (ADR-0012).';
+
+/** `import('hash-wasm')`, whose result the import rule cannot follow. */
+const CRYPTO_SYNTAX = [
+  { selector: 'ImportExpression[source.value=/^hash-wasm/]', message: ONLY_ARGON2ID },
+];
+
 const FOCUSED = '`.only`, `.skip` and `.fixme` never reach a commit (.claude/rules/tests.md).';
 
 /** `it.only`, `describe.skip`, `test.fixme`, `test.describe.only` … in Vitest and Playwright. */
@@ -188,12 +196,31 @@ export function createLintConfig(root: string): Linter.Config[] {
       },
     },
     {
+      // hash-wasm also has hashes, HMAC and PBKDF2: those come from Web Crypto or not at all.
+      files: ['packages/crypto/**'],
+      rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [{ name: 'hash-wasm', allowImportNames: ['argon2id'], message: ONLY_ARGON2ID }],
+            // A file of the package only as text, as the test that pins its WebAssembly reads it.
+            patterns: [{ regex: String.raw`^hash-wasm/(?!.*\?raw$)`, message: ONLY_ARGON2ID }],
+          },
+        ],
+        'no-restricted-syntax': ['error', ...CRYPTO_SYNTAX],
+      },
+    },
+    {
       files: TEST_FILES,
       rules: { 'no-restricted-syntax': ['error', ...TEST_SYNTAX] },
     },
     {
       files: TEST_FILES.map((pattern) => `packages/core/${pattern}`),
       rules: { 'no-restricted-syntax': ['error', ...CORE_SYNTAX, ...TEST_SYNTAX] },
+    },
+    {
+      files: TEST_FILES.map((pattern) => `packages/crypto/${pattern}`),
+      rules: { 'no-restricted-syntax': ['error', ...CRYPTO_SYNTAX, ...TEST_SYNTAX] },
     },
     {
       // e2e/ has no React; Playwright's fixtures receive a function named `use`, which the hooks

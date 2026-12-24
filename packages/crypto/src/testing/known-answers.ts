@@ -1,6 +1,7 @@
 // The known-answer tests, for Node and for every browser engine: each brings its own Web Crypto.
 import { describe, expect, it } from 'vitest';
 import { open, sealWith } from '../envelope.ts';
+import { passphraseBytes } from '../passphrase.ts';
 import { importProjectKey } from '../project-key.ts';
 import { sameBytes } from './files.ts';
 import {
@@ -9,6 +10,7 @@ import {
   hex,
   HKDF_SHA_256,
   HMAC_SHA_256,
+  PASSPHRASES,
   SUITE_1,
   toHex,
 } from './vectors.ts';
@@ -78,6 +80,12 @@ export function knownAnswerTests(): void {
 
       const opened = await open(key, vector, file);
       expect(opened.ok && sameBytes(opened.value, contentOf(vector))).toBe(true);
+    });
+  });
+
+  describe('a typed passphrase', () => {
+    it.each(PASSPHRASES)('ENC-02: gives the bytes of the fixed vector: $comment', (vector) => {
+      expect(toHex(passphraseBytes(vector.typed))).toBe(vector.utf8);
     });
   });
 }
