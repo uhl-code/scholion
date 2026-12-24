@@ -79,9 +79,10 @@ const CORE_SYNTAX = [
 const ONLY_ARGON2ID =
   'Only argon2id, by a static import from the package itself; everything else comes from Web Crypto (ADR-0012).';
 
-/** `import('hash-wasm')`, whose result the import rule cannot follow. */
+/** `import('hash-wasm')`, whose result the import rule cannot follow, or a name it cannot read. */
 const CRYPTO_SYNTAX = [
   { selector: 'ImportExpression[source.value=/^hash-wasm/]', message: ONLY_ARGON2ID },
+  { selector: "ImportExpression[source.type!='Literal']", message: ONLY_ARGON2ID },
 ];
 
 const FOCUSED = '`.only`, `.skip` and `.fixme` never reach a commit (.claude/rules/tests.md).';

@@ -10,19 +10,19 @@ export type NewPassphraseError =
   | { readonly code: 'unsupported-character' };
 
 /**
- * Soft hyphen, zero-width space, word joiner, byte order mark and the marks and controls for the
- * direction of text. They come along with pasted text, and nobody sees them.
+ * Soft hyphen, zero-width space, joiners, word joiner, byte order mark, the marks and controls for
+ * the direction of text, and variation selectors. Pasted text brings them along, and keyboards
+ * differ in whether they send them: a heart may come with or without the selector for its look.
  */
-const INVISIBLE = /[\u00AD\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/gu;
+const INVISIBLE =
+  // eslint-disable-next-line no-misleading-character-class -- escaped, because each is meant alone
+  /[\u00AD\u061C\u180B-\u180D\u180F\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFE00-\uFE0F\uFEFF\u{E0100}-\u{E01EF}]/gu;
 
-/** Control characters, line separators and halves of surrogate pairs. */
-const NOT_TEXT = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}]/u;
 /**
- * The other characters that show nothing, such as the Hangul filler. Joiners and variation
- * selectors stay, because scripts and emoji need them.
+ * Control characters, line separators, halves of surrogate pairs and the other characters that
+ * show nothing, such as the Hangul filler.
  */
-// eslint-disable-next-line no-misleading-character-class -- escaped, because each is meant alone
-const UNSEEN = /(?![\u200C\u200D\u180B-\u180F\uFE00-\uFE0F\u{E0100}-\u{E01EF}])\p{DI}/u;
+const NOT_VISIBLE_TEXT = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{DI}]/u;
 
 /** The text whose bytes are stretched, for a new passphrase and for an entered one alike. */
 export function normalizePassphrase(typed: string): string {
@@ -40,7 +40,7 @@ export function normalizePassphrase(typed: string): string {
  */
 export function checkNewPassphrase(typed: string): Result<string, NewPassphraseError> {
   const normalized = normalizePassphrase(typed);
-  if ([NOT_TEXT, UNSEEN, NOT_IN_UNICODE_15_1].some((refused) => refused.test(normalized))) {
+  if ([NOT_VISIBLE_TEXT, NOT_IN_UNICODE_15_1].some((refused) => refused.test(normalized))) {
     return failure({ code: 'unsupported-character' });
   }
   return normalized === '' ? failure({ code: 'empty' }) : success(normalized);
