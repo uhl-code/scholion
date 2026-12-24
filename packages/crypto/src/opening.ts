@@ -63,11 +63,51 @@ export interface Opened extends Opener {
   readonly source: KeyFile;
 }
 
+/** What the user has to be told after a project was opened. */
+export type KeyFileNotice =
+  /**
+   * The secret they entered opens, but does not count any more: it was replaced on another device,
+   * or an older file came back. They enter the newer one or set it anew; until then nothing is
+   * stored. Refusing it would lock out an owner whose secrets someone else has replaced.
+   */
+  | 'secret-outdated'
+  /**
+   * The entry of the other method was changed or damaged and will probably not open. They set it
+   * anew or, if there is a `keyFile`, have the state put back that this device kept.
+   */
+  | 'damaged'
+  /** The other method has another secret than this device knew, set on another device. */
+  | 'other-replaced';
+
+/** Opens the project with `secret` and merges its key file with the copy of this device. */
+export async function openAndMerge(
+  startWorker: StartWorker,
+  project: LockedProject,
+  keyFile: KeyFile,
+  secret: Secret,
+  uses: readonly WrappingUse[],
+): Promise<Result<Opened & Merged & { readonly notices: readonly KeyFileNotice[] }, UnlockError>> {
+  const opened = await openWith(startWorker, project, keyFile, secret, uses);
+  if (!opened.ok) return opened;
+  const merged = await merge(project, keyFile, opened.value);
+  return success({ ...opened.value, ...merged, notices: noticesOf(opened.value, merged) });
+}
+
+function noticesOf({ method, wrapped }: Opened, merged: Merged): KeyFileNotice[] {
+  const other = otherThan(method);
+  const known = merged.copy?.[other].wrappedKey;
+  const notices: KeyFileNotice[] = [];
+  if (merged[method]?.wrappedKey !== wrapped.wrappedKey) notices.push('secret-outdated');
+  if (!merged.intact) notices.push('damaged');
+  if (known !== undefined && merged[other]?.wrappedKey !== known) notices.push('other-replaced');
+  return notices;
+}
+
 /**
- * Tries the project's file and the copy of this device, the newer entry first. The answer does not
- * depend on the order: a file with another key counts for nothing if the copy opens.
+ * Tries the project's file and the copy of this device, the newer entry first. If the
+ * same passphrase was set twice, both open, and the older entry would look outdated.
  */
-export async function openWith(
+async function openWith(
   startWorker: StartWorker,
   { projectId, known }: LockedProject,
   keyFile: KeyFile,
@@ -112,21 +152,23 @@ function opensAlike(method: Method, one: KeyFile, other: KeyFile): boolean {
   return first === second;
 }
 
-export interface Reconciled {
+export interface Merged {
   /** Whether the project's file is genuine. */
   readonly intact: boolean;
   /** The copy of this device, if it is genuine. */
   readonly copy: KeyFile | undefined;
+  /** Both files, for the members that this version does not know. */
+  readonly base: KeyFile;
   /** The newest entry that is known to open; undefined if none is. */
   readonly passphrase: Entries['passphrase'] | undefined;
   readonly recoveryKey: Entries['recoveryKey'] | undefined;
 }
 
-export async function reconcile(
+async function merge(
   { projectId, known }: LockedProject,
   keyFile: KeyFile,
   { key, method, source }: Opened,
-): Promise<Reconciled> {
+): Promise<Merged> {
   const intact = await hasGenuineMac(key, projectId, keyFile);
   const kept = known?.copy;
   const copy = kept !== undefined && (await hasGenuineMac(key, projectId, kept)) ? kept : undefined;
@@ -136,6 +178,7 @@ export async function reconcile(
   return {
     intact,
     copy,
+    base: { ...copy, ...keyFile },
     passphrase: newest(filesFor('passphrase').map(({ passphrase }) => passphrase)),
     recoveryKey: newest(filesFor('recoveryKey').map(({ recoveryKey }) => recoveryKey)),
   };

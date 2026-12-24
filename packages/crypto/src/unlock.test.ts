@@ -63,7 +63,7 @@ describe('a new project key', () => {
   it.each(SECRETS)('ENC-02: opens with %s, after its file was stored', async (_, secret) => {
     const stored = valueOf(readKeyFile(valueOf(writeKeyFile(keyFile))));
     const opened = await openWith(stored, secret);
-    expect(opened.notice).toBeUndefined();
+    expect(opened.notices).toEqual([]);
     expect(opened.key.epoch).toBe(0);
     expect(await keyFileName(opened.key, projectId)).toBe(await keyFileName(key, projectId));
     const file = await seal(key, PLACE, contentOfLength(100));
@@ -195,7 +195,7 @@ describe('unlocking', () => {
     // The entry of the recovery key is as it was, which opens and tells of the other one.
     const withRecoveryKey = await unlock(never, UNKNOWN, changed, { recoveryKey });
     if (what === 'more passes' || what === 'another salt') {
-      expect(valueOf(withRecoveryKey).notice).toBe('damaged');
+      expect(valueOf(withRecoveryKey).notices).toEqual(['damaged']);
     } else expect(withRecoveryKey).toEqual(NOT_OPENED);
   });
 
@@ -221,7 +221,7 @@ describe('unlocking', () => {
       expect(refused).toEqual({ ok: false, error: { code: 'another-key' } });
     }
     expect(valueOf(await unlock(parametersIgnored, UNKNOWN, swapped, secret))).toMatchObject({
-      notice: undefined,
+      notices: [],
       keyFile: swapped,
     });
   });
@@ -231,7 +231,7 @@ describe('unlocking', () => {
     for (const swapped of [elsewhere.keyFile, (await create()).keyFile, (await create()).keyFile]) {
       for (const [, secret] of SECRETS) {
         const opened = await openWith(swapped, secret);
-        expect(opened).toMatchObject({ notice: 'damaged', keyFile });
+        expect(opened).toMatchObject({ notices: ['damaged'], keyFile });
         expect(await keyIdentifier(opened.key, projectId)).toBe(identifier);
       }
     }
@@ -243,9 +243,9 @@ describe('unlocking', () => {
     ['the mac', { ...keyFile, mac: '00'.repeat(32) }, { recoveryKey }],
   ])('ENC-02: tells at once that %s was changed or damaged', async (_, file, secret) => {
     const first = valueOf(await unlock(parametersIgnored, UNKNOWN, file, secret));
-    expect(first).toMatchObject({ notice: 'damaged', keyFile: undefined });
+    expect(first).toMatchObject({ notices: ['damaged'], keyFile: undefined });
     // A device with a copy can put it right.
-    expect(await openWith(file, secret)).toMatchObject({ notice: 'damaged', keyFile });
+    expect(await openWith(file, secret)).toMatchObject({ notices: ['damaged'], keyFile });
   });
 
   // What Argon2id gives is overwritten in the worker (argon2id-worker.test.ts).
@@ -263,7 +263,7 @@ describe('unlocking', () => {
       const { passphrase } = vector;
       const project = { projectId: vector.projectId, known: undefined };
       const opened = await unlock(argon2idHere, project, vector.keyFile.content, { passphrase });
-      expect(valueOf(opened)).toMatchObject({ notice: undefined, keyFile: vector.keyFile.content });
+      expect(valueOf(opened)).toMatchObject({ notices: [], keyFile: vector.keyFile.content });
       expect(await keyIdentifier(valueOf(opened).key, vector.projectId)).toBe(vector.keyIdentifier);
     },
     30_000,
@@ -272,18 +272,18 @@ describe('unlocking', () => {
 
 describe('a changed passphrase', () => {
   const change = async (current: Secret, file = keyFile, project = PROJECT): Promise<KeyFile> =>
-    valueOf(await changePassphrase(parametersIgnored, project, file, current, NEW));
+    valueOf(await changePassphrase(parametersIgnored, project, file, current, NEW)).keyFile;
 
   it.each(SECRETS)('ENC-02: given %s, opens every file as it was', async (_, current) => {
     const file = await seal(key, PLACE, contentOfLength(70_000));
     const changed = await change(current);
     const project = knownWith(changed);
     const opened = await openWith(changed, { passphrase: NEW }, project);
-    expect(opened.notice).toBeUndefined();
+    expect(opened.notices).toEqual([]);
     expect(valueOf(await open(opened.key, PLACE, file))).toEqual(contentOfLength(70_000));
     const old = { passphrase: PASSPHRASE };
     expect(await unlock(parametersIgnored, project, changed, old)).toEqual(NOT_OPENED);
-    expect((await openWith(changed, { recoveryKey }, project)).notice).toBeUndefined();
+    expect((await openWith(changed, { recoveryKey }, project)).notices).toEqual([]);
   });
 
   it('ENC-02: changes its own entry in the key file and nothing else', async () => {
@@ -308,7 +308,7 @@ describe('a changed passphrase', () => {
       const repaired = await change({ recoveryKey }, damaged('passphrase'), knownWith(copy));
       expect(repaired.passphrase.revision).toBe(2);
       const opened = await openWith(repaired, { passphrase: NEW }, knownWith(repaired));
-      expect(opened.notice).toBeUndefined();
+      expect(opened.notices).toEqual([]);
     }
   });
 
@@ -389,7 +389,7 @@ describe('a replaced recovery key', () => {
       expect(replaced.recoveryKey).not.toBe(recoveryKey);
       const project = knownWith(replaced.keyFile);
       const fresh = { recoveryKey: replaced.recoveryKey };
-      expect((await openWith(replaced.keyFile, fresh, project)).notice).toBeUndefined();
+      expect((await openWith(replaced.keyFile, fresh, project)).notices).toEqual([]);
       expect(await unlock(never, project, replaced.keyFile, { recoveryKey })).toEqual(NOT_OPENED);
       expect(replaced.keyFile.passphrase).toEqual(keyFile.passphrase);
       expect(replaced.keyFile.recoveryKey.revision).toBe(2);
@@ -402,7 +402,7 @@ describe('a replaced recovery key', () => {
       damaged('recoveryKey'),
     );
     for (const secret of [{ passphrase: PASSPHRASE }, { recoveryKey: fresh }]) {
-      expect((await openWith(file, secret, knownWith(file))).notice).toBeUndefined();
+      expect((await openWith(file, secret, knownWith(file))).notices).toEqual([]);
     }
   });
 

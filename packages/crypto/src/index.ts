@@ -12,15 +12,22 @@ export {
 } from './header.ts';
 export { type KeyFile, type KeyFileError, readKeyFile, writeKeyFile } from './key-file.ts';
 export { attachmentName, hasKeyIdentifier, keyFileName, keyIdentifier } from './names.ts';
-export type { KnownKey, KnownProject, LockedProject, Secret, UnlockError } from './opening.ts';
+export type {
+  KeyFileNotice,
+  KnownKey,
+  KnownProject,
+  LockedProject,
+  Secret,
+  UnlockError,
+} from './opening.ts';
 export { checkNewPassphrase, type NewPassphraseError, normalizePassphrase } from './passphrase.ts';
 export type { DerivationError, DerivationWorker, StartWorker } from './passphrase-key.ts';
 export type { ProjectKey } from './project-key.ts';
 export type { Bytes, Result } from './result.ts';
 export {
+  type Changed,
   changePassphrase,
   createProjectKey,
-  type KeyFileNotice,
   type NewProjectKey,
   replaceRecoveryKey,
   type RewriteError,

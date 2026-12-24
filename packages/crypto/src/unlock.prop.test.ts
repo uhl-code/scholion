@@ -8,6 +8,7 @@ import type { KnownProject, Secret } from './opening.ts';
 import { parametersIgnored as startWorker } from './testing/derivation-workers.ts';
 import { PLACE } from './testing/files.ts';
 import {
+  type Changed,
   changePassphrase,
   createProjectKey,
   replaceRecoveryKey,
@@ -102,31 +103,39 @@ it(
             const entry = { ...own.folder[each.method], wrappedKey: '00'.repeat(48) };
             own.folder = { ...own.folder, [each.method]: entry };
           } else {
-            const { notice, keyFile } = await own.unlock(each.current);
+            const { notices, keyFile } = await own.unlock(each.current);
             const before = own.secrets;
-            if (notice === undefined && keyFile === undefined) throw new Error('Nothing to store.');
+            if (notices.length === 0 && keyFile === undefined) throw new Error('Nothing to store.');
             if (keyFile !== undefined) {
               const secrets = secretsOf(keyFile);
-              if (notice === undefined) expect(secrets).toEqual(before);
+              if (notices.length === 0) expect(secrets).toEqual(before);
               expect(secrets[each.current]).toEqual(before[each.current]);
               own.store(keyFile, secrets);
             }
             if (each.kind === 'unlock') continue;
 
+            /** Stores the file and checks that nothing in it is new to the user without a notice. */
+            const adopt = ({ keyFile: file, notices: told }: Changed): void => {
+              const other = each.method === 'passphrase' ? 'recoveryKey' : 'passphrase';
+              const reason = each.current === other ? 'secret-outdated' : 'other-replaced';
+              const [secrets, believed] = [secretsOf(file), own.secrets];
+              if (!told.includes(reason)) expect(secrets[other]).toEqual(believed[other]);
+              own.store(file, secrets);
+            };
             const secret = own.secrets[each.current];
             if (each.method === 'passphrase') {
               const passphrase = `passphrase ${String(number)} of ${String(each.device)}`;
               const { project, folder } = own;
               const file = await changePassphrase(startWorker, project, folder, secret, passphrase);
               if (!file.ok) throw new Error(file.error.code);
-              notebook.set(file.value.passphrase.wrappedKey, { passphrase });
-              own.store(file.value, secretsOf(file.value));
+              notebook.set(file.value.keyFile.passphrase.wrappedKey, { passphrase });
+              adopt(file.value);
             } else {
               const made = await replaceRecoveryKey(startWorker, own.project, own.folder, secret);
               if (!made.ok) throw new Error(made.error.code);
               const { keyFile: file, recoveryKey } = made.value;
               notebook.set(file.recoveryKey.wrappedKey, { recoveryKey });
-              own.store(file, secretsOf(file));
+              adopt(made.value);
             }
             written.push(own.folder);
           }
@@ -136,7 +145,7 @@ it(
           for (const secret of Object.values(secretsOf(copy))) {
             const project = { projectId, known: undefined };
             const result = await unlock(startWorker, project, copy, secret);
-            expect(result).toMatchObject({ ok: true, value: { notice: undefined } });
+            expect(result).toMatchObject({ ok: true, value: { notices: [] } });
           }
         }
       }),
