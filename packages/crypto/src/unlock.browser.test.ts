@@ -31,14 +31,14 @@ it('ENC-02: a project opens with its passphrase and recovery key, also after bot
     await changePassphrase(start, project, created.keyFile, FIRST, SECOND.passphrase),
   );
   const { keyFile, recoveryKey } = valueOf(
-    await replaceRecoveryKey(start, project, changed, SECOND),
+    await replaceRecoveryKey(start, project, changed.keyFile, SECOND),
   );
 
   project = { projectId, known: { identifier, copy: keyFile } };
 
   for (const secret of [SECOND, { recoveryKey }]) {
-    const { key, notice } = valueOf(await unlock(start, project, keyFile, secret));
-    expect(notice).toBeUndefined();
+    const { key, notices } = valueOf(await unlock(start, project, keyFile, secret));
+    expect(notices).toEqual([]);
     expect(valueOf(await open(key, PLACE, file))).toEqual(contentOfLength(1_000));
   }
   for (const old of [FIRST, { recoveryKey: created.recoveryKey }]) {
@@ -54,7 +54,7 @@ it.each(KEY_FILES)(
   async ({ projectId: id, passphrase, keyFile: { content }, keyIdentifier: identifier }) => {
     const project = { projectId: id, known: { identifier, copy: undefined } };
     const opened = await unlock(startArgon2idWorker, project, content, { passphrase });
-    expect(valueOf(opened)).toMatchObject({ notice: undefined, keyFile: content });
+    expect(valueOf(opened)).toMatchObject({ notices: [], keyFile: content });
   },
   30_000,
 );

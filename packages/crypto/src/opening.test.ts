@@ -31,7 +31,7 @@ const P3 = { passphrase: 'passphrase 3' };
 const R1 = { recoveryKey: first.recoveryKey };
 
 const changed = async (file: KeyFile, current: Secret, to: typeof P1): Promise<KeyFile> =>
-  valueOf(await changePassphrase(startWorker, keeping(file), file, current, to.passphrase));
+  valueOf(await changePassphrase(startWorker, keeping(file), file, current, to.passphrase)).keyFile;
 const replaced = async (
   file: KeyFile,
   current: Secret,
@@ -59,14 +59,14 @@ describe('two devices that changed different entries of the same file', () => {
     expect(keyFile.recoveryKey).toEqual(newRecoveryKey.keyFile.recoveryKey);
     for (const each of merged) expect(each.keyFile).toEqual(keyFile);
     // Told is who did not make the change of the entry that they did not use.
-    expect(merged.map(({ notice }) => notice)).toEqual([
-      'other-replaced',
-      undefined,
-      undefined,
-      'other-replaced',
+    expect(merged.map(({ notices }) => notices)).toEqual([
+      ['other-replaced'],
+      [],
+      [],
+      ['other-replaced'],
     ]);
     for (const secret of [P2, R2]) {
-      expect((await opened(keyFile, keyFile, secret)).notice).toBeUndefined();
+      expect((await opened(keyFile, keyFile, secret)).notices).toEqual([]);
     }
   });
 });
@@ -79,21 +79,96 @@ describe('two devices that changed the same entry', () => {
       await opened(two.keyFile, one.keyFile, P1),
     ];
     expect(a.keyFile).toEqual(b.keyFile);
-    expect([a.notice, b.notice].toSorted()).toEqual(['other-replaced', undefined]);
-    const loser = a.notice === undefined ? two : one;
+    expect([...a.notices, ...b.notices]).toEqual(['other-replaced']);
+    const loser = a.notices.length === 0 ? two : one;
     const { recoveryKey } = loser;
     const late = await opened(loser.keyFile, loser === one ? two.keyFile : one.keyFile, {
       recoveryKey,
     });
-    expect(late).toMatchObject({ notice: 'secret-replaced', keyFile: undefined });
+    expect(late).toMatchObject({ notices: ['secret-outdated'], keyFile: undefined });
+  });
+});
+
+describe('a secret that was replaced on another device', () => {
+  it('ENC-02: opens a device that still has the old copy, and is told to be outdated', async () => {
+    for (const [file, old] of [
+      [newPassphrase, P1],
+      [newRecoveryKey.keyFile, R1],
+    ] as const) {
+      const late = await opened(first.keyFile, file, old);
+      expect(late).toMatchObject({ notices: ['secret-outdated'], keyFile: undefined });
+    }
+  });
+
+  it('ENC-02: does not lock out an owner when someone else has replaced both', async () => {
+    const taken = await replaced(await changed(first.keyFile, P1, P2), P2);
+    const both = ['secret-outdated', 'other-replaced'];
+    for (const secret of [P1, R1]) {
+      expect((await opened(first.keyFile, taken.keyFile, secret)).notices).toEqual(both);
+    }
+    const project = keeping(first.keyFile);
+    const change = valueOf(
+      await changePassphrase(startWorker, project, taken.keyFile, P1, P3.passphrase),
+    );
+    expect(change.notices).toEqual(both);
+    const again = await replaced(change.keyFile, P3);
+    for (const secret of [P3, { recoveryKey: again.recoveryKey }]) {
+      expect((await opened(again.keyFile, taken.keyFile, secret)).notices).toEqual([]);
+    }
+  });
+
+  it('ENC-02: is told also when the file arrives just before a change', async () => {
+    const project = keeping(first.keyFile);
+    const { keyFile } = newRecoveryKey;
+    const change = await changePassphrase(startWorker, project, keyFile, P1, P2.passphrase);
+    expect(valueOf(change).notices).toEqual(['other-replaced']);
+    const again = await replaceRecoveryKey(startWorker, project, newPassphrase, R1);
+    expect(valueOf(again).notices).toEqual(['other-replaced']);
+  });
+
+  it('ENC-02: counts for something only if the file that says so is genuine', async () => {
+    const claimed = { ...newPassphrase, mac: '00'.repeat(32) };
+    expect((await opened(first.keyFile, claimed, P1)).notices).toEqual(['damaged']);
+  });
+
+  it('ENC-02: does not hide that the other one was replaced as well', async () => {
+    // Both devices set a passphrase at once; one of them goes on and replaces the recovery key.
+    const [one, two] = [await changed(first.keyFile, P1, P2), await changed(first.keyFile, P1, P3)];
+    const oneCounts = one.passphrase.wrappedKey > two.passphrase.wrappedKey;
+    const [winner, loser] = oneCounts ? [one, two] : [two, one];
+    const further = await replaced(winner, oneCounts ? P2 : P3);
+    const late = await opened(loser, further.keyFile, oneCounts ? P3 : P2);
+    expect(late).toMatchObject({
+      notices: ['secret-outdated', 'other-replaced'],
+      keyFile: undefined,
+    });
   });
 });
 
 describe('an older key file that came back', () => {
+  it('ENC-02: goes unmentioned if the same passphrase was set again since', async () => {
+    const again = await changed(first.keyFile, P1, P1);
+    for (const [copy, file] of [
+      [again, first.keyFile],
+      [first.keyFile, again],
+    ] as const) {
+      expect(await opened(copy, file, P1)).toMatchObject({ notices: [], keyFile: again });
+    }
+  });
+
+  it('ENC-07: does not take away what a newer version of the app has added', async () => {
+    const copy = { ...newRecoveryKey.keyFile, passkeys: ['added later'] };
+    const { keyFile } = await opened(copy, first.keyFile, P1);
+    expect(keyFile).toEqual(copy);
+    const project = keeping(copy);
+    const next = await changePassphrase(startWorker, project, first.keyFile, P1, P3.passphrase);
+    expect(valueOf(next).keyFile['passkeys']).toEqual(['added later']);
+  });
+
   it('ENC-02: does not undo a replaced recovery key', async () => {
     const { keyFile } = newRecoveryKey;
-    expect(await opened(keyFile, first.keyFile, P1)).toMatchObject({ notice: undefined, keyFile });
-    expect(await opened(keyFile, first.keyFile, R2)).toMatchObject({ notice: undefined, keyFile });
+    expect(await opened(keyFile, first.keyFile, P1)).toMatchObject({ notices: [], keyFile });
+    expect(await opened(keyFile, first.keyFile, R2)).toMatchObject({ notices: [], keyFile });
   });
 
   it('ENC-02: opens with the replaced secret, which is told and never made the valid one', async () => {
@@ -102,15 +177,16 @@ describe('an older key file that came back', () => {
       [newPassphrase, P1],
     ] as const) {
       const old = await opened(copy, first.keyFile, secret);
-      expect(old).toMatchObject({ notice: 'secret-replaced', keyFile: undefined });
+      expect(old).toMatchObject({ notices: ['secret-outdated'], keyFile: undefined });
     }
   });
 
   it('ENC-02: does not lock out who only remembers the older passphrase', async () => {
     const project = keeping(newPassphrase);
-    const file = valueOf(
+    const { keyFile: file, notices } = valueOf(
       await changePassphrase(startWorker, project, first.keyFile, P1, P3.passphrase),
     );
+    expect(notices).toEqual(['secret-outdated']);
     expect(file.passphrase.revision).toBe(3);
     for (const copy of [newPassphrase, file]) {
       expect((await opened(copy, file, P3)).keyFile).toEqual(file);
@@ -126,7 +202,7 @@ describe('the copy of this device', () => {
       { ...keyFile, passphrase: { ...keyFile.passphrase, passes: 1 } },
       { ...keyFile, passphrase: { ...keyFile.passphrase, wrappedKey: '00'.repeat(48) } },
     ]) {
-      expect(await opened(keyFile, file, P1)).toMatchObject({ notice: 'damaged', keyFile });
+      expect(await opened(keyFile, file, P1)).toMatchObject({ notices: ['damaged'], keyFile });
     }
   });
 
@@ -135,7 +211,7 @@ describe('the copy of this device', () => {
     const recoveryKey = { ...keyFile.recoveryKey, revision: 99 };
     const project = keeping({ ...keyFile, recoveryKey });
     expect(valueOf(await unlock(startWorker, project, keyFile, P1))).toMatchObject({
-      notice: undefined,
+      notices: [],
       keyFile,
     });
   });

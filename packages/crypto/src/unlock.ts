@@ -12,11 +12,11 @@ import {
 } from './key-file.ts';
 import {
   type KnownProject,
+  type KeyFileNotice,
   type LockedProject,
+  openAndMerge,
   type Opener,
-  openWith,
   otherThan,
-  reconcile,
   type Secret,
   type UnlockError,
 } from './opening.ts';
@@ -70,26 +70,11 @@ export async function createProjectKey(
   }
 }
 
-/** What the user has to be told after a project was opened. */
-export type KeyFileNotice =
-  /**
-   * The secret they entered was replaced since, and an older file came back or two devices changed
-   * it at once. They enter the newer one or set it anew; until then nothing is stored.
-   */
-  | 'secret-replaced'
-  /**
-   * The entry of the other method was changed or damaged and will probably not open. They set it
-   * anew or, if there is a `keyFile`, have the state put back that this device kept.
-   */
-  | 'damaged'
-  /** The other method has another secret than this device knew, set on another device. */
-  | 'other-replaced';
-
 export interface Unlocked {
   readonly key: ProjectKey;
-  readonly notice: KeyFileNotice | undefined;
+  readonly notices: readonly KeyFileNotice[];
   /**
-   * The newest entries of the project's file and this device's copy. It replaces both, unless the
+   * The newest entries of the project's file and this device's copy. It replaces both, unless a
    * notice asks for a decision first.
    */
   readonly keyFile: KeyFile | undefined;
@@ -101,23 +86,21 @@ export async function unlock(
   keyFile: KeyFile,
   secret: Secret,
 ): Promise<Result<Unlocked, UnlockError>> {
-  const opened = await openWith(startWorker, project, keyFile, secret, ['unwrapKey']);
+  const opened = await openAndMerge(startWorker, project, keyFile, secret, ['unwrapKey']);
   if (!opened.ok) return opened;
-  const { key, method, wrapped } = opened.value;
-  const { intact, copy, passphrase, recoveryKey } = await reconcile(project, keyFile, opened.value);
-  const [used, other] =
-    method === 'passphrase' ? [passphrase, recoveryKey] : [recoveryKey, passphrase];
-  if (used?.wrappedKey !== wrapped.wrappedKey) {
-    return success({ key, notice: 'secret-replaced', keyFile: undefined });
-  }
-  const newest =
-    passphrase === undefined || recoveryKey === undefined
-      ? undefined
-      : await signKeyFile(key, project.projectId, { passphrase, recoveryKey }, keyFile);
-  if (!intact) return success({ key, notice: 'damaged', keyFile: newest });
-  const otherKnown = copy?.[otherThan(method)].wrappedKey ?? other?.wrappedKey;
-  const notice = other?.wrappedKey === otherKnown ? undefined : 'other-replaced';
-  return success({ key, notice, keyFile: newest });
+  const { key, notices, base, passphrase, recoveryKey } = opened.value;
+  const undecided =
+    notices.includes('secret-outdated') || passphrase === undefined || recoveryKey === undefined;
+  const newest = undecided
+    ? undefined
+    : await signKeyFile(key, project.projectId, { passphrase, recoveryKey }, base);
+  return success({ key, notices, keyFile: newest });
+}
+
+export interface Changed {
+  readonly keyFile: KeyFile;
+  /** About the files as they were: one may have arrived since the project was opened. */
+  readonly notices: readonly KeyFileNotice[];
 }
 
 /**
@@ -130,17 +113,17 @@ export async function changePassphrase(
   keyFile: KeyFile,
   current: Secret,
   newPassphrase: string,
-): Promise<Result<KeyFile, UnlockError | RewriteError | NewPassphraseError>> {
+): Promise<Result<Changed, UnlockError | RewriteError | NewPassphraseError>> {
   const rewrite = await prepareRewrite(startWorker, project, keyFile, current, 'passphrase');
   if (!rewrite.ok) return rewrite;
-  const { key, place, recoveryKey } = rewrite.value;
+  const { key, notices, place, base, recoveryKey } = rewrite.value;
   // The slow work comes before the project key is in the clear.
   const wrapNew = await passphraseWrapper(startWorker, newPassphrase);
   if (!wrapNew.ok) return wrapNew;
   const entry = await withRevealed(rewrite.value, (raw) => wrapNew.value(place, raw));
   if (!entry.ok) return entry;
   const entries = { passphrase: entry.value, recoveryKey };
-  return success(await signKeyFile(key, project.projectId, entries, keyFile));
+  return success({ keyFile: await signKeyFile(key, project.projectId, entries, base), notices });
 }
 
 /** Wraps the same project key for a fresh recovery key, after which the old one opens nothing. */
@@ -149,16 +132,17 @@ export async function replaceRecoveryKey(
   project: KnownProject,
   keyFile: KeyFile,
   current: Secret,
-): Promise<Result<Omit<NewProjectKey, 'key'>, UnlockError | RewriteError>> {
+): Promise<Result<Changed & { readonly recoveryKey: string }, UnlockError | RewriteError>> {
   const rewrite = await prepareRewrite(startWorker, project, keyFile, current, 'recoveryKey');
   if (!rewrite.ok) return rewrite;
-  const { key, place, passphrase } = rewrite.value;
+  const { key, notices, place, base, passphrase } = rewrite.value;
   const made = await withRevealed(rewrite.value, (raw) => wrapForNewRecoveryKey(place, raw));
   if (!made.ok) return made;
   const { entry, recoveryKey } = made.value;
   const entries = { passphrase, recoveryKey: entry };
   return success({
-    keyFile: await signKeyFile(key, project.projectId, entries, keyFile),
+    keyFile: await signKeyFile(key, project.projectId, entries, base),
+    notices,
     recoveryKey,
   });
 }
@@ -167,6 +151,8 @@ interface Rewrite extends Opener, Entries {
   readonly key: ProjectKey;
   /** Of the entry that is written. */
   readonly place: Place;
+  readonly base: KeyFile;
+  readonly notices: readonly KeyFileNotice[];
 }
 
 type Place = Omit<Binding, 'argon2id'>;
@@ -179,10 +165,10 @@ async function prepareRewrite(
   replaced: Method,
 ): Promise<Result<Rewrite, UnlockError | RewriteError>> {
   const uses = ['unwrapKey', 'decrypt'] as const;
-  const opened = await openWith(startWorker, project, keyFile, current, uses);
+  const opened = await openAndMerge(startWorker, project, keyFile, current, uses);
   if (!opened.ok) return opened;
-  const { key, method } = opened.value;
-  const found = await reconcile(project, keyFile, opened.value);
+  const found = opened.value;
+  const { key, method } = found;
   const staying = found[otherThan(replaced)];
   if (staying === undefined || (!found.intact && method === replaced)) {
     return failure({ code: 'damaged-key-file' });
@@ -193,7 +179,7 @@ async function prepareRewrite(
   // The entry that is replaced may be missing. Nobody reads it.
   const { passphrase = keyFile.passphrase, recoveryKey = keyFile.recoveryKey } = found;
   const place = { projectId: project.projectId, epoch: key.epoch, revision };
-  return success({ ...opened.value, place, passphrase, recoveryKey });
+  return success({ ...found, place, passphrase, recoveryKey });
 }
 
 /** Gives `work` the bytes of the project key and overwrites them afterwards. */

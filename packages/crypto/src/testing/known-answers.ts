@@ -100,8 +100,8 @@ export function knownAnswerTests(): void {
       const secret = { recoveryKey: recoveryKeyText };
       const unlocked = await unlock(noWorker, { projectId, known }, read.value, secret);
       if (!unlocked.ok) throw new Error(unlocked.error.code);
-      const { key, notice } = unlocked.value;
-      expect(notice).toBeUndefined();
+      const { key, notices } = unlocked.value;
+      expect(notices).toEqual([]);
       expect(unlocked.value.keyFile).toEqual(keyFile.content);
       expect(await keyFileName(key, projectId)).toBe(keyFile.name);
       const sha256 = new Uint8Array(await subtle.digest('SHA-256', hex(attachment.content)));
