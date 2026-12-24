@@ -1,6 +1,6 @@
 // AES-256-GCM with Web Crypto over 1 MiB: once as one call, and once as the 64 KiB segments of
 // the file format (docs/tech/encryption.md#file-format-suite-1), one after another as a stream
-// writes them. A first number for the budget "encrypting one update file ≤ 2 ms" (M00-09d).
+// writes them. A first number for the budget "encrypting one update file ≤ 2 ms" (M00-09h).
 import type { ResultTable } from '../shared/page.ts';
 import { mibPerSecond, summarize, type Timing } from '../shared/stats.ts';
 

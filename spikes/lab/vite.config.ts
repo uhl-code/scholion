@@ -45,6 +45,7 @@ export default defineConfig({
         outliner: fromHere('outliner/index.html'),
         prose: fromHere('prose/index.html'),
         segmentation: fromHere('segmentation/index.html'),
+        unlock: fromHere('unlock/index.html'),
       },
     },
   },

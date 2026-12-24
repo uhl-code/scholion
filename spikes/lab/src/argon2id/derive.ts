@@ -1,32 +1,9 @@
 // One derivation in a worker of its own.
 import workerUrl from './worker.ts?worker&url';
+import { trustedWorkerUrl } from '../shared/worker-url.ts';
 import type { Answer, Derived, Request } from './protocol.ts';
 
-/** The part of Trusted Types used here (not in TypeScript's DOM types). */
-interface TrustedTypes {
-  createPolicy: (
-    name: string,
-    rules: { readonly createScriptURL: (url: string) => string },
-  ) => { readonly createScriptURL: (url: string) => unknown };
-}
-
-/** The one policy name the lab's headers allow (public/_headers). */
-const POLICY = 'lab-worker';
-const { trustedTypes } = globalThis as { trustedTypes?: TrustedTypes };
-
-/**
- * Where a browser enforces Trusted Types, `new Worker` takes only a URL from a named policy; this
- * one passes the URL of this worker and no other. Elsewhere the plain URL is right. Created when
- * the page loads, so that no later script can take the name with a rule of its own.
- */
-const scriptUrl = (trustedTypes
-  ?.createPolicy(POLICY, {
-    createScriptURL: (url) => {
-      if (url !== workerUrl) throw new TypeError(`${POLICY} refuses ${url}`);
-      return url;
-    },
-  })
-  .createScriptURL(workerUrl) ?? workerUrl) as string;
+const scriptUrl = trustedWorkerUrl(workerUrl);
 
 export interface Timed extends Derived {
   /** Seen from the page: from starting the worker to its answer, what a user waits for. */
