@@ -745,6 +745,9 @@ importers:
       '@phi-ag/argon2':
         specifier: 'catalog:'
         version: 0.6.5
+      '@scholion/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@scholion/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

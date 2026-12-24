@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/shared/lab.css" />
+    <title>Unlocking a project · Spike lab</title>
+  </head>
+  <body>
+    <main>
+      <p><a href="/">Spike lab</a></p>
+      <h1>Unlocking an encrypted project</h1>
+      <p>
+        Opens a small test project with its passphrase as the app will, encrypts changes to it, and
+        compares 64 MiB with 128 MiB of memory for each unlock. Takes about half a minute; keep the
+        page in front while it runs.
+      </p>
+      <div id="lab"></div>
+    </main>
+    <script type="module" src="/src/unlock/main.ts"></script>
+  </body>
+</html>

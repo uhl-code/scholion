@@ -16,6 +16,7 @@
   "dependencies": {
     "@noble/hashes": "catalog:",
     "@phi-ag/argon2": "catalog:",
+    "@scholion/crypto": "workspace:*",
     "@scholion/i18n": "workspace:*",
     "@scholion/spike-crdt": "workspace:*",
     "@scholion/spike-editor": "workspace:*",
