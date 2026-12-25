@@ -1,7 +1,13 @@
-import { Color, DoubleSide, LinearMipmapLinearFilter, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, Texture, Vector2 } from 'three';
+import { Color, DoubleSide, LinearMipmapLinearFilter, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, RepeatWrapping, SRGBColorSpace, ShaderChunk, Texture, Vector2 } from 'three';
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 import type { Mat } from '../world/builder.ts';
 import { FOG, NOISE, U } from './shared.ts';
+
+// Our normal maps keep the roughness in the blue channel, so that one picture does the work of two. The library expects
+// the third part of the normal there: rebuild it from the other two, and read the roughness from blue.
+const patch = (chunk: 'normal_fragment_maps' | 'roughnessmap_fragment', a: string, b: string): void => { if (!ShaderChunk[chunk].includes(a)) throw new Error(chunk); ShaderChunk[chunk] = ShaderChunk[chunk].replace(a, b); };
+patch('normal_fragment_maps', 'mapN.xy *= normalScale;', 'mapN.z = sqrt( max( 0.04, 1.0 - dot( mapN.xy, mapN.xy ) ) );\n\tmapN.xy *= normalScale;');
+patch('roughnessmap_fragment', 'texelRoughness.g', 'texelRoughness.b');
 
 const files = new Map<string, Promise<Texture>>();
 export let aniso = 4; export const setAniso = (v: number): void => { aniso = v; };
@@ -19,7 +25,7 @@ export function dropTextures(keep: ReadonlySet<string>): void { for (const [k, p
 const common = (sh: WebGLProgramParametersWithUniforms): void => { for (const [k, v] of Object.entries(U)) sh.uniforms[k] = v; };
 /** Surface properties per material of the kit. */
 const SURF: Record<Mat, { tint: number; rough: number; metal: number; ns: number; wet: number }> = {
-  planks: { tint: 0x8f8578, rough: 1, metal: 0, ns: 1.1, wet: 0.35 }, boards: { tint: 0x8a8278, rough: 1, metal: 0, ns: 1.1, wet: 0.55 }, parquet: { tint: 0x9a7a62, rough: 0.8, metal: 0, ns: 0.8, wet: 0.15 }, plaster: { tint: 0x9c968a, rough: 1, metal: 0, ns: 1, wet: 0.2 }, roof: { tint: 0x9aa4b4, rough: 0.75, metal: 0, ns: 1, wet: 0.5 }, cobble: { tint: 0x8c8d8c, rough: 0.92, metal: 0, ns: 1.3, wet: 1 }, rubble: { tint: 0x8d8f8c, rough: 1, metal: 0, ns: 1.2, wet: 0.35 }, stone: { tint: 0xa3a5a8, rough: 0.95, metal: 0, ns: 1, wet: 0.3 }, rock: { tint: 0x9aa3b0, rough: 0.8, metal: 0, ns: 1.2, wet: 0.5 }, crag: { tint: 0x8f8d8c, rough: 0.9, metal: 0, ns: 1.3, wet: 0.3 }, tiles: { tint: 0x8b8a90, rough: 0.8, metal: 0, ns: 1, wet: 0.5 }, marble: { tint: 0xa6a2ac, rough: 0.9, metal: 0, ns: 1, wet: 0.2 }, mud: { tint: 0x77736a, rough: 0.95, metal: 0, ns: 1.2, wet: 0.8 }, iron: { tint: 0x8d929c, rough: 0.9, metal: 0.7, ns: 0.8, wet: 0 }, brass: { tint: 0xc09a68, rough: 0.9, metal: 0.8, ns: 0.6, wet: 0 }, rust: { tint: 0x8c7466, rough: 1, metal: 0.4, ns: 0.8, wet: 0 }, leather: { tint: 0x9a8a78, rough: 1, metal: 0, ns: 0.7, wet: 0 }, bark: { tint: 0x7d776e, rough: 1, metal: 0, ns: 1.3, wet: 0 }, paper: { tint: 0xffffff, rough: 0.95, metal: 0, ns: 0, wet: 0 }, glow: { tint: 0xffffff, rough: 1, metal: 0, ns: 0, wet: 0 }, glass: { tint: 0xffffff, rough: 0.08, metal: 0, ns: 0, wet: 0 },
+  planks: { tint: 0x8f8578, rough: 1, metal: 0, ns: 1.1, wet: 0.35 }, boards: { tint: 0x8a8278, rough: 1, metal: 0, ns: 1.1, wet: 0.55 }, parquet: { tint: 0xc0a890, rough: 0.95, metal: 0, ns: 0.9, wet: 0 }, plaster: { tint: 0x9c968a, rough: 1, metal: 0, ns: 1, wet: 0.2 }, roof: { tint: 0x9aa4b4, rough: 0.75, metal: 0, ns: 1, wet: 0.5 }, cobble: { tint: 0x8c8d8c, rough: 0.92, metal: 0, ns: 1.3, wet: 1 }, rubble: { tint: 0x8d8f8c, rough: 1, metal: 0, ns: 1.2, wet: 0.35 }, ashlar: { tint: 0x9c9da6, rough: 1, metal: 0, ns: 1.1, wet: 0.3 }, stone: { tint: 0x9a9ba2, rough: 1, metal: 0, ns: 0.9, wet: 0.3 }, rock: { tint: 0x9aa3b0, rough: 0.8, metal: 0, ns: 1.2, wet: 0.5 }, crag: { tint: 0x8f8d8c, rough: 0.9, metal: 0, ns: 1.3, wet: 0.3 }, tiles: { tint: 0xb0b0b8, rough: 1, metal: 0, ns: 0.9, wet: 0.6 }, marble: { tint: 0xb2aeb8, rough: 0.95, metal: 0, ns: 0.8, wet: 0.2 }, mud: { tint: 0x77736a, rough: 0.95, metal: 0, ns: 1.2, wet: 0.8 }, iron: { tint: 0x8d929c, rough: 0.9, metal: 0.7, ns: 0.8, wet: 0 }, brass: { tint: 0xc09a68, rough: 0.9, metal: 0.8, ns: 0.6, wet: 0 }, rust: { tint: 0x8c7466, rough: 1, metal: 0.4, ns: 0.8, wet: 0 }, leather: { tint: 0xc8c0b4, rough: 1, metal: 0, ns: 0.7, wet: 0 }, books: { tint: 0xe0d8cc, rough: 1, metal: 0, ns: 1, wet: 0 }, bark: { tint: 0x7d776e, rough: 1, metal: 0, ns: 1.3, wet: 0 }, paper: { tint: 0xffffff, rough: 0.95, metal: 0, ns: 0, wet: 0 }, glow: { tint: 0xffffff, rough: 1, metal: 0, ns: 0, wet: 0 }, glass: { tint: 0xffffff, rough: 0.08, metal: 0, ns: 0, wet: 0 },
 };
 const PLAIN: readonly Mat[] = ['paper', 'glow', 'glass'];
 export const texNames = (m: Mat): string[] => (PLAIN.includes(m) ? [] : [`${m}_c`, `${m}_n`]);
@@ -39,11 +45,10 @@ export async function levelMaterial(m: Mat, rich: boolean): Promise<Material> {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aBake;varying vec4 vBake;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake=aBake;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vWn=normalize(mat3(modelMatrix)*objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vBake;varying vec3 vWp;varying vec3 vWn;uniform vec3 uAmb;uniform float uBake,uWetK,uWet;${NOISE}${FOG}`)
       .replace('#include <map_fragment>', `#include <map_fragment>\nfloat up=clamp(vWn.y,0.,1.);float grime=vn(vWp.xz*.31+vWp.y*.4);diffuseColor.rgb*=.72+.5*grime;float pud=uWet*uWetK*smoothstep(.45,.75,vn(vWp.xz*.23+4.)+.12*vn(vWp.xz*1.7))*smoothstep(.8,.97,up);float damp=uWet*uWetK*smoothstep(1.2,-.4,vWp.y-uFog.z);diffuseColor.rgb*=1.-.45*max(pud,damp*.7);diffuseColor.rgb*=mix(1.,vBake.a,.55);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.09,pud);roughnessFactor=mix(roughnessFactor,roughnessFactor*.5,damp);').replace('texelRoughness.g', 'texelRoughness.b')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,pud*.9));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat pf=smoothstep(.1,.6,pud);roughnessFactor=mix(roughnessFactor,.1,pf*pf);roughnessFactor=mix(roughnessFactor,roughnessFactor*.5,damp);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,smoothstep(0.,.35,pud)*.92));')
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance+=(vBake.rgb*vBake.rgb*4.*uBake+uAmb*(.45+.55*vWn.y)*vBake.a)*3.14159;')
       .replace('#include <opaque_fragment>', 'outgoingLight=applyFog(outgoingLight,cameraPosition,vWp);\n#include <opaque_fragment>');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>');
   };
   mat.customProgramCacheKey = () => `lvl${rich ? 1 : 0}`; levelMats.set(key, mat); return mat;
 }

@@ -1,10 +1,11 @@
-import { Group, Matrix4, Quaternion, SkinnedMesh, Sphere, Vector3 } from 'three';
+import { CustomBlending, Group, Matrix4, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, Quaternion, ShaderMaterial, SkinnedMesh, Sphere, Vector3 } from 'three';
 import type { MeshStandardMaterial, Texture } from 'three';
 import { clamp, damp, sat, wrapAngle } from '../../core/math.ts';
 import { B } from '../../sim/bosses.ts';
 import type { Sim } from '../../sim/sim.ts';
 import { Enemy, St } from '../../sim/state.ts';
 import { creatureMaterial } from '../materials.ts';
+import { FOG, NOISE, U } from '../shared.ts';
 import type { CreatureUniforms } from '../materials.ts';
 import { ANIM } from './anim.ts';
 import type { PoseIn } from './anim.ts';
@@ -13,11 +14,23 @@ import type { CreatureData } from './rig.ts';
 
 const SIZE: Record<string, number> = { husk: 1, moth: 1, thief: 1.05, lurker: 1.12, falselantern: 1.05 };
 class Body {
-  readonly mesh: SkinnedMesh; readonly rig: Rig; readonly u: CreatureUniforms; readonly data: CreatureData; readonly type: string; burn = 0; dying = 0; emit = 1; used = false; dx = 0; dz = 0; vy = 0; readonly mat: MeshStandardMaterial;
+  readonly mesh: SkinnedMesh; readonly rig: Rig; readonly u: CreatureUniforms; readonly data: CreatureData; readonly type: string; burn = 0; dying = 0; emit = 1; used = false; dx = 0; dz = 0; vy = 0; readonly mat: MeshStandardMaterial; heart: Heart | null = null;
   constructor(type: string, data: CreatureData, detail: Texture | null) {
     this.type = type; this.data = data; this.rig = new Rig(data); this.mat = creatureMaterial(detail, { rim: type === 'quench' ? 0.35 : 1 }); this.u = this.mat.userData['u'] as CreatureUniforms; if (type === 'quench' || type === 'hand') this.u.uDs.value = 0.35; else if (type === 'tidewright' || type === 'cantor' || type === 'index') this.u.uDs.value = 0.7; if (type === 'stiller') this.u.uSway.value = 0.02; if (type === 'quench') this.u.uSway.value = 0.35;
-    const g = data.lods[0]; if (!g) throw new Error(type); this.mesh = new SkinnedMesh(g, this.mat); this.mesh.bindMode = 'detached'; this.mesh.bind(this.rig.skeleton, new Matrix4()); const r = g.boundingSphere?.radius ?? 2; this.mesh.boundingSphere = new Sphere(new Vector3().copy(g.boundingSphere?.center ?? new Vector3()), r * 1.5 + 0.6); this.mesh.visible = false; this.mesh.castShadow = true;
+    const g = data.lods[0]; if (!g) throw new Error(type); this.mesh = new SkinnedMesh(g, this.mat); this.mesh.bindMode = 'detached'; this.mesh.bind(this.rig.skeleton, new Matrix4()); const r = g.boundingSphere?.radius ?? 2; this.mesh.boundingSphere = new Sphere(new Vector3().copy(g.boundingSphere?.center ?? new Vector3()), r * 1.5 + 0.6); this.mesh.visible = false; this.mesh.castShadow = true; if (type === 'quench') { this.heart = new Heart(this.u.uHide); this.mesh.add(this.heart.mesh); }
   }
+}
+/** The swallowed sun in the chest of the Quench: a round face of embers that always looks at the camera. */
+class Heart {
+  readonly mesh: Mesh; readonly k = { value: 1 }; readonly hide: { value: number }; readonly far = { value: 0 };
+  constructor(hide: { value: number }, far = false) {
+    this.hide = hide; this.far.value = far ? 1 : 0;
+    const m = new ShaderMaterial({ uniforms: { ...(U as unknown as Record<string, { value: unknown }>), uK: this.k, uHide: hide, uFar: this.far }, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, vertexShader: 'varying vec2 vQ;varying vec3 vP;void main(){vQ=position.xy;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);float s=length(modelMatrix[0].xyz);vP=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;c.xy+=position.xy*s;gl_Position=projectionMatrix*c;}',
+      fragmentShader: `varying vec2 vQ;varying vec3 vP;uniform float uK,uHide,uFar;${NOISE}${FOG}void main(){float r=length(vQ)/1.42;float e=smoothstep(1.,.965,r);float nz=sqrt(max(0.,1.-r*r));vec3 q=vec3(vQ/1.42,nz)*2.1;float t=uTime*.09;q.xz=mat2(cos(t),-sin(t),sin(t),cos(t))*q.xz;float g=vn3(q*2.1+t)*.55+vn3(q*5.3-t*2.)*.3+vn3(q*13.)*.15;float crust=smoothstep(.42,.6,g);vec3 c=mix(vec3(2.6,.92,.16),vec3(3.4,2.1,.75),pow(nz,1.6)*smoothstep(.25,.62,1.-abs(g-.5)*2.6));c*=mix(1.,.16,crust*(.55+.45*(1.-nz)));c*=.42+.58*nz;float a=atan(vQ.y,vQ.x);float ray=.55+.45*vn(vec2(a*4.,uTime*.25))+.3*vn(vec2(a*11.,uTime*.4+5.));float h=exp(-max(r-1.,0.)*5.2)*ray*(1.-e);vec3 o=(c*e+vec3(1.5,.5,.1)*h*.75*smoothstep(2.,1.5,r))*uK*(1.-uHide);float f=mix(1.-fogAmount(cameraPosition,vP),1.,uFar);gl_FragColor=vec4(o*f,e*(1.-uHide));}` });
+    this.mesh = new Mesh(new PlaneGeometry(5.8, 5.8), m); this.mesh.frustumCulled = false; this.mesh.renderOrder = far ? -4 : 1;
+  }
+  /** Follows the breast bone of the rig. */
+  place(rig: Rig): void { const i = rig.id('chest'), q = rig.wq[i], p = rig.wp[i]; if (q && p) this.mesh.position.set(0, 1.8, 1.75).applyQuaternion(q).add(p); }
 }
 const up = new Vector3(0, 1, 0), nrm = new Vector3(), q1 = new Quaternion(), q2 = new Quaternion();
 /** All living things on screen. Bodies are pooled; the dead keep theirs until they have burned away. */
@@ -44,10 +57,10 @@ export class CreatureView {
       const wind = e.st === St.Windup ? P.wind : 0, bossWind = e.def.threat === 0 && e.mode !== B.idle && e.mode !== B.stuck && e.mode !== B.hand && e.mode !== B.down ? sat(e.t / Math.max(0.1, e.dur)) : 0; let em = 1 + wind * 2.2 + bossWind * 1.4 + (e.buff > 0 ? 0.6 : 0); if (e.type === 'cantor') em = e.shield ? 0.55 + bossWind : 2; if (e.type === 'warden') em = e.stun > 0 ? 1.8 : 1.15; if (e.type === 'falselantern' && e.mode === 0) em = 0.75 + 0.35 * Math.sin(time * 1.35) + (Math.sin(time * 7.3) > 0.93 ? -0.5 : 0) + wind; if (e.type === 'tidewright' && e.mode === B.stuck) em = 2.2; if (e.type === 'quench') em = e.mode === B.inhale ? 2.6 : 1 + bossWind; b.emit += (em - b.emit) * damp(10, dt); u.uEmit.value = b.emit;
       let hide = e.type === 'lurker' && (e.st === St.Special || e.st === St.Move) ? 0.96 : e.type === 'index' && !e.mark ? (1 - e.vis) * 0.93 : 0; if (e.flash > 0) hide = 0; u.uHide.value += (hide - u.uHide.value) * damp(hide > u.uHide.value ? 2 : 7, dt);
       b.mesh.castShadow = this.shadows && far < 17; const lod = b.data.lods[far > 15 && e.def.threat > 0 && b.data.lods.length > 1 ? 1 : 0]; if (lod && b.mesh.geometry !== lod) b.mesh.geometry = lod;
-      b.rig.reset(); ANIM[e.type]?.(b.rig, P); b.rig.write(); if (e.st === St.Hidden && e.type !== 'tidewright') b.mesh.visible = false; else b.mesh.visible = true; if (e.type === 'quench') this.hands(sim, e, time, dt);
+      b.rig.reset(); ANIM[e.type]?.(b.rig, P); b.rig.write(); if (b.heart) { b.heart.place(b.rig); b.heart.k.value = 0.7 + 0.25 * Math.min(3, b.emit); } if (e.st === St.Hidden && e.type !== 'tidewright') b.mesh.visible = false; else b.mesh.visible = true; if (e.type === 'quench') this.hands(sim, e, time, dt);
     }
     for (const [id, b] of this.bodies) if (!seen.has(id)) { this.bodies.delete(id); this.give(b); }
-    for (let i = this.dying.length - 1; i >= 0; i--) { const b = this.dying[i] as Body; b.burn += dt / b.dying; b.u.uBurn.value = b.burn; b.u.uFlash.value = 0; b.u.uFire.value = Math.max(0, 0.6 - b.burn); b.u.uHide.value = 0; b.mesh.position.x += b.dx * dt * (1 - b.burn); b.mesh.position.z += b.dz * dt * (1 - b.burn); b.mesh.position.y += b.vy * dt * (b.type === 'moth' ? 1 : b.burn); if (b.burn >= 1.02) { this.give(b); this.dying.splice(i, 1); } }
+    for (let i = this.dying.length - 1; i >= 0; i--) { const b = this.dying[i] as Body; b.burn += dt / b.dying; b.u.uBurn.value = b.burn; b.u.uFlash.value = 0; if (b.heart) b.heart.k.value = Math.max(0, 1 - b.burn) * 2; b.u.uFire.value = Math.max(0, 0.6 - b.burn); b.u.uHide.value = 0; b.mesh.position.x += b.dx * dt * (1 - b.burn); b.mesh.position.z += b.dz * dt * (1 - b.burn); b.mesh.position.y += b.vy * dt * (b.type === 'moth' ? 1 : b.burn); if (b.burn >= 1.02) { this.give(b); this.dying.splice(i, 1); } }
   }
   private fill(P: PoseIn, e: Enemy, sn: number, cs: number): void { P.e = e; const vx = (e.x - e.px) * 60, vz = (e.z - e.pz) * 60; P.fwd = vx * sn + vz * cs; P.side = vx * cs - vz * sn; P.speed = Math.min(16, Math.hypot(vx, vz)); P.hit = e.flash; P.stun = sat(e.stun * 2.5); const u = sat(e.t / Math.max(0.01, e.dur)); P.wind = e.st === St.Windup ? 1 - (1 - u) ** 2 : 0; P.strike = e.st === St.Strike ? Math.min(1, u * 2.2) : e.st === St.Recover ? clamp(1 - e.t / Math.max(0.1, e.dur * 0.7), 0, 1) : 0; P.rec = e.st === St.Recover ? 1 - u : 0; }
   private place(b: Body, e: Enemy, x: number, y: number, z: number, yaw: number): void {
@@ -68,6 +81,6 @@ export class CreatureView {
 }
 /** The colossus on the horizon, seen from the first minute on. */
 export async function makeColossus(detail: Texture | null): Promise<{ mesh: SkinnedMesh; headY: number; tick(time: number, turn: number): void; dark: { value: number } }> {
-  const d = await loadCreature('quench'), rig = new Rig(d), mat = creatureMaterial(detail, { rim: 0.2, colossus: true }), u = mat.userData['u'] as CreatureUniforms; u.uDs.value = 0.35; mat.transparent = true; const mesh = new SkinnedMesh(d.lods[1] ?? d.lods[0]!, mat); mesh.bindMode = 'detached'; mesh.bind(rig.skeleton, new Matrix4()); mesh.frustumCulled = false; mesh.renderOrder = -5; mesh.castShadow = mesh.receiveShadow = false; const e = new Enemy(); e.type = 'quench'; const p: PoseIn = { e, time: 0, fwd: 0, side: 0, speed: 0, dist: 0, hit: 0, stun: 0, wind: 0, strike: 0, rec: 0, look: 0 };
-  return { mesh, headY: d.bones.find((b) => b.name === 'head')?.p[1] ?? 10, dark: u.uHide, tick(time, turn) { p.time = time * 0.6; rig.reset(); ANIM['quench']?.(rig, p); rig.rot('head', 0.1 + turn * 0.25, Math.sin(time * 0.13) * 0.25 * (1 - turn), 0); rig.forward(); rig.write(); u.uEmit.value = 0.6 + turn * 3; } };
+  const d = await loadCreature('quench'), rig = new Rig(d), mat = creatureMaterial(detail, { rim: 0.2, colossus: true }), u = mat.userData['u'] as CreatureUniforms; u.uDs.value = 0.35; mat.transparent = true; const mesh = new SkinnedMesh(d.lods[0]!, mat); mesh.bindMode = 'detached'; mesh.bind(rig.skeleton, new Matrix4()); mesh.frustumCulled = false; mesh.renderOrder = -5; mesh.castShadow = mesh.receiveShadow = false; const heart = new Heart(u.uHide, true); mesh.add(heart.mesh); const e = new Enemy(); e.type = 'quench'; const p: PoseIn = { e, time: 0, fwd: 0, side: 0, speed: 0, dist: 0, hit: 0, stun: 0, wind: 0, strike: 0, rec: 0, look: 0 };
+  return { mesh, headY: d.bones.find((b) => b.name === 'head')?.p[1] ?? 10, dark: u.uHide, tick(time, turn) { p.time = time * 0.6; rig.reset(); ANIM['quench']?.(rig, p); rig.rot('head', 0.1 + turn * 0.25, Math.sin(time * 0.13) * 0.25 * (1 - turn), 0); rig.forward(); rig.write(); heart.place(rig); heart.k.value = 0.62 + turn * 0.7; u.uEmit.value = 0.6 + turn * 3; } };
 }

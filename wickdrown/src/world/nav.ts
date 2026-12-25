@@ -13,7 +13,9 @@ export class Nav {
     const n = this.w * this.h; this.base = new Float32Array(n); this.y = new Float32Array(n); this.wall = new Uint8Array(n); this.q = new Int32Array(n + 1); this.inq = new Uint8Array(n);
     for (let k = 0; k < this.h; k++) for (let i = 0; i < this.w; i++) {
       const x = this.x0 + (i + 0.5) * CELL, z = this.z0 + (k + 0.5) * CELL, hit = world.ray(x, top, z, 0, -1, 0, top - killY, false);
-      this.base[k * this.w + i] = hit && world.hit.ny > 0.6 ? top - world.hit.t : NaN;
+      const y = hit && world.hit.ny > 0.6 ? top - world.hit.t : NaN;
+      // Something solid above this height means that the ray began inside a wall or a pillar.
+      this.base[k * this.w + i] = Number.isNaN(y) || world.ray(x, top, z, 0, 1, 0, 30, false) ? NaN : y;
     }
     this.refresh();
   }
@@ -42,10 +44,11 @@ export class Nav {
   canStep(x: number, z: number, from: number): boolean { const c = this.cell(x, z); if (c < 0 || this.wall[c]) return false; const d = (this.y[c] as number) - from; return d < CLIMB && d > -DROP; }
   nearest(x: number, z: number, reach = 12): number {
     const c = this.cell(x, z); if (c >= 0 && !this.wall[c]) return c;
-    let best = -1, bd = 1e9; const n = Math.ceil(reach / CELL), ci = Math.floor((x - this.x0) / CELL), ck = Math.floor((z - this.z0) / CELL);
+    // The top of the thing one leans against does not count: nobody gets up there.
+    const own = c >= 0 ? (this.y[c] as number) : NaN; let best = -1, bd = 1e9; const n = Math.ceil(reach / CELL), ci = Math.floor((x - this.x0) / CELL), ck = Math.floor((z - this.z0) / CELL);
     for (let r = 1; r <= n && best < 0; r++) for (let k = -r; k <= r; k++) for (let i = -r; i <= r; i++) {
       if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue; const a = ci + i, b = ck + k; if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.wall[b * this.w + a]) continue;
-      const d = i * i + k * k; if (d < bd) { bd = d; best = b * this.w + a; }
+      if (Math.abs((this.y[b * this.w + a] as number) - own) > CLIMB) continue; const d = i * i + k * k; if (d < bd) { bd = d; best = b * this.w + a; }
     }
     return best;
   }

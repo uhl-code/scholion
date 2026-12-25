@@ -108,7 +108,7 @@ export class Encounter {
   hold(dt: number): void {
     const s = this.s, p = s.player.p, b = s.beacons[Math.min(this.step, s.beacons.length - 1)]; if (!b) { this.finish(); return; } const T = s.def.time ?? 60, l = Math.hypot(b.x - p.x, b.z - p.z); this.need = Math.min(s.def.count, s.beacons.length); this.have = this.step; this.mark(0, b.x, b.y + 1.4, b.z, 'beacon', this.progress); this.goal.set(b.x, b.y, b.z);
     let foes = 0; for (const e of s.foes) if (e.alive && e.st !== St.Rise && !e.def.fly && Math.hypot(e.x - b.x, e.z - b.z) < 3) foes++; b.active = l < 7.5 && Math.abs(p.y - b.y) < 4;
-    if (b.active && !foes) b.fuel += dt / T; else if (!b.active) b.fuel = Math.max(0, b.fuel - (dt / T) * 0.25); this.progress = sat(b.fuel); if (b.active && s.tick % 90 === 0) s.gain(3);
+    if (b.active && !foes) b.fuel += dt / T; else if (!b.active) b.fuel = Math.max(Math.floor(b.fuel * 4 + 1e-6) / 4, b.fuel - (dt / T) * 0.25); /* quarters stay */ this.progress = sat(b.fuel); if (b.active && s.tick % 60 === 0 && s.player.light < 60) s.gain(4); // its circle keeps the lantern alive
     if (b.fuel >= 1) { b.fuel = b.need; this.light(b); this.step++; if (this.step >= this.need) this.finish(); else s.emit('stage', b.x, b.y, b.z, this.step); }
   }
   flee(dt: number): void {

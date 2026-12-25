@@ -2,12 +2,12 @@ import { Matrix4, Quaternion, Vector3, Euler } from 'three';
 import { Rng } from '../core/rng.ts';
 import { noise2, noise3 } from '../core/math.ts';
 
-export type Mat = 'planks' | 'boards' | 'parquet' | 'plaster' | 'roof' | 'cobble' | 'rubble' | 'stone' | 'rock' | 'crag' | 'tiles' | 'marble'
-  | 'mud' | 'iron' | 'brass' | 'rust' | 'leather' | 'bark' | 'paper' | 'glow' | 'glass';
+export type Mat = 'planks' | 'boards' | 'parquet' | 'plaster' | 'roof' | 'cobble' | 'rubble' | 'ashlar' | 'stone' | 'rock' | 'crag' | 'tiles' | 'marble'
+  | 'mud' | 'iron' | 'brass' | 'rust' | 'leather' | 'books' | 'bark' | 'paper' | 'glow' | 'glass';
 /** Texture repeats per metre. */
 export const UV_SCALE: Record<Mat, number> = {
-  planks: 0.4, boards: 0.45, parquet: 0.5, plaster: 0.35, roof: 0.5, cobble: 0.36, rubble: 0.4, stone: 0.3, rock: 0.16, crag: 0.18, tiles: 0.28, marble: 0.3,
-  mud: 0.22, iron: 0.6, brass: 0.8, rust: 0.6, leather: 1, bark: 0.5, paper: 1, glow: 1, glass: 1,
+  planks: 0.4, boards: 0.45, parquet: 0.5, plaster: 0.35, roof: 0.5, cobble: 0.36, rubble: 0.4, ashlar: 0.3, stone: 0.3, rock: 0.16, crag: 0.18, tiles: 0.28, marble: 0.3,
+  mud: 0.22, iron: 0.6, brass: 0.8, rust: 0.6, leather: 1, books: 0.6944, bark: 0.5, paper: 1, glow: 1, glass: 1,
 };
 export interface Bucket { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; tint: number[]; idx: number[]; cx: number; cz: number }
 export interface V3 { x: number; y: number; z: number }
@@ -25,7 +25,7 @@ export interface LevelData {
   /** Where the title camera stands; the player's own place if missing. */
   view?: [number, number, number];
 }
-export interface Piece { yaw?: number; pitch?: number; roll?: number; bevel?: number; tint?: number | [number, number, number]; collide?: boolean; jit?: number; uv?: number; bottom?: boolean }
+export interface Piece { yaw?: number; pitch?: number; roll?: number; bevel?: number; tint?: number | [number, number, number]; collide?: boolean; jit?: number; uv?: number; bottom?: boolean; ou?: number; ov?: number }
 
 const CHUNK = 26;
 const m1 = new Matrix4(), m2 = new Matrix4(), v = new Vector3(), n = new Vector3(), qt = new Quaternion(), eu = new Euler(), one = new Vector3(1, 1, 1);
@@ -205,7 +205,7 @@ export class Builder {
       a.crossVectors(up, d).normalize(); c.crossVectors(d, a);
       if (k) along += Math.hypot(p[0] - p0[0], p[1] - p0[1], p[2] - p0[2]) * s;
       const first = b.pos.length / 3;
-      for (let i = 0; i <= seg; i++) { const an = (i / seg) * Math.PI * 2; nn.copy(a).multiplyScalar(Math.cos(an)).addScaledVector(c, Math.sin(an)); this.vert(b, m, p[0] + nn.x * r, p[1] + nn.y * r, p[2] + nn.z * r, nn.x, nn.y, nn.z, (i / seg) * Math.max(1, r * 6 * s), along, t); }
+      for (let i = 0; i <= seg; i++) { const an = (i / seg) * Math.PI * 2; nn.copy(a).multiplyScalar(Math.cos(an)).addScaledVector(c, Math.sin(an)); this.vert(b, m, p[0] + nn.x * r, p[1] + nn.y * r, p[2] + nn.z * r, nn.x, nn.y, nn.z, (i / seg) * Math.max(r > 0.35 ? 1 : 0, r * 6 * s), along, t); }
       if (prev >= 0) for (let i = 0; i < seg; i++) b.idx.push(prev + i, prev + i + 1, first + i + 1, prev + i, first + i + 1, first + i);
       prev = first;
     }
@@ -221,9 +221,20 @@ export class Builder {
     const m = this.top.clone(), a = p[0], e1 = [(p[1][0] as number) - (a[0] as number), (p[1][1] as number) - (a[1] as number), (p[1][2] as number) - (a[2] as number)] as const, e2 = [(p[3][0] as number) - (a[0] as number), (p[3][1] as number) - (a[1] as number), (p[3][2] as number) - (a[2] as number)] as const;
     const nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0], l = Math.hypot(nx, ny, nz) || 1, s = (o.uv ?? 1) * UV_SCALE[mat], w = Math.hypot(...e1) * s, h = Math.hypot(...e2) * s, t = this.tintOf(o, 0.05);
     v.set(a[0] as number, a[1] as number, a[2] as number).applyMatrix4(m);
-    const b = this.bucket(mat, v.x, v.z), uv = [[0, 0], [w, 0], [w, h], [0, h]] as const, i0 = b.pos.length / 3;
+    const p0 = o.ou ?? 0, q0 = o.ov ?? 0, b = this.bucket(mat, v.x, v.z), uv = [[p0, q0], [p0 + w, q0], [p0 + w, q0 + h], [p0, q0 + h]] as const, i0 = b.pos.length / 3;
     p.forEach((c, i) => this.vert(b, m, c[0] as number, c[1] as number, c[2] as number, nx / l, ny / l, nz / l, (uv[i] as readonly number[])[0] as number, (uv[i] as readonly number[])[1] as number, t));
     b.idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+  }
+  /** Curved sheet from a function of u and v (0 to 1), with smooth normals; `flip` turns the front side. Texture runs along the sheet, or along x and y with `planar`. */
+  surface(mat: Mat, nu: number, nv: number, f: (u: number, w: number) => readonly [number, number, number], o: Piece & { flip?: boolean; planar?: boolean } = {}): void {
+    const m = this.top.clone(), s = (o.uv ?? 1) * UV_SCALE[mat], t = this.tintOf(o, 0.05), mid = f(0.5, 0.5), e = 0.004, k = o.flip ? -1 : 1, len = (a: readonly number[], c: readonly number[]): number => Math.hypot((a[0] as number) - (c[0] as number), (a[1] as number) - (c[1] as number), (a[2] as number) - (c[2] as number));
+    v.set(mid[0], mid[1], mid[2]).applyMatrix4(m); const b = this.bucket(mat, v.x, v.z), first = b.pos.length / 3, lu = len(f(0, 0.5), mid) + len(mid, f(1, 0.5)), lv = len(f(0.5, 0), mid) + len(mid, f(0.5, 1)), ou = this.rng.next();
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, w = j / nv, p = f(u, w), a = f(Math.min(1, u + e), w), c = f(Math.max(0, u - e), w), d = f(u, Math.min(1, w + e)), g = f(u, Math.max(0, w - e)), ax = a[0] - c[0], ay = a[1] - c[1], az = a[2] - c[2], bx = d[0] - g[0], by = d[1] - g[1], bz = d[2] - g[2];
+      let nx = (ay * bz - az * by) * k, ny = (az * bx - ax * bz) * k, nz = (ax * by - ay * bx) * k; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const h = 0.86 + 0.28 * noise2(p[0] * 0.5 + p[2] * 0.4 + ou * 40, p[1] * 0.5 + p[2] * 0.2); this.vert(b, m, p[0], p[1], p[2], nx, ny, nz, o.planar ? p[0] * s : u * lu * s + ou, o.planar ? p[1] * s : w * lv * s, [t[0] * h, t[1] * h, t[2] * h]);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = first + j * (nu + 1) + i, c = a + 1, d = a + nu + 1, g = d + 1; if ((i < nu / 2) === (j < nv / 2)) b.idx.push(a, c, g, a, g, d); else b.idx.push(a, c, d, c, g, d); }
   }
   /** Pointed or round arch made of blocks, spanning x, standing at y. */
   arch(mat: Mat, x: number, y: number, z: number, span: number, rise: number, depth: number, thick: number, yaw = 0, o: Piece = {}, blocks = 7): void {
