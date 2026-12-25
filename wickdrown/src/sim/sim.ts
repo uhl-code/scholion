@@ -69,7 +69,7 @@ export class Sim {
     this.moveBoxes(); this.tideStep();
     this.playerStep(i); this.weaponStep(i);
     this.flowT -= DT;
-    if (this.flowT <= 0) { this.flowT = 0.22; if (this.navDirty) { this.nav.refresh(); this.navDirty = false; } this.nav.flow(this.flowP, this.player.p.x, this.player.p.z); }
+    if (this.flowT <= 0) { this.flowT = 0.22; if (this.navDirty) { this.nav.refresh(); this.navDirty = false; } this.nav.flow(this.flowP, this.player.p.x, this.player.p.z, this.player.p.y); }
     for (const e of this.foes) if (e.alive) { e.px = e.x; e.py = e.y; e.pz = e.z; e.pyaw = e.yaw; e.age += DT; e.flash = Math.max(0, e.flash - DT * 6); e.lastHit += DT; this.status(e); if (e.alive) tickEnemy(this, e, DT); }
     this.separate(); this.shotStep(); this.emberStep(); this.zoneStep(); this.beamStep(); this.encounter.tick(DT);
     this.comboT -= DT; if (this.comboT <= 0) this.combo = 0;

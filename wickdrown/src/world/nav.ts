@@ -54,8 +54,14 @@ export class Nav {
   }
   field(): Uint16Array { return new Uint16Array(this.w * this.h); }
   /** Fills `out` with walking distance (in fifths of a cell) to the target. */
-  flow(out: Uint16Array, x: number, z: number): void {
-    out.fill(65535); let s = this.nearest(x, z); if (s < 0) return; let took = 0;
+  /** The walkable cell someone at this height stands on: at an edge that is the pier and not the water below it. */
+  private under(x: number, y: number, z: number): number {
+    let best = this.nearest(x, z), bs = 1e9; if (best >= 0) bs = Math.hypot(this.cx(best) - x, this.cz(best) - z) + 0.7 * Math.abs((this.y[best] as number) - y); if (bs < 0.9) return best;
+    for (let dz = -1.25; dz <= 1.25; dz += 0.25) for (let dx = -1.25; dx <= 1.25; dx += 0.25) { const c = this.cell(x + dx, z + dz); if (c < 0 || this.wall[c]) continue; const v = Math.hypot(this.cx(c) - x, this.cz(c) - z) + 0.7 * Math.abs((this.y[c] as number) - y); if (v < bs) { bs = v; best = c; } }
+    return best;
+  }
+  flow(out: Uint16Array, x: number, z: number, height?: number): void {
+    out.fill(65535); let s = height === undefined ? this.nearest(x, z) : this.under(x, height, z); if (s < 0) return; let took = 0;
     const { w, h, y, wall, q, inq } = this, n = q.length; let head = 0, tail = 0; inq.fill(0); out[s] = 0; q[tail++] = s;
     for (;;) {
       if (head === tail) { // A pocket nobody can walk into, such as a ledge or a corner behind furniture: go for the open ground beside it as well.

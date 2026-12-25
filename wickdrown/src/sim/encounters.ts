@@ -52,8 +52,8 @@ export class Encounter {
   /** A walker that has been caught somewhere out of sight for a while comes from another side: no fight may hang on it. */
   private free(): void {
     const s = this.s, p = s.player.p; for (const e of s.foes) {
-      if (!e.alive || e.def.fly || e.def.heavy >= 99 || e.st !== St.Move || e.type === 'lurker' || e.type === 'stiller' || (e.type === 'falselantern' && e.mode === 0) || Math.hypot(e.x - e.wx, e.z - e.wz) > 0.8 || Math.hypot(e.x - p.x, e.z - p.z) < 5) { e.wx = e.x; e.wz = e.z; e.wt = 0; continue; }
-      e.wt += 0.5; if (e.wt < 8 || inView(s, e.x, e.y + 1, e.z, 0.9)) continue; const q = this.place(s.def.type === 'cross' ? `i${this.step}` : ''); e.wt = 4; if (q) { s.emit('vanish', e.x, e.y, e.z, 1, 0, e.type); e.x = e.px = e.wx = q.x; e.y = e.py = q.y; e.z = e.pz = e.wz = q.z; e.vx = e.vz = 0; e.wt = 0; e.st = St.Rise; e.t = 0; e.dur = e.def.rise; s.emit('spawn', e.x, e.y, e.z, e.def.rise, e.id, e.type); }
+      if (!e.alive || e.def.fly || e.def.heavy >= 99 || e.st !== St.Move || e.type === 'lurker' || e.type === 'stiller' || (e.type === 'falselantern' && e.mode === 0) || Math.hypot(e.x - e.wx, e.z - e.wz) > 0.8 || (Math.hypot(e.x - p.x, e.z - p.z) < 5 && Math.abs(e.y - p.y) < 1.5)) { e.wx = e.x; e.wz = e.z; e.wt = 0; continue; }
+      const pit = Math.abs(e.y - p.y) >= 1.5 && Math.hypot(e.x - p.x, e.z - p.z) < 5; /* fallen off the pier, right below the player */ e.wt += 0.5; if (pit ? e.wt < 4 : e.wt < 8 || inView(s, e.x, e.y + 1, e.z, 0.9)) continue; const q = this.place(s.def.type === 'cross' ? `i${this.step}` : ''); e.wt = 4; if (q) { s.emit('vanish', e.x, e.y, e.z, 1, 0, e.type); e.x = e.px = e.wx = q.x; e.y = e.py = q.y; e.z = e.pz = e.wz = q.z; e.vx = e.vz = 0; e.wt = 0; e.st = St.Rise; e.t = 0; e.dur = e.def.rise; s.emit('spawn', e.x, e.y, e.z, e.def.rise, e.id, e.type); }
     }
   }
   private finish(): void {
@@ -67,7 +67,7 @@ export class Encounter {
   /** Picks a fair place: reachable, not too close, preferably outside the view. */
   private place(tag = ''): V3 | null {
     const s = this.s, p = s.player.p, all = s.level.spawns; let best: V3 | null = null, bs = 1e9;
-    for (let i = 0; i < 9; i++) { const q = all[s.rng.int(all.length)]; if (!q || q.tag === 'boss' || (tag && q.tag !== tag) || (!tag && q.tag.startsWith('i'))) continue; const l = Math.hypot(q.x - p.x, q.z - p.z); if (l < 7.5 || Math.abs(q.y - p.y) > 9) continue; const c = s.nav.cell(q.x, q.z); if (c < 0 || (s.flowP[c] as number) === 65535) continue; const v = Math.abs(l - 15) + (l < 13 && inView(s, q.x, q.y + 1, q.z, 0.8) ? 14 : 0) + s.rng.next() * 7; if (v < bs) { bs = v; best = q; } }
+    for (let i = 0; i < 9; i++) { const q = all[s.rng.int(all.length)]; if (!q || q.tag === 'boss' || (tag && q.tag !== tag) || (!tag && q.tag.startsWith('i'))) continue; const l = Math.hypot(q.x - p.x, q.z - p.z); if (l < 7.5 || Math.abs(q.y - p.y) > 9) continue; const c = s.nav.cell(q.x, q.z); if (c < 0 || (s.flowP[c] as number) === 65535) continue; const v = Math.abs(l - 15) + (l < 13 && inView(s, q.x, q.y + 1, q.z, 0.8) ? 14 : 0) + (s.def.opening && l >= 13 && !inView(s, q.x, q.y + 1, q.z, 0.7) ? 8 : 0) + s.rng.next() * 7; if (v < bs) { bs = v; best = q; } }
     return best;
   }
   add(t: EnemyType, at?: V3): Enemy | null {
@@ -83,7 +83,7 @@ export class Encounter {
     // The director waits longer when the player is in trouble and hurries when nothing happens.
     if (n >= cap || (n > cap * 0.5 && s.tension > 0.8)) { this.next = 0.6; return; } const it = this.pick(); if (!it) { this.next = 1; return; }
     // They come in small groups as long as the place is half empty: a crowd is what makes room worth something.
-    const size = d.type === 'boss' || d.type === 'blackout' || it.t !== 'husk' || this.t < 25 && d.region === 0 ? 1 : n < cap * 0.6 ? 2 + s.rng.int(2) : 1;
+    const size = d.type === 'boss' || d.type === 'blackout' || it.t !== 'husk' || this.t < 6 && d.region === 0 ? 1 : n < cap * 0.6 ? 2 + s.rng.int(2) : 1;
     for (let i = 0; i < size; i++) if (this.add(it.t)) this.spawned += it.t === 'moth' ? 3 : 1; const base = d.type === 'boss' ? 8 : d.type === 'flee' ? 1.3 : d.type === 'blackout' ? 4 : n < cap * 0.35 ? 0.7 : 1.5; this.next = (base * (0.75 + s.tension * 0.9)) / Math.min(1.5, s.threat);
   }
   private quota(): number { return ([16, 20, 24][this.step] ?? 0) + (this.s.def.region === 3 ? 4 : 0); }
@@ -119,11 +119,15 @@ export class Encounter {
   hold(dt: number): void {
     const s = this.s, p = s.player.p, b = s.beacons[Math.min(this.step, s.beacons.length - 1)]; if (!b) { this.finish(); return; } const T = s.def.time ?? 60, l = Math.hypot(b.x - p.x, b.z - p.z); this.need = Math.min(s.def.count, s.beacons.length); this.have = this.step; this.mark(0, b.x, b.y + 1.4, b.z, 'beacon', this.progress); this.goal.set(b.x, b.y, b.z);
     let foes = 0; for (const e of s.foes) if (e.alive && e.st !== St.Rise && !e.def.fly && Math.hypot(e.x - b.x, e.z - b.z) < 3) foes++; b.active = l < 7.5 && Math.abs(p.y - b.y) < 4;
-    if (b.active && !foes) b.fuel += dt / T; else if (!b.active) b.fuel = Math.max(Math.floor(b.fuel * 4 + 1e-6) / 4, b.fuel - (dt / T) * 0.25); /* quarters stay */ this.progress = sat(b.fuel); if (b.active && s.tick % 60 === 0 && s.player.light < 60) s.gain(4); // its circle keeps the lantern alive
+    if (b.active) b.fuel += (dt / T) * (foes ? 0.35 : 1); /* enemies in the circle slow it, but never stop it: no stalemate */ else if (!b.active) b.fuel = Math.max(Math.floor(b.fuel * 4 + 1e-6) / 4, b.fuel - (dt / T) * 0.25); /* quarters stay */ this.progress = sat(b.fuel); if (b.active && s.tick % 60 === 0 && s.player.light < 60) s.gain(4); // its circle keeps the lantern alive
     if (b.fuel >= 1) { b.fuel = b.need; this.light(b); this.step++; if (this.step >= this.need) this.finish(); else s.emit('stage', b.x, b.y, b.z, this.step); }
   }
+  /** Last place on the way of the flight, and for how long the player has been far below it. */
+  private onWay = 0; private below = 0;
   flee(dt: number): void {
-    const s = this.s, c = s.chase, p = s.player; this.ps = this.project(p.p.x, p.p.z); const end = this.pathLen - 3; this.progress = sat(this.ps / end); this.have = 0; this.need = 0; const g = this.at(Math.min(end, this.ps + 9)); this.goal.set(g.x, g.y, g.z); const f = this.at(this.pathLen); this.mark(0, f.x, f.y + 1.6, f.z, 'goal');
+    const s = this.s, c = s.chase, p = s.player; this.ps = this.project(p.p.x, p.p.z);
+    // Off the way and far below it: the fall ends where the player last stood on the way.
+    { const w = this.at(this.ps), d = p.p.y - w.y; if (Math.abs(d) < 2.2 && !p.airborne && Math.hypot(w.x - p.p.x, w.z - p.p.z) < 4) { if (this.ps < this.onWay + 12 || this.onWay === 0) this.onWay = this.ps; this.below = 0; } else if (d < -4) this.below += dt; else this.below = 0; if (this.below > 0.9) { this.below = 0; const q = this.at(Math.max(0, this.onWay - 1)); p.safeX = q.x; p.safeY = q.y; p.safeZ = q.z; p.p.y = s.level.killY - 1; return; } } const end = this.pathLen - 3; this.progress = sat(this.ps / end); this.have = 0; this.need = 0; const g = this.at(Math.min(end, this.ps + 9)); this.goal.set(g.x, g.y, g.z); const f = this.at(this.pathLen); this.mark(0, f.x, f.y + 1.6, f.z, 'goal');
     const half = this.pathLen * 0.5, gap = this.ps - c.s; this.wait -= dt;
     // Halfway the way is barred for a while: a stand against the crowd while it listens.
     if (this.step === 0 && this.ps > half - 4) { this.step = 1; this.killed = 0; this.next = 0.3; this.quietT = 70; s.emit('stage', p.p.x, p.p.y, p.p.z, 1, 0, 'stand'); }

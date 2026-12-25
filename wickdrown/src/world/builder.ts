@@ -213,8 +213,13 @@ export class Builder {
   /** Irregular boulder. */
   boulder(mat: Mat, x: number, y: number, z: number, rx: number, ry: number, rz: number, o: Piece = {}, det = 9): void {
     const prof: [number, number][] = []; for (let i = 0; i <= det; i++) { const a = -Math.PI / 2 + (i / det) * Math.PI; prof.push([Math.max(0.01, Math.cos(a)), Math.sin(a) * ry]); }
-    this.lathe(mat, x, y, z, prof, det + 3, { jit: 0.7, yaw: this.rng.next() * 6, ...o, sx: rx, sz: rz, collide: false });
-    if (o.collide) this.solid(x, y, z, rx * 1.5, ry * 1.6, rz * 1.5, { yaw: o.yaw ?? 0 });
+    v.set(x, y, z).applyMatrix4(this.top); const c = v.clone(), all = this.dyn ? this.dyn.buckets : this.data.buckets, had = new Map(all.map((q) => [q, q.pos.length]));
+    this.lathe(mat, x, y, z, prof, det + 3, { jit: 0.7, yaw: this.rng.next() * 6, ...o, sx: rx, sz: rz, collide: false }); if (o.collide) this.solid(x, y, z, rx * 1.5, ry * 1.6, rz * 1.5, { yaw: o.yaw ?? 0 });
+    if (o.jit === 0 || mat === 'marble') return; // turned spheres and skulls stay round
+    // Broken faces: planes cut the round body, chosen from its place so that the random numbers of the level stay as they are.
+    let h = Math.abs(Math.sin(c.x * 12.9898 + c.y * 4.137 + c.z * 78.233)) * 43758.5453; const next = (): number => (h = (h * 16.807 + 0.371) % 1); h %= 1;
+    const cuts = Array.from({ length: 9 }, () => { const u = next() * 1.7 - 0.7, a = next() * 6.283, q = Math.sqrt(1 - Math.min(1, u * u)), d: [number, number, number] = [Math.cos(a) * q, u, Math.sin(a) * q]; return { d, at: Math.hypot(d[0] * rx, d[1] * ry, d[2] * rz) * (0.62 + next() * 0.24) }; });
+    for (const b of all) for (let i = had.get(b) ?? 0; i < b.pos.length; i += 3) { const p = [(b.pos[i] as number) - c.x, (b.pos[i + 1] as number) - c.y, (b.pos[i + 2] as number) - c.z] as [number, number, number]; let hit: [number, number, number] | null = null; for (const { d, at } of cuts) { const over = p[0] * d[0] + p[1] * d[1] + p[2] * d[2] - at; if (over > 0) { p[0] -= d[0] * over; p[1] -= d[1] * over; p[2] -= d[2] * over; hit = d; } } if (!hit) continue; b.pos[i] = p[0] + c.x; b.pos[i + 1] = p[1] + c.y; b.pos[i + 2] = p[2] + c.z; const n0 = [b.nrm[i] as number, b.nrm[i + 1] as number, b.nrm[i + 2] as number], w = 0.85, nx = n0[0]! * (1 - w) + hit[0] * w, ny = n0[1]! * (1 - w) + hit[1] * w, nz = n0[2]! * (1 - w) + hit[2] * w, l = Math.hypot(nx, ny, nz) || 1; b.nrm[i] = nx / l; b.nrm[i + 1] = ny / l; b.nrm[i + 2] = nz / l; }
   }
   /** Flat quad, four corners counter-clockwise seen from the front. */
   quad(mat: Mat, p: readonly [readonly number[], readonly number[], readonly number[], readonly number[]], o: Piece = {}): void {

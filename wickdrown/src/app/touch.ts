@@ -19,7 +19,9 @@ export class Touch {
   /** Puts the buttons where the settings say; distances scale with the screen height. */
   layout(w: number, h: number, ins: { r: number; b: number }): void { this.k = clamp(Math.min(w, h) / 390, 0.82, 1.7); for (const b of BTN) { const [x, y] = this.s().buttons[b], e = this.btn[b]; e.style.setProperty('--tk', String(this.k)); e.style.left = `${clamp(w - ins.r - x * this.k, 30, w - 30)}px`; e.style.top = `${clamp(h - ins.b - y * this.k, 30, h - 30)}px`; } this.stick.style.setProperty('--tk', String(this.k)); }
   state(b: TouchButton, off: boolean): void { this.btn[b].classList.toggle('off', off); }
-  private hit(x: number, y: number): TouchButton | null { let best: TouchButton | null = null, bd = 1.25; for (const b of BTN) { const r = this.btn[b].getBoundingClientRect(), d = Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) / (r.width / 2); if (d < bd) { bd = d; best = b; } } return best; }
+  /** A button without a use, such as the swap with a single weapon, is not there; only the editor shows all. */
+  gone(b: TouchButton, gone: boolean): void { this.btn[b].classList.toggle('gone', gone); }
+  private hit(x: number, y: number): TouchButton | null { let best: TouchButton | null = null, bd = 1.25; for (const b of BTN) { const r = this.btn[b].getBoundingClientRect(), d = r.width ? Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2) / (r.width / 2) : 9; if (d < bd) { bd = d; best = b; } } return best; }
   private start(e: PointerEvent): void {
     if ((e.target as HTMLElement).closest('#tpause')) return; e.preventDefault(); try { this.root.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } const x = e.clientX, y = e.clientY, b = this.hit(x, y); if (this.edit) { if (b) this.looks.set(e.pointerId, { x, y, b }); return; }
     if (b) { this.btn[b].classList.add('down'); if (b === 'fire') this.input.vFire = true; else { this.input.tap(b); if (b === 'jump') this.input.vJump = true; } this.looks.set(e.pointerId, { x, y, b }); return; }
