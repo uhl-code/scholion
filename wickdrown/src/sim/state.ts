@@ -15,6 +15,8 @@ export class Enemy {
   x = 0; y = 0; z = 0; px = 0; py = 0; pz = 0; vx = 0; vy = 0; vz = 0; yaw = 0; pyaw = 0;
   hp = 1; maxHp = 1; st: St = St.Rise; t = 0; dur = 0; seen = false; token = false; offNote = 0;
   stun = 0; slow = 0; burn = 0; burnT = 0; buff = 0; kx = 0; kz = 0; flash = 0; age = 0; lastHit = 0;
+  /** Where it last made way and how long ago, to notice one that is caught somewhere. */
+  wx = 0; wz = 0; wt = 0;
   /** Free fields for the behaviours. */
   a = 0; b = 0; c = 0; tx = 0; ty = 0; tz = 0; mode = 0; phase = 0; mark = 0; loot = 0;
   /** Surface normal for crawlers. */

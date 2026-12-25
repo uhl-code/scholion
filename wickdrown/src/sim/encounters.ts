@@ -47,7 +47,14 @@ export class Encounter {
     if (this.verse > 0) { this.verse -= dt; s.lightCap = 42; if (this.verse <= 0) s.lightCap = 999; }
     if (p.dead) return;
     if (s.dark && this.t > 8 && d.region === 0) this.hint('dark'); if (s.bright && this.t > 22 && d.region === 0) this.hint('bright');
-    this.boxes(dt); this[d.type](dt); this.spawner(dt);
+    this.boxes(dt); this[d.type](dt); this.spawner(dt); if (s.tick % 30 === 0) this.free();
+  }
+  /** A walker that has been caught somewhere out of sight for a while comes from another side: no fight may hang on it. */
+  private free(): void {
+    const s = this.s, p = s.player.p; for (const e of s.foes) {
+      if (!e.alive || e.def.fly || e.def.heavy >= 99 || e.st !== St.Move || e.type === 'lurker' || e.type === 'stiller' || (e.type === 'falselantern' && e.mode === 0) || Math.hypot(e.x - e.wx, e.z - e.wz) > 0.8 || Math.hypot(e.x - p.x, e.z - p.z) < 5) { e.wx = e.x; e.wz = e.z; e.wt = 0; continue; }
+      e.wt += 0.5; if (e.wt < 8 || inView(s, e.x, e.y + 1, e.z, 0.9)) continue; const q = this.place(s.def.type === 'cross' ? `i${this.step}` : ''); e.wt = 4; if (q) { s.emit('vanish', e.x, e.y, e.z, 1, 0, e.type); e.x = e.px = e.wx = q.x; e.y = e.py = q.y; e.z = e.pz = e.wz = q.z; e.vx = e.vz = 0; e.wt = 0; e.st = St.Rise; e.t = 0; e.dur = e.def.rise; s.emit('spawn', e.x, e.y, e.z, e.def.rise, e.id, e.type); }
+    }
   }
   private finish(): void {
     const s = this.s; if (this.done) return; this.done = true; this.progress = 1; s.chase.on = false; s.beamOn = 0; this.emberPull = null; s.gravity = s.def.lowGravity ? 0.42 : 1; s.lightCap = 999; s.tideHold = 0; s.emit('cleared', s.player.p.x, s.player.p.y, s.player.p.z, 0, 0, s.def.type);
@@ -75,9 +82,11 @@ export class Encounter {
     this.next -= dt; if (this.next > 0) return; const cap = Math.round(d.alive * s.diff.count * Math.min(1.6, s.threat) * (d.type === 'boss' ? 0.8 : 1)), n = s.count() - (this.giant ? 1 : 0);
     // The director waits longer when the player is in trouble and hurries when nothing happens.
     if (n >= cap || (n > cap * 0.5 && s.tension > 0.8)) { this.next = 0.6; return; } const it = this.pick(); if (!it) { this.next = 1; return; }
-    if (this.add(it.t)) this.spawned += it.t === 'moth' ? 3 : 1; const base = d.type === 'boss' ? 8 : d.type === 'flee' ? 1.3 : d.type === 'blackout' ? 4 : n < cap * 0.35 ? 0.7 : 2.1; this.next = (base * (0.75 + s.tension * 0.9)) / Math.min(1.5, s.threat);
+    // They come in small groups as long as the place is half empty: a crowd is what makes room worth something.
+    const size = d.type === 'boss' || d.type === 'blackout' || it.t !== 'husk' || this.t < 25 && d.region === 0 ? 1 : n < cap * 0.6 ? 2 + s.rng.int(2) : 1;
+    for (let i = 0; i < size; i++) if (this.add(it.t)) this.spawned += it.t === 'moth' ? 3 : 1; const base = d.type === 'boss' ? 8 : d.type === 'flee' ? 1.3 : d.type === 'blackout' ? 4 : n < cap * 0.35 ? 0.7 : 1.5; this.next = (base * (0.75 + s.tension * 0.9)) / Math.min(1.5, s.threat);
   }
-  private quota(): number { return [7, 9, 10][this.step] ?? 0; }
+  private quota(): number { return ([16, 20, 24][this.step] ?? 0) + (this.s.def.region === 3 ? 4 : 0); }
 
   // ---- encounter types
   private openT = 0;
@@ -117,8 +126,8 @@ export class Encounter {
     const s = this.s, c = s.chase, p = s.player; this.ps = this.project(p.p.x, p.p.z); const end = this.pathLen - 3; this.progress = sat(this.ps / end); this.have = 0; this.need = 0; const g = this.at(Math.min(end, this.ps + 9)); this.goal.set(g.x, g.y, g.z); const f = this.at(this.pathLen); this.mark(0, f.x, f.y + 1.6, f.z, 'goal');
     const half = this.pathLen * 0.5, gap = this.ps - c.s; this.wait -= dt;
     // Halfway the way is barred for a while: a stand against the crowd while it listens.
-    if (this.step === 0 && this.ps > half - 4) { this.step = 1; this.killed = 0; this.next = 0.3; this.quietT = 32; s.emit('stage', p.p.x, p.p.y, p.p.z, 1, 0, 'stand'); }
-    if (this.step === 1) { this.key = 'stand'; this.need = Math.round(8 * s.diff.count); this.have = Math.min(this.need, this.killed); this.quietT -= dt; const hold = half - 24; if (c.s < hold) c.s += 3 * dt; if (this.killed >= this.need || this.quietT <= 0) { this.step = 2; this.key = 'flee'; s.world.boxes.forEach((b, i) => { if (b.def.kind === 'gate') s.setBox(i, b.def.x, b.def.y - b.def.h - 0.5, b.def.z, 4); }); s.emit('stage', p.p.x, p.p.y, p.p.z, 2, 0, 'gate'); } }
+    if (this.step === 0 && this.ps > half - 4) { this.step = 1; this.killed = 0; this.next = 0.3; this.quietT = 70; s.emit('stage', p.p.x, p.p.y, p.p.z, 1, 0, 'stand'); }
+    if (this.step === 1) { this.key = 'stand'; this.need = Math.round(26 * s.diff.count); this.have = Math.min(this.need, this.killed); this.quietT -= dt; const hold = half - 24; if (c.s < hold) c.s += 3 * dt; if (this.killed >= this.need || this.quietT <= 0) { this.step = 2; this.key = 'flee'; s.world.boxes.forEach((b, i) => { if (b.def.kind === 'gate') s.setBox(i, b.def.x, b.def.y - b.def.h - 0.5, b.def.z, 4); }); s.emit('stage', p.p.x, p.p.y, p.p.z, 2, 0, 'gate'); } }
     else if (this.wait <= 0) c.s += (gap > 24 ? 9.5 : gap > 13 ? 6.4 : gap > 6 ? 5.6 : 4.9) * (s.difficulty === 'ember' ? 0.88 : s.difficulty === 'ash' ? 1.07 : 1) * dt;
     const a = this.at(c.s); c.x = a.x; c.y = a.y; c.z = a.z; c.dx = a.dx; c.dz = a.dz; if (gap < 1.6 && p.inv <= 0 && this.wait <= 0) { if (s.damagePlayer(30, a.x, a.z, 'undertow')) { p.v.x = a.dx * 17; p.v.z = a.dz * 17; p.v.y = 5; c.s -= 7; } }
     for (const e of s.foes) if (e.alive && e.def.heavy < 9 && this.project(e.x, e.z) < c.s - 0.5) { e.alive = false; s.releaseToken(e); s.emit('vanish', e.x, e.y, e.z, 1, 0, e.type); } if (this.ps >= end) this.finish();
@@ -148,7 +157,9 @@ export class Encounter {
     if (this.killed < q) { this.key = 'cross'; const c = s.level.path[this.step]; let n: Enemy | null = null; for (const e of s.foes) if (e.alive) n = e; if (n) this.goal.set(n.x, n.y, n.z); else if (c) this.goal.set(c.x, c.y, c.z); return; }
     // The way is free. In the archive a lamp must be lit first, then the bridge stands for a while.
     this.key = 'bridge'; const lamp = s.beacons[this.step]; if (s.level.region === 2 && lamp) { if (lamp.hold <= 0 && !this.bridge.includes(this.step)) { this.mark(1, lamp.x, lamp.y + 1.2, lamp.z, 'beacon', lamp.fuel / lamp.need); this.goal.set(lamp.x, lamp.y, lamp.z); this.hint('bridge'); } } else if (!this.bridge.includes(this.step)) this.raise(this.step);
-    if (this.bridge.includes(this.step) && island) { this.mark(0, island.x, island.y + 1.6, island.z, 'goal'); this.goal.set(island.x, island.y, island.z); if (Math.hypot(island.x - p.x, island.z - p.z) < 6.5 && Math.abs(island.y - p.y) < 3) { this.step++; this.killed = 0; this.next = 1; if (this.step >= 3) { this.finish(); return; } s.emit('stage', p.x, p.y, p.z, this.step); } }
+    if (island) { if (this.bridge.includes(this.step)) { this.mark(0, island.x, island.y + 1.6, island.z, 'goal'); this.goal.set(island.x, island.y, island.z); } const from = s.level.path[this.step], l = Math.hypot(island.x - p.x, island.z - p.z);
+      // Anywhere on the next island counts, so that nobody stands there while the way back dissolves.
+      if ((l < 6.5 || (l < 10.8 && from && Math.abs(island.y - p.y) < 1.2 && Math.hypot(from.x - p.x, from.z - p.z) > l + 5)) && Math.abs(island.y - p.y) < 3) { this.raise(this.step); this.step++; this.killed = 0; this.next = 1; /* the way back stays, so that nobody is cut off */ if (this.step >= 3) { this.finish(); return; } s.emit('stage', p.x, p.y, p.z, this.step); } }
   }
   private raise(g: number): void { const s = this.s; if (!this.bridge.includes(g)) this.bridge.push(g); s.world.boxes.forEach((b) => { if (b.def.kind === 'bridge' && b.def.group === g) { b.on = true; b.solid = true; b.state = 0; } }); s.navDirty = true; const l = s.level.path[g + 1]; if (l) s.emit('bridge', l.x, l.y, l.z, g); }
   boss(dt: number): void {
@@ -165,7 +176,7 @@ export class Encounter {
     const s = this.s, g = s.world.groundBox; for (const b of s.world.boxes) {
       const k = b.def.kind; b.shown += ((b.on ? 1 : 0) - b.shown) * Math.min(1, dt * 5);
       if (k === 'slab' && b.on) { if (b === g && b.state === 0) { b.state = 1; b.t = 0; s.emit('crack', b.x, b.y, b.z); } if (b.state === 1) { b.t += dt; b.load = sat(b.t / 1.15); if (b.t > 1.15) { b.state = 2; b.t = 0; b.solid = false; b.ty = b.def.y - 16; b.speed = 13; s.emit('collapse', b.x, b.y, b.z); } } else if (b.state === 2) { b.t += dt; if (b.t > 5) { b.state = 0; b.load = 0; b.solid = true; b.y = b.py = b.ty = b.def.y; } } }
-      if (k === 'bridge' && b.on && s.level.region === 2) { const q = s.beacons[b.def.group]; if (q) { b.load = q.hold > 0 ? sat(1 - q.hold / 4) : 1; if (q.hold <= 0) { b.on = false; s.navDirty = true; const i = this.bridge.indexOf(b.def.group); if (i >= 0) this.bridge.splice(i, 1); } } }
+      if (k === 'bridge' && b.on && b.def.group < this.step) b.load = 0; else if (k === 'bridge' && b.on && s.level.region === 2) { const q = s.beacons[b.def.group]; if (q) { b.load = q.hold > 0 ? sat(1 - q.hold / 4) : 1; if (q.hold <= 0) { b.on = false; s.navDirty = true; const i = this.bridge.indexOf(b.def.group); if (i >= 0) this.bridge.splice(i, 1); } } }
       if (k === 'lift' && b.on) { b.t += dt; b.ty = b.def.y + (Math.sin(b.t * 0.7 + b.def.group) * 0.5 + 0.5) * 3; b.speed = 2.4; }
     }
   }
@@ -182,7 +193,7 @@ export class Encounter {
   }
   onEmberLost(): void { const b = this.giant; if (b?.alive) b.hp = Math.min(b.maxHp, b.hp + 4); }
   onMark(z: Zone): void {
-    const s = this.s, p = s.player, l = Math.hypot(p.p.x - z.x, p.p.z - z.z); s.emit('marked', z.x, z.y, z.z, z.r, z.a); if (l < z.r + 0.2 && p.p.y - z.y < 2.2) { const dmg = z.a === MARK.slam ? 28 : z.a === MARK.stab ? 24 : 18; if (s.damagePlayer(dmg, z.x, z.z, 'mark')) { const k = 9 / Math.max(0.6, l); p.v.x += (p.p.x - z.x) * k; p.v.z += (p.p.z - z.z) * k; p.v.y = 4; } }
+    const s = this.s, p = s.player, l = Math.hypot(p.p.x - z.x, p.p.z - z.z); s.emit('marked', z.x, z.y, z.z, z.r, z.a); if (l < z.r + 0.2 && p.p.y - z.y < 2.2) { const dmg = z.a === MARK.slam ? 28 : z.a === MARK.stab ? 21 : 18; if (s.damagePlayer(dmg, z.x, z.z, 'mark')) { const k = 9 / Math.max(0.6, l); p.v.x += (p.p.x - z.x) * k; p.v.z += (p.p.z - z.z) * k; p.v.y = 4; } }
   }
   onFlare(r: number): void { const s = this.s, p = s.player.p; for (const b of s.beacons) if (!b.lit && Math.hypot(b.x - p.x, b.z - p.z) < r) this.feed(b, 40); if (s.wisp.on && s.wisp.glow <= 0 && Math.hypot(s.wisp.x - p.x, s.wisp.z - p.z) < r) this.rewisp(); }
   onBurst(x: number, y: number, z: number, r: number): void { void y; for (const b of this.s.beacons) if (!b.lit && Math.hypot(b.x - x, b.z - z) < r) this.feed(b, 30); }

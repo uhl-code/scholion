@@ -72,8 +72,8 @@ const BOSS = {
     } else if (e.mode === B.leap) {
       if (e.t < e.dur) { if (!e.c && e.t > e.dur * 0.35) { e.c = 1; const q = s.nav.nearest(p.p.x + p.v.x * 0.2, p.p.z + p.v.z * 0.2); e.tx = q < 0 ? e.x : s.nav.cx(q); e.tz = q < 0 ? e.z : s.nav.cz(q); e.ty = q < 0 ? e.y : s.nav.height(e.tx, e.tz); s.zone('mark', e.tx, e.ty, e.tz, 2.6, e.dur * 0.65 + 0.45, MARK.leap); e.nx = e.x; e.nz = e.z; e.ny = e.y; } }
       else { const k = sat((e.t - e.dur) / 0.45); e.x = e.nx + (e.tx - e.nx) * k; e.z = e.nz + (e.tz - e.nz) * k; e.y = e.ny + (e.ty - e.ny) * k + Math.sin(k * Math.PI) * 4.5; if (k >= 1) { s.emit('strike', e.x, e.y, e.z, 1, 0, 'index'); if (e.phase >= 1 && !fake) s.zone('ring', e.x, e.y, e.z, 1.5, 1.3, 12); e.ny = 1; e.vx = e.vz = 0; begin(s, e, B.stuck, 1.5, ''); } }
-    } else if (e.mode === B.stuck) { if (e.t > e.dur) idle(e, 1 + s.rng.next() * 0.5); }
-    else if (e.mode === B.storm) { const w = 3 + e.phase, n = 5; if (e.t >= e.dur + e.c * 0.42 && e.c < w) { e.c++; const bx = e.x + Math.sin(e.yaw) * 1.4, bz = e.z + Math.cos(e.yaw) * 1.4, by = e.y + 2.5, py = (p.p.y + 0.9 - by) / Math.max(4, l) * 13; for (let i = 0; i < n; i++) { const a = e.yaw + (i - (n - 1) / 2 + (e.c % 2 ? 0 : 0.5)) * 0.2; s.shoot('page', bx, by, bz, Math.sin(a) * 13, py, Math.cos(a) * 13, 0, 0.2, 8, false, 3); } s.emit('strike', bx, by, bz, 0, 0, 'page'); } if (e.t > e.dur + w * 0.42 + 0.6) idle(e, 1.1); }
+    } else if (e.mode === B.stuck) { if (e.t > e.dur) idle(e, 0.55 + s.rng.next() * 0.5); }
+    else if (e.mode === B.storm) { const w = 3 + e.phase, n = 5; if (e.t >= e.dur + e.c * 0.42 && e.c < w) { e.c++; const bx = e.x + Math.sin(e.yaw) * 1.4, bz = e.z + Math.cos(e.yaw) * 1.4, by = e.y + 2.5, py = (p.p.y + 0.9 - by) / Math.max(4, l) * 13; for (let i = 0; i < n; i++) { const a = e.yaw + (i - (n - 1) / 2 + (e.c % 2 ? 0 : 0.5)) * 0.2; s.shoot('page', bx, by, bz, Math.sin(a) * 13, py, Math.cos(a) * 13, 0, 0.2, 11, false, 3); } s.emit('strike', bx, by, bz, 0, 0, 'page'); } if (e.t > e.dur + w * 0.42 + 0.6) idle(e, 1.1); }
     else if (e.mode === B.shuffle) { if (e.t >= e.dur && !e.c) { e.c = 1; s.encounter.shuffle(); if (e.phase >= 2 && s.foes.filter((f) => f.alive && f.type === 'index').length < 2) for (let i = 0; i < 2; i++) { const a = s.rng.next() * 6.28, q = s.nav.nearest(e.x + Math.cos(a) * 7, e.z + Math.sin(a) * 7); const f = q >= 0 ? s.spawn('index', s.nav.cx(q), s.nav.height(s.nav.cx(q), s.nav.cz(q)), s.nav.cz(q)) : null; if (f) { f.mark = 9; f.hp = f.maxHp = 90; f.dur = 0.8; } } } if (e.t > e.dur + 1) idle(e, 0.8); }
   },
   /** The thing that drank the sun. It leans over the edge of the world; hands and heart can be hurt. */
@@ -96,10 +96,10 @@ const BOSS = {
 export function bossHit(s: Sim, e: Enemy, v: number, weak: number, src: string): number {
   if (e.mark === 9) return v; if (e.st === St.Hidden || e.st === St.Rise || e.mode === B.lens) return 0; let k = 1;
   if (e.type === 'tidewright') k = weak > 1 ? (e.mode === B.stuck ? 1.25 : 1) : 0.6;
-  else if (e.type === 'cantor') k = e.shield ? 0.14 : 1.15; else if (e.type === 'index') k = e.shield ? 0.1 : 1; else if (e.type === 'quench') k = e.shield ? 0.3 : 1.25;
+  else if (e.type === 'cantor') k = e.shield ? 0.14 : 1.15; else if (e.type === 'index') k = e.shield ? 0.1 : e.mode === B.stuck ? 1.1 : 0.65; else if (e.type === 'quench') k = e.shield ? 0.3 : 1.25;
   if (src === 'burn') k *= 0.7; const d = v * k;
   // Bosses shed embers as they are hurt, so that nobody runs dry.
-  e.prey += d; const per = e.maxHp * 0.02; while (e.prey > per) { e.prey -= per; const p = s.player, a = s.rng.next() * 6.28; const far = Math.hypot(e.x - p.p.x, e.z - p.p.z) > 12; s.ember(far ? p.p.x + Math.cos(a) * 5 : e.x + Math.cos(a) * 2, p.p.y + 2.5, far ? p.p.z + Math.sin(a) * 5 : e.z + Math.sin(a) * 2, 5 * s.emberMul); }
+  e.prey += d; const per = 42; while (e.prey > per) { e.prey -= per; const p = s.player, a = s.rng.next() * 6.28; const far = Math.hypot(e.x - p.p.x, e.z - p.p.z) > 12; s.ember(far ? p.p.x + Math.cos(a) * 5 : e.x + Math.cos(a) * 2, p.p.y + 2.5, far ? p.p.z + Math.sin(a) * 5 : e.z + Math.sin(a) * 2, 5 * s.emberMul); }
   if (e.type === 'quench' && e.hp - d <= 1) { e.hp = 2; e.phase = 3; e.a = 2; s.emit('phase', e.x, e.y + 8, e.z, 3, 0, 'quench'); s.encounter.lensStage(); return 0; }
   return d;
 }

@@ -75,7 +75,7 @@ export class Sim {
     this.comboT -= DT; if (this.comboT <= 0) this.combo = 0;
     let near = 0; for (const e of this.foes) if (e.alive && e.st !== St.Hidden) near += e.def.threat * (Math.hypot(e.x - this.player.p.x, e.z - this.player.p.z) < 14 ? 1 : 0.35);
     const want = sat(near / 11 + (1 - this.player.hp / this.player.maxHp) * 0.45 + (this.chase.on ? 0.6 : 0)); this.tension += (want - this.tension) * DT * (want > this.tension ? 0.8 : 0.25);
-    const p = this.player; this.emberMul = this.diff.ember * (p.hp < p.maxHp * 0.35 ? 1.45 : p.light < 15 ? 1.25 : 1) * (1 + 0.2 * this.lv('richash'));
+    const p = this.player; this.emberMul = this.diff.ember * (p.hp < p.maxHp * 0.35 ? 1.45 : p.light < 15 ? 1.25 : p.light > 72 ? 0.5 : 1) * (1 + 0.2 * this.lv('richash'));
   }
 
   // ---------------------------------------------------------------- world
@@ -138,8 +138,8 @@ export class Sim {
     }
     if (!p.airborne && p.dashT <= 0) { const v = Math.hypot(p.v.x, p.v.z); p.stride += v * DT; if (p.stride > 2.5) { p.stride = 0; this.emit(p.inWater > 0.1 ? 'splash' : 'step', p.p.x, p.p.y, p.p.z, v); } }
     p.inWater = this.water - p.p.y; if (p.inWater > 1.25) this.drain(7 * DT);
-    if (!p.airborne && this.world.groundBox === null && this.nav.ok(p.p.x, p.p.z) && p.inWater < 0.6) { p.safeX = p.p.x; p.safeY = p.p.y; p.safeZ = p.p.z; }
-    if (p.p.y < this.level.killY) { p.p.set(p.safeX, p.safeY + 0.1, p.safeZ); p.prev.copy(p.p); p.v.set(0, 0, 0); p.slam = false; this.damagePlayer(16, p.p.x, p.p.z, 'fall', true); p.inv = 1.2; this.emit('fell', p.p.x, p.p.y, p.p.z); }
+    if (!p.airborne && this.world.groundBox === null && this.nav.ok(p.p.x, p.p.z) && Math.abs(this.nav.height(p.p.x, p.p.z) - p.p.y) < 0.5 && p.inWater < 0.6) { p.safeX = p.p.x; p.safeY = p.p.y; p.safeZ = p.p.z; }
+    if (p.p.y < this.level.killY) { const a = this.def.type === 'cross' && this.time - this.fellAt < 6 ? this.level.spawns.find((q) => q.tag === `i${this.encounter.step}`) : undefined; if (a) { p.safeX = a.x; p.safeY = a.y; p.safeZ = a.z; } this.fellAt = this.time; p.p.set(p.safeX, p.safeY + 0.1, p.safeZ); p.prev.copy(p.p); p.v.set(0, 0, 0); p.slam = false; this.damagePlayer(16, p.p.x, p.p.z, 'fall', true); p.inv = 1.2; this.emit('fell', p.p.x, p.p.y, p.p.z); }
     const l = this.level; p.p.x = clamp(p.p.x, l.min[0], l.max[0]); p.p.z = clamp(p.p.z, l.min[1], l.max[1]);
     // Light recovers to a small minimum on its own.
     const floor = Math.min(this.lightCap, 20 + 8 * up('stubborn')); if (p.light < floor) p.light = Math.min(floor, p.light + 5 * DT);
@@ -171,7 +171,7 @@ export class Sim {
     const p = this.player; if (p.dead || this.encounter.done) return false;
     if (!raw && p.inv > 0) { if (p.dashT > -0.12 && p.dashT > 0) { this.tally.perfect++; if (this.lv('mirrorstep') && p.flareCool <= 0) { p.flareCool = 1.2; this.flare(true); } } return false; }
     if (p.halo > 0 && !raw) { p.halo--; p.inv = 0.5; this.emit('halo', p.p.x, p.p.y + 1, p.p.z, p.halo); return false; }
-    const v = dmg * this.diff.dmg; p.hp -= v; p.hurtT = 0; p.inv = raw ? p.inv : 0.45; this.tally.damage += v; this.tension = Math.min(1, this.tension + v / 160);
+    const v = Math.round(dmg * this.diff.dmg * (raw ? 1 : 1 + 0.1 * this.def.region)); p.hp -= v; p.hurtT = 0; p.inv = raw ? p.inv : 0.45; this.tally.damage += v; this.tension = Math.min(1, this.tension + v / 160);
     this.emit('hurt', p.p.x, p.p.y, p.p.z, v, Math.atan2(sx - p.p.x, sz - p.p.z), cause);
     if (p.hp <= 0) {
       if (this.lv('lastember') && p.lastEmber) { p.lastEmber = false; p.hp = 30; p.light = p.maxLight; p.inv = 2; this.flare(true); this.emit('lastember', p.p.x, p.p.y, p.p.z); }
@@ -329,17 +329,20 @@ export class Sim {
     this.encounter.onBurst(x, y, z, r);
   }
 
+  private fellAt = -99;
   // ---------------------------------------------------------------- spawning
+  /** Later regions and later steps of a descent breed tougher bodies, as the player grows too. */
+  private get tough(): number { return this.opts.endless === undefined ? 1 + 0.18 * this.def.region : 1 + 0.35 * Math.max(0, this.threat - 0.75); }
   spawn(type: EnemyType, x: number, y: number, z: number, yaw = 0): Enemy | null {
     const e = this.foes.find((f) => !f.alive); if (!e) return null; const q = ENEMIES[type];
-    e.id = this.nextId++; e.type = type; e.def = q; e.alive = true; e.x = e.px = x; e.y = e.py = y; e.z = e.pz = z; e.yaw = e.pyaw = yaw; e.hp = e.maxHp = q.hp; e.st = St.Rise; e.t = 0; e.dur = q.rise; e.vx = e.vy = e.vz = 0; e.seen = false; e.token = false;
-    e.stun = e.slow = e.burn = e.burnT = e.buff = e.kx = e.kz = e.flash = e.age = 0; e.lastHit = 9; e.a = e.b = e.c = 0; e.tx = x; e.ty = y; e.tz = z; e.mode = 0; e.phase = 0; e.mark = 0; e.loot = 0; e.nx = 0; e.ny = 1; e.nz = 0; e.hop = 0; e.gait = this.rng.next() * 6; e.aim = 0; e.shield = 1; e.vis = 1; e.prey = 0; e.offNote = 0;
+    e.id = this.nextId++; e.type = type; e.def = q; e.alive = true; e.x = e.px = x; e.y = e.py = y; e.z = e.pz = z; e.yaw = e.pyaw = yaw; e.hp = e.maxHp = q.threat > 0 && q.hp > 20 ? Math.round(q.hp * this.tough) : q.hp; e.st = St.Rise; e.t = 0; e.dur = q.rise; e.vx = e.vy = e.vz = 0; e.seen = false; e.token = false;
+    e.stun = e.slow = e.burn = e.burnT = e.buff = e.kx = e.kz = e.flash = e.age = 0; e.lastHit = 9; e.a = e.b = e.c = 0; e.wx = x; e.wz = z; e.wt = 0; e.tx = x; e.ty = y; e.tz = z; e.mode = 0; e.phase = 0; e.mark = 0; e.loot = 0; e.nx = 0; e.ny = 1; e.nz = 0; e.hop = 0; e.gait = this.rng.next() * 6; e.aim = 0; e.shield = 1; e.vis = 1; e.prey = 0; e.offNote = 0;
     e.parts = q.parts.map((v) => ({ ...v })); if (q.fly) e.y = e.py = y + q.fly;
     this.emit('spawn', e.x, e.y, e.z, q.rise, e.id, type); return e;
   }
   count(): number { let n = 0; for (const e of this.foes) if (e.alive) n++; return n; }
   countOf(t: EnemyType): number { let n = 0; for (const e of this.foes) if (e.alive && e.type === t) n++; return n; }
-  takeToken(e: Enemy): boolean { if (e.token) return true; if (this.tokens >= this.diff.tokens + (this.bright ? 1 : 0)) return false; this.tokens++; e.token = true; return true; }
+  takeToken(e: Enemy): boolean { if (e.token) return true; if (this.tokens >= this.diff.tokens + (this.bright ? 1 : 0) + (this.def.region > 1 ? 1 : 0)) return false; this.tokens++; e.token = true; return true; }
   releaseToken(e: Enemy): void { if (e.token) { e.token = false; this.tokens--; } }
 
   private separate(): void {
@@ -396,7 +399,7 @@ export class Sim {
   }
   private haloFill = 0;
   /** Cheap floor height from the navigation grid, never below the water. */
-  groundAt(x: number, y: number, z: number): number { const h = this.nav.height(x, z); return Math.max(Number.isNaN(h) || h > y + 1.5 ? y - 0.3 : h, this.water); }
+  groundAt(x: number, y: number, z: number): number { const h = this.nav.height(x, z); return Math.max(Number.isNaN(h) || h > y + 1.5 ? y - 1 : h, this.water); }
   zone(kind: Zone['kind'], x: number, y: number, z: number, r: number, t: number, a: number): Zone | null {
     const s = this.zones.find((q) => !q.on); if (!s) return null; s.on = true; s.kind = kind; s.x = x; s.y = y; s.z = z; s.r = r; s.t = s.dur = t; s.a = a; s.hit = false; return s;
   }

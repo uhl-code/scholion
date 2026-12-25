@@ -41,24 +41,26 @@ export class Nav {
   ok(x: number, z: number): boolean { const c = this.cell(x, z); return c >= 0 && this.wall[c] === 0; }
   height(x: number, z: number): number { const c = this.cell(x, z); return c < 0 ? NaN : (this.y[c] as number); }
   /** May something walk from height `from` onto this point? */
-  canStep(x: number, z: number, from: number): boolean { const c = this.cell(x, z); if (c < 0 || this.wall[c]) return false; const d = (this.y[c] as number) - from; return d < CLIMB && d > -DROP; }
-  nearest(x: number, z: number, reach = 12): number {
-    const c = this.cell(x, z); if (c >= 0 && !this.wall[c]) return c;
+  canStep(x: number, z: number, from: number): boolean { const c = this.cell(x, z); if (c < 0 || this.wall[c]) return false; const d = (this.y[c] as number) - from; return d < CLIMB + 0.45 && d > -DROP - 0.45; } // cells hold one height each, bodies stand on slopes
+  nearest(x: number, z: number, reach = 12, not: Uint16Array | null = null): number {
+    const c = this.cell(x, z); if (c >= 0 && !this.wall[c] && !not) return c;
     // The top of the thing one leans against does not count: nobody gets up there.
     const own = c >= 0 ? (this.y[c] as number) : NaN; let best = -1, bd = 1e9; const n = Math.ceil(reach / CELL), ci = Math.floor((x - this.x0) / CELL), ck = Math.floor((z - this.z0) / CELL);
     for (let r = 1; r <= n && best < 0; r++) for (let k = -r; k <= r; k++) for (let i = -r; i <= r; i++) {
-      if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue; const a = ci + i, b = ck + k; if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.wall[b * this.w + a]) continue;
-      if (Math.abs((this.y[b * this.w + a] as number) - own) > CLIMB) continue; const d = i * i + k * k; if (d < bd) { bd = d; best = b * this.w + a; }
+      if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue; const a = ci + i, b = ck + k; if (a < 0 || b < 0 || a >= this.w || b >= this.h || this.wall[b * this.w + a] || (not && not[b * this.w + a] !== 65535)) continue;
+      if (!not && Math.abs((this.y[b * this.w + a] as number) - own) > CLIMB) continue; const d = i * i + k * k; if (d < bd) { bd = d; best = b * this.w + a; }
     }
     return best;
   }
   field(): Uint16Array { return new Uint16Array(this.w * this.h); }
   /** Fills `out` with walking distance (in fifths of a cell) to the target. */
   flow(out: Uint16Array, x: number, z: number): void {
-    out.fill(65535); const s = this.nearest(x, z); if (s < 0) return;
+    out.fill(65535); let s = this.nearest(x, z); if (s < 0) return; let took = 0;
     const { w, h, y, wall, q, inq } = this, n = q.length; let head = 0, tail = 0; inq.fill(0); out[s] = 0; q[tail++] = s;
-    while (head !== tail) {
-      const c = q[head] as number; head = (head + 1) % n; inq[c] = 0;
+    for (;;) {
+      if (head === tail) { // A pocket nobody can walk into, such as a ledge or a corner behind furniture: go for the open ground beside it as well.
+        if (took > 90 || (s = this.nearest(x, z, 12, out)) < 0) return; out[s] = 5; q[tail] = s; tail = (tail + 1) % n; }
+      const c = q[head] as number; head = (head + 1) % n; inq[c] = 0; took++;
       const i = c % w, k = (c / w) | 0, d = out[c] as number, yc = y[c] as number;
       for (let dk = -1; dk <= 1; dk++) for (let di = -1; di <= 1; di++) {
         if (!di && !dk) continue; const ni = i + di, nk = k + dk; if (ni < 0 || nk < 0 || ni >= w || nk >= h) continue;

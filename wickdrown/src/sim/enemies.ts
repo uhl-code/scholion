@@ -65,9 +65,9 @@ const AI: Partial<Record<EnemyType, Ai>> = {
   husk(s, e, dt, l) {
     if (hunts(s, e)) { const w = s.wisp, d = Math.hypot(w.x - e.x, w.z - e.z); if (d < 1.8) { face(e, w.x, w.z, 6, dt); e.a += dt; if (e.a > 1.1) { e.a = 0; w.glow = Math.max(0, w.glow - 9); s.emit('wisphit', w.x, w.y, w.z); } } else { walk(s, e, e.def.speed * 1.25, dt, false, s.flowG); face(e, e.x + e.vx, e.z + e.vz, e.def.turn, dt); } if (l < 3) e.prey = 0; return; }
     if (e.mark === 1) { saint(s, e, dt, l); return; }
-    if (melee(s, e, dt, l, 1.5, e.def.turn, 0.75)) return;
+    if (melee(s, e, dt, l, 2.2, e.def.turn, 0.7)) return;
     // Shuffles, then hurries for a moment: the crowd stays uneven and readable.
-    e.b -= dt; if (e.b < -1.6) e.b = s.rng.range(0.7, 1.8); const hurry = e.b > 0 && l < 17 ? 1.75 : 1; const crowd = l < 3.2 && !e.token && s.tokens >= s.diff.tokens;
+    e.b -= dt; if (e.b < -1.6) e.b = s.rng.range(0.7, 1.8); const hurry = e.b > 0 && l < 17 ? 1.95 : 1; const crowd = l < 3.2 && !e.token && s.tokens >= s.diff.tokens;
     walk(s, e, e.def.speed * hurry * (e.seen ? 1 : 0.55) * (s.bright ? 1.12 : 1) * (crowd ? 0.35 : 1), dt); const near = l < 6; face(e, near ? s.player.p.x : e.x + e.vx, near ? s.player.p.z : e.z + e.vz, e.def.turn, dt);
   },
   stiller(s, e, dt, l) {
