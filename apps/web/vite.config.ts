@@ -6,6 +6,7 @@ import { appName } from './config/app-name.ts';
 import { ariaLanguages } from './config/aria-languages.ts';
 import { deploymentHeaders } from './config/headers.ts';
 import { messages } from './config/messages.ts';
+import { notFoundPages } from './config/not-found-pages.ts';
 import { notices } from './config/notices.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -20,6 +21,7 @@ export default defineConfig({
     react(),
     deploymentHeaders(),
     notices(),
+    notFoundPages(),
   ],
   define: {
     // The pseudo-locales help whoever checks a screen, on the beta and in previews too. A build for

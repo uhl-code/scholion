@@ -141,6 +141,8 @@ All interactive components are built on React Aria Components and styled only wi
 
 Heights 32 / 36 / 44 px, horizontal padding 12 / 16 px, 6 px radius, `ui-body` 500. Pressed: `pressed` overlay and 1 px translate down (90 ms). Loading (only for network actions): label stays, a 12 px progress ring replaces the leading icon; the width does not change.
 
+An action that leads to another address is a link with the look of a button (`ButtonLink`, 36 / 44 px), so that it opens in a new tab like any link. On `lapis` the hover and pressed overlays lie over the background. In forced colours the overlays would cover the text, and the browser would draw a plate behind it in the text's own colour: a filled button keeps its system colours there (`forced-color-adjust: none`), and a line under the text shows hover and press.
+
 ### Inputs
 
 - Height 36 / 44 px, `vellum` background, 1 px `line-strong` border, 4 px radius, padding 8–12 px; label above in `ui-small` 500; help text below in `ui-small` `ink-muted`; error text in `rubric` with an icon, linked via `aria-describedby`.
@@ -203,6 +205,7 @@ Heights 32 / 36 / 44 px, horizontal padding 12 / 16 px, 6 px radius, `ui-body` 5
 ### Empty state
 
 - Centred in the pane at 40 % height: one sentence in `ui-title`, one sentence of explanation in `ink-muted`, one primary or quiet action. No illustration.
+- `EmptyState` in `packages/ui`: two parts of the free height stand above the block and three below, the block is at most 440 px wide, and the sentence is the heading of the view. The first two are the addresses that lead nowhere: a project that is not on this device, and an address the app does not know (M00-05d).
 
 ### Keyboard accessory bar
 

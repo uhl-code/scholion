@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#. Button on a page that has nothing to show; it leads to the first page of the app
+#: apps/web/src/shell/dead-ends.tsx
+msgid "Go to the start page"
+msgstr "Zur Startseite"
+
 #. In front of the current language of the interface, on the button that opens the list of languages: “Language: Deutsch”; also the name of that list for screen readers
 #: apps/web/src/language-choice.tsx
 msgid "Language:"
@@ -17,6 +22,16 @@ msgstr "Sprache:"
 msgid "No account. Everything stays on this device."
 msgstr "Ohne Konto. Alles bleibt auf diesem Gerät."
 
+#. Below the heading “There is no page at this address”
+#: apps/web/src/shell/dead-ends.tsx
+msgid "Perhaps a character is missing, or the link is out of date."
+msgstr "Vielleicht fehlt ein Zeichen, oder der Link ist veraltet."
+
+#. Below the heading “This project is not on this device”
+#: apps/web/src/shell/dead-ends.tsx
+msgid "Projects stay on the device and in the browser where they were written; this address works only there."
+msgstr "Projekte bleiben auf dem Gerät und in dem Browser, in dem sie geschrieben wurden; nur dort öffnet diese Adresse das Projekt."
+
 #. Button beside the message that the texts of a language did not arrive
 #: apps/web/src/language-choice.tsx
 msgid "Reload the page"
@@ -26,6 +41,16 @@ msgstr "Seite neu laden"
 #: apps/web/src/language-choice.tsx
 msgid "The language could not be loaded. Check the connection, reload the page and choose the language again."
 msgstr "Die Sprache ließ sich nicht laden. Verbindung prüfen, Seite neu laden und die Sprache noch einmal wählen."
+
+#. Heading of the page behind an address that the app does not know; also the title of the tab
+#: apps/web/src/shell/dead-ends.tsx
+msgid "There is no page at this address"
+msgstr "Unter dieser Adresse gibt es keine Seite"
+
+#. Heading of the page behind the address of a project that this browser does not have, such as a link from another device; also the title of the tab
+#: apps/web/src/shell/dead-ends.tsx
+msgid "This project is not on this device"
+msgstr "Dieses Projekt ist nicht auf diesem Gerät"
 
 #. The one large line on the first page, where the author later writes the research question of a new project
 #: apps/web/src/shell/first-run.tsx

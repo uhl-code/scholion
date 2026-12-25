@@ -32,3 +32,6 @@
   Cache-Control: no-cache
 /sw.js
   Cache-Control: no-cache
+# The page at the addresses inside the app (_redirects).
+/project/*
+  Cache-Control: no-cache

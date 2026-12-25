@@ -10,6 +10,7 @@ Target: **WCAG 2.2 level AA** for the whole app and its exports, aligned with EN
 - Logical focus order; skip links ("Skip to editor", "Skip to outline"); F6 cycles regions.
 - Every drag-and-drop has a non-drag alternative (WCAG 2.5.7): move via context menu, Alt+↑/↓, or keyboard drag mode.
 - Character shortcuts (`/`, `@`, `[[`, `#`, `$`) only act inside editors, where they are typed characters (WCAG 2.1.4).
+- A step inside the app (a link, back, forward) moves the focus to the heading of the new view, as a new page would start: a screen reader reads it, and Tab goes on from there. The heading shows no ring, because nobody can operate it. When the page opens, the focus stays where the browser puts it. The title of the page names the view and then the app (“This project is not on this device – ”, with the app's name), the first page only the app (M00-05d).
 - Focus is never hidden behind sticky bars or the keyboard accessory bar (WCAG 2.4.11): scroll padding equals the height of overlays.
 
 ### Screen readers

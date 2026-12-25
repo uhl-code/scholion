@@ -3,6 +3,7 @@ import { availableLocales } from '@scholion/i18n';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.tsx';
+import { createAppRouter } from './routes.ts';
 import { startLanguage } from './ui-language.ts';
 
 const languages = availableLocales(__PSEUDO_LOCALES__);
@@ -13,8 +14,10 @@ if (root !== null) {
     // Without messages the app has no text, so the page says so in words of its own.
     document.getElementById('not-loaded')?.classList.remove('appear-late');
   } else {
+    const router = createAppRouter();
+    await router.load();
     createRoot(root).render(
-      createElement(App, { languages, languageMissing: start === 'english-instead' }),
+      createElement(App, { router, languages, languageMissing: start === 'english-instead' }),
     );
   }
 }

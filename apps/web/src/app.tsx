@@ -2,42 +2,66 @@ import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
 import type { UiLocale } from '@scholion/i18n';
+import { RouterProvider } from '@tanstack/react-router';
 import { LucideProvider } from 'lucide-react';
-import { StrictMode, useId, useState } from 'react';
-import { I18nProvider as AriaI18nProvider } from 'react-aria-components';
+import { StrictMode, useEffect, useId, useState } from 'react';
+import {
+  I18nProvider as AriaI18nProvider,
+  RouterProvider as AriaRouterProvider,
+} from 'react-aria-components';
 import { LanguageChoice, LanguageProblem } from './language-choice.tsx';
+import type { AppRouter } from './routes.ts';
 import { AppBar } from './shell/app-bar.tsx';
 import { AppFrame } from './shell/app-frame.tsx';
-import { FirstRun } from './shell/first-run.tsx';
 
 interface AppProps {
+  /** Has loaded the first address, or the first frame would be empty. */
+  readonly router: AppRouter;
   readonly languages: readonly UiLocale[];
   /** The visitor's language did not load, and the page is in English instead. */
   readonly languageMissing: boolean;
 }
 
-function Shell({ languages, languageMissing }: AppProps) {
+/**
+ * After a step inside the app the focus goes to the heading of the new view, as a new page would
+ * start: a screen reader reads it, and Tab goes on from there. The control that was pressed is gone.
+ */
+function focusNewView(router: AppRouter): () => void {
+  return router.subscribe('onRendered', ({ fromLocation, pathChanged }) => {
+    if (fromLocation === undefined || !pathChanged) return;
+    const heading = document.querySelector('main')?.querySelector('h1');
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+}
+
+function Shell({ router, languages, languageMissing }: AppProps) {
   const { i18n: current } = useLingui();
   const [languageFailed, setLanguageFailed] = useState(languageMissing);
   const problem = useId();
+  useEffect(() => focusNewView(router), [router]);
   return (
     // React Aria asks Intl for the direction of its popovers and keys, and WebKit's Intl does not
     // know the pseudo-locale.
     <AriaI18nProvider locale={current.locale === 'ar-XB' ? 'ar' : current.locale}>
-      <AppFrame
-        bar={
-          <AppBar>
-            <LanguageChoice
-              available={languages}
-              problem={languageFailed ? problem : undefined}
-              onFailed={setLanguageFailed}
-            />
-          </AppBar>
-        }
-      >
-        {languageFailed && <LanguageProblem id={problem} />}
-        <FirstRun />
-      </AppFrame>
+      {/* The links of React Aria's components stay inside the app. */}
+      <AriaRouterProvider navigate={(href) => void router.navigate({ href })}>
+        <AppFrame
+          bar={
+            <AppBar>
+              <LanguageChoice
+                available={languages}
+                problem={languageFailed ? problem : undefined}
+                onFailed={setLanguageFailed}
+              />
+            </AppBar>
+          }
+        >
+          {languageFailed && <LanguageProblem id={problem} />}
+          <RouterProvider router={router} />
+        </AppFrame>
+      </AriaRouterProvider>
     </AriaI18nProvider>
   );
 }
