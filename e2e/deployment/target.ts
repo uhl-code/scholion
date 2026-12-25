@@ -157,3 +157,17 @@ export function parseTrace(text: string): Map<string, string> {
 export function firstScript(html: string): string | undefined {
   return /<script\b[^>]*\bsrc="(\/assets\/[\w.-]+\.js)"/.exec(html)?.[1];
 }
+
+/** A path that no build has, below a folder of its own files and at the root. */
+export const MISSING = ['/assets/deployment-test-missing.js', '/deployment-test-missing'] as const;
+
+/**
+ * One address below each path that the build's `_redirects` hands to the app. `vite preview` has
+ * already refused every other rule; here only plain names are taken, because the addresses end up in
+ * messages of a CI log, like the script above.
+ */
+export function appAddresses(redirects: string): string[] {
+  return [...redirects.matchAll(/^((?:\/[\w-]+)+\/)\*\s+\/\s+200$/gm)].map(
+    ([, folder = '/']) => `${folder}deployment-test/deeper`,
+  );
+}

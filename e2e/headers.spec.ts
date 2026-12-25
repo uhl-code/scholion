@@ -37,6 +37,12 @@ test('ENC-09 the preview serves the policy of the deployment', async ({ page, re
   expect((await request.get('/_headers')).status()).toBe(404);
 });
 
+test('M00-05c a missing script answers 404, never the page', async ({ request }) => {
+  const missing = await request.get('/assets/missing-Abc123.js');
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+});
+
 test('ENC-09 the browser enforces the policy: an inline script is refused, with a console error', async ({
   browser,
   baseURL,

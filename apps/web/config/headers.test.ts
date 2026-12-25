@@ -1,22 +1,15 @@
-// `vite preview` serves the deployment's headers as Cloudflare does (M00-15b): the rules on their own,
-// then a real preview server on a small build with this app's `_headers` and `.assetsignore`.
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// `vite preview` answers as Cloudflare does (M00-15b, M00-05c): the rules of `_headers` on their own,
+// then a real preview server on small builds with this app's `_headers` and `.assetsignore`.
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import http, { type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { preview, type PreviewServer } from 'vite';
+import { preview } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  deploymentHeaders,
-  forPlainHttp,
-  headersFor,
-  isWithheld,
-  parseAssetsIgnore,
-  parseHeaders,
-  requestPath,
-} from './headers.ts';
+import { deploymentHeaders, forPlainHttp, headersFor, parseHeaders } from './headers.ts';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 
@@ -74,38 +67,6 @@ describe('the rules of _headers', () => {
       'x-b': 'b',
     });
   });
-
-  it('M00-15b .assetsignore holds plain names only, which keep out a file or folder at any depth', () => {
-    expect(parseAssetsIgnore('# comment\n.vite\n\n')).toEqual(['.vite']);
-    for (const text of ['*.map', 'dir/file', '!keep', '..']) {
-      expect(() => parseAssetsIgnore(text), text).toThrow(/assetsignore/);
-    }
-    expect(isWithheld('/_headers', [])).toBe(true);
-    expect(isWithheld('/.assetsignore', [])).toBe(true);
-    expect(isWithheld('/assets/_headers', [])).toBe(false);
-    expect(isWithheld('/.vite/manifest.json', ['.vite'])).toBe(true);
-    expect(isWithheld('/assets/.vite', ['.vite'])).toBe(true);
-    expect(isWithheld('/assets/index.js', ['.vite'])).toBe(false);
-    // As Vite's file server reads them: a trailing slash, another case, Windows' trailing dots.
-    expect(isWithheld('/_headers/', [])).toBe(true);
-    expect(isWithheld('/_REDIRECTS', [])).toBe(true);
-    expect(isWithheld('/.assetsignore. ', [])).toBe(true);
-    expect(isWithheld('/.VITE/manifest.json', ['.vite'])).toBe(true);
-  });
-
-  it('M00-15b a request names its path decoded, without query, dot segments or repeated slashes', () => {
-    expect(requestPath('/a/b.js?v=1')).toBe('/a/b.js');
-    expect(requestPath('//_headers')).toBe('/_headers');
-    expect(requestPath('/assets/../_headers')).toBe('/_headers');
-    expect(requestPath('/assets/%2e%2e/%5Fheaders')).toBe('/_headers');
-    expect(requestPath('/./a//b/')).toBe('/a/b/');
-    expect(requestPath('/../../etc')).toBe('/etc');
-    expect(requestPath('')).toBe('/');
-    expect(requestPath('/%E0%A4%A')).toBeUndefined();
-    expect(requestPath('http://127.0.0.1/_headers')).toBeUndefined();
-    expect(requestPath('/_headers#x')).toBe('/_headers');
-    expect(requestPath('/.vite%5Cmanifest.json')).toBe('/.vite/manifest.json');
-  });
 });
 
 describe('vite preview with the deployment headers', () => {
@@ -114,66 +75,73 @@ describe('vite preview with the deployment headers', () => {
   const served = forPlainHttp(rules);
   const everywhere = served.get('/*') ?? new Map<string, string>();
   const SCRIPT = '/assets/index-Abc123.js';
-  let root = '';
-  let server: PreviewServer | undefined;
-  let port = 0;
+  const HTML = '<!doctype html><title>t</title>';
+  const close: (() => Promise<unknown>)[] = [];
 
-  /** A build as `vite build` leaves it, with the real `_headers` and `.assetsignore`. */
-  function build(withHeaders: boolean): string {
+  afterAll(async () => {
+    for (const end of close) await end();
+  });
+
+  /** A build as `vite build` leaves it, with the real `.assetsignore` and these files. */
+  function build(files: Readonly<Record<string, string>>): string {
     const dir = mkdtempSync(path.join(tmpdir(), 'scholion-headers-'));
+    close.push(() => rm(dir, { recursive: true, force: true }));
     const dist = path.join(dir, 'dist');
     mkdirSync(path.join(dist, 'assets'), { recursive: true });
     mkdirSync(path.join(dist, '.vite'));
-    writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>t</title>');
-    writeFileSync(path.join(dist, SCRIPT), 'export {};');
-    writeFileSync(path.join(dist, 'sw.js'), '');
-    writeFileSync(path.join(dist, '.vite', 'manifest.json'), '{}');
     copyFileSync(path.join(PUBLIC, '.assetsignore'), path.join(dist, '.assetsignore'));
-    if (withHeaders) copyFileSync(path.join(PUBLIC, '_headers'), path.join(dist, '_headers'));
+    for (const [name, text] of Object.entries({
+      'index.html': HTML,
+      [SCRIPT]: 'export {};',
+      'sw.js': '',
+      'icon.svg': '<svg/>',
+      '.vite/manifest.json': '{}',
+      ...files,
+    }))
+      writeFileSync(path.join(dist, name), text);
     return dir;
   }
 
-  const start = (dir: string): Promise<PreviewServer> =>
-    preview({
-      root: dir,
-      configFile: false,
-      logLevel: 'silent',
-      plugins: [deploymentHeaders()],
-      preview: { host: '127.0.0.1', port: 0, open: false },
-    });
-
-  beforeAll(async () => {
-    root = build(true);
-    server = await start(root);
-    port = (server.httpServer.address() as AddressInfo).port;
-  });
-
-  afterAll(async () => {
-    await server?.close();
-    rmSync(root, { recursive: true, force: true });
-  });
+  const HEADERS = { _headers: readFileSync(path.join(PUBLIC, '_headers'), 'utf8') };
 
   interface Answer {
     status: number;
     headers: IncomingHttpHeaders;
     body: string;
   }
+  type Ask = (target: string, options?: http.RequestOptions) => Promise<Answer>;
 
-  /** A GET with the path exactly as given; fetch would resolve `..` and `%2e` before sending. */
-  function get(target: string, headers: Record<string, string> = {}): Promise<Answer> {
-    return new Promise((resolve, reject) => {
-      http
-        .get({ host: '127.0.0.1', port, path: target, headers }, (response) => {
-          let body = '';
-          response.setEncoding('utf8');
-          response.on('data', (chunk: string) => (body += chunk));
-          response.on('end', () => {
-            resolve({ status: response.statusCode ?? 0, headers: response.headers, body });
-          });
-        })
-        .on('error', reject);
+  /** Serves the build; asks with the path as given: fetch would resolve `..` and `%2e` before. */
+  async function start(dir: string): Promise<Ask> {
+    const server = await preview({
+      root: dir,
+      configFile: false,
+      logLevel: 'silent',
+      plugins: [deploymentHeaders()],
+      preview: { host: '127.0.0.1', port: 0, open: false },
     });
+    close.unshift(() => server.close());
+    const { port } = server.httpServer.address() as AddressInfo;
+    return (target, options) =>
+      new Promise((resolve, reject) => {
+        http
+          .request({ host: '127.0.0.1', port, path: target, ...options }, (response) => {
+            let body = '';
+            response.setEncoding('utf8');
+            response.on('data', (chunk: string) => (body += chunk));
+            response.on('end', () => {
+              resolve({ status: response.statusCode ?? 0, headers: response.headers, body });
+            });
+          })
+          .on('error', reject)
+          .end();
+      });
   }
+
+  let get: Ask;
+  beforeAll(async () => {
+    get = await start(build(HEADERS));
+  });
 
   /** The headers arrive with exactly these values. */
   function expectHeaders(answer: Answer, headers: ReadonlyMap<string, string>, at: string): void {
@@ -193,7 +161,7 @@ describe('vite preview with the deployment headers', () => {
       expectHeaders(answer, headers, target);
       expectHeaders(answer, everywhere, target);
     }
-    for (const target of ['/', '/index.html', SCRIPT, '/sw.js']) {
+    for (const target of ['/', SCRIPT, '/sw.js']) {
       expect((await get(target)).status, target).toBe(200);
     }
     // The query is not part of the path a rule matches.
@@ -203,7 +171,7 @@ describe('vite preview with the deployment headers', () => {
   it('ENC-09 a revalidated file keeps its headers', async () => {
     const etag = (await get(SCRIPT)).headers.etag;
     expect(etag).toBeDefined();
-    const again = await get(SCRIPT, { 'If-None-Match': etag ?? '' });
+    const again = await get(SCRIPT, { headers: { 'If-None-Match': etag ?? '' } });
     expect(again.status).toBe(304);
     expectHeaders(again, served.get('/assets/*') ?? new Map<string, string>(), SCRIPT);
     expectHeaders(again, everywhere, SCRIPT);
@@ -233,7 +201,7 @@ describe('vite preview with the deployment headers', () => {
       '/.VITE/manifest.json',
       // Targets that name no file: one that does not decode, one in absolute form.
       '/%E0%A4%A',
-      `http://127.0.0.1:${String(port)}/_headers`,
+      'http://127.0.0.1/_headers',
     ]) {
       const answer = await get(target);
       expect(answer.status, target).toBe(404);
@@ -243,44 +211,91 @@ describe('vite preview with the deployment headers', () => {
   });
 
   it('M00-15b like Cloudflare the preview sends no CORS headers, not even to a loopback origin', async () => {
-    const origin = { Origin: 'http://localhost:5173' };
-    const answer = await get('/', origin);
+    const headers = { Origin: 'http://localhost:5173' };
+    const answer = await get('/', { headers });
     expect(answer.status).toBe(200);
     expect(answer.headers['access-control-allow-origin']).toBeUndefined();
-    const preflight = await new Promise<Answer>((resolve, reject) => {
-      http
-        .request(
-          { host: '127.0.0.1', port, path: '/', method: 'OPTIONS', headers: origin },
-          (response) => {
-            response.resume();
-            response.on('end', () => {
-              resolve({ status: response.statusCode ?? 0, headers: response.headers, body: '' });
-            });
-          },
-        )
-        .on('error', reject)
-        .end();
-    });
+    const preflight = await get('/', { method: 'OPTIONS', headers });
     expect(preflight.headers['access-control-allow-origin']).toBeUndefined();
     expectHeaders(preflight, everywhere, 'OPTIONS /');
   });
 
-  it('M00-15b the preview refuses to start without _headers rather than serve no policy', async () => {
-    const dir = build(false);
-    try {
-      await expect(start(dir)).rejects.toThrow(/_headers is missing/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+  it('M00-05c a missing file answers 404 under the rule of its path, not with the page', async () => {
+    const script = await get('/assets/missing-Abc123.js');
+    expect([script.status, script.body]).toEqual([404, '']);
+    expectHeaders(script, served.get('/assets/*') ?? new Map<string, string>(), 'missing script');
+    expectHeaders(script, everywhere, 'missing script');
+
+    const elsewhere = await get('/missing');
+    expect([elsewhere.status, elsewhere.body]).toEqual([404, '']);
+    expect(elsewhere.headers['cache-control']).toBeUndefined();
+  });
+
+  it('M00-05c /index.html leads to the page, with the query', async () => {
+    for (const [target, location] of [
+      ['/index.html', '/'],
+      ['/index.html?v=1', '/?v=1'],
+    ] as const) {
+      const answer = await get(target);
+      expect([answer.status, answer.headers.location, answer.body]).toEqual([307, location, '']);
+      expect(answer.headers['cache-control']).toBe('no-cache');
+      expectHeaders(answer, everywhere, target);
     }
   });
 
-  it('M00-15b the preview refuses to start with a _redirects whose rules it would not apply', async () => {
-    const dir = build(true);
-    writeFileSync(path.join(dir, 'dist', '_redirects'), '/old /new 301\n');
-    try {
-      await expect(start(dir)).rejects.toThrow(/_redirects is not applied/);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+  it('M00-05c a file without a cache rule is checked with the server, as on Cloudflare', async () => {
+    const icon = await get('/icon.svg');
+    expect(icon.status).toBe(200);
+    expect(icon.headers['cache-control']).toBe('public, max-age=0, must-revalidate');
+  });
+
+  it('M00-05c an address inside the app answers with the page, any other with the 404 page', async () => {
+    const dir = build({
+      ...HEADERS,
+      _headers: `${HEADERS._headers}\n/project/*\n  Cache-Control: no-cache\n`,
+      _redirects: '/project/* / 200\n',
+      '404.html': '<!doctype html><title>not found</title>',
+    });
+    const ask = await start(dir);
+    for (const target of ['/project/x', '/project/x/y?z=1', '/project/']) {
+      const answer = await ask(target);
+      expect([answer.status, answer.body], target).toEqual([200, HTML]);
+      expect(answer.headers['content-type'], target).toMatch(/^text\/html/);
+      expect(answer.headers['cache-control'], target).toBe('no-cache');
+      expectHeaders(answer, everywhere, target);
+      const etag = answer.headers.etag ?? '';
+      expect((await ask(target, { headers: { 'If-None-Match': etag } })).status, target).toBe(304);
     }
+
+    const missing = await ask('/missing');
+    expect(missing.status).toBe(404);
+    expect(missing.body).toContain('not found');
+    expect(missing.headers).toMatchObject({
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=0, must-revalidate',
+    });
+    expectHeaders(missing, everywhere, '/missing');
+    const head = await ask('/missing', { method: 'HEAD' });
+    expect([head.status, head.body]).toEqual([404, '']);
+    expect(head.headers['content-length']).toBe(missing.headers['content-length']);
+
+    const script = await ask('/assets/missing-Abc123.js');
+    expect(script.status).toBe(404);
+    expect(script.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+
+    // A new build while the server runs.
+    writeFileSync(path.join(dir, 'dist/assets/late-Abc123.js'), 'export {};');
+    expect((await ask('/assets/late-Abc123.js')).status).toBe(200);
+  });
+
+  it('M00-15b the preview refuses to start without _headers rather than serve no policy', async () => {
+    await expect(start(build({}))).rejects.toThrow(/_headers is missing/);
+  });
+
+  it('M00-05c the preview refuses to start with rules or pages it would answer otherwise', async () => {
+    await expect(start(build({ ...HEADERS, _redirects: '/old /new 301' }))).rejects.toThrow(
+      /_redirects/,
+    );
+    await expect(start(build({ ...HEADERS, 'about.html': HTML }))).rejects.toThrow(/about\.html/);
   });
 });

@@ -7,8 +7,10 @@
 // test browser (in CI the preview's check runs in the default branch's context,
 // docs/tech/platforms-release.md). A lint rule lets only this file and e2e/support/test.ts import
 // Playwright's own `test`.
+import { existsSync, readFileSync } from 'node:fs';
 import { type APIRequestContext, test as base, expect } from '@playwright/test';
 import {
+  appAddresses,
   DEPLOYMENT_VARIABLE,
   deploymentOrigin,
   firstScript,
@@ -16,11 +18,17 @@ import {
   TRACE_PATH,
 } from './target.ts';
 
-/** The build both servers must serve: its page and the first hashed script the page loads. */
+/** The build both servers must serve. */
 export interface Build {
   readonly page: string;
+  /** The first hashed script the page loads. */
   readonly script: string;
+  /** Addresses inside the app, which must answer with the page. */
+  readonly addresses: readonly string[];
 }
+
+/** No server hands out this file, so the test reads it from the build. */
+const REDIRECTS = new URL('../../apps/web/dist/_redirects', import.meta.url);
 
 interface WorkerFixtures {
   origin: string;
@@ -63,7 +71,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
         })
         .toBe(page);
       await Promise.all([local.dispose(), deployed.dispose()]);
-      await use({ page, script });
+      const redirects = existsSync(REDIRECTS) ? readFileSync(REDIRECTS, 'utf8') : '';
+      await use({ page, script, addresses: appAddresses(redirects) });
     },
     { scope: 'worker', timeout: ARRIVAL + 30_000 },
   ],

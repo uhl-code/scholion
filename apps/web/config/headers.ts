@@ -1,12 +1,20 @@
 // `_headers` as Cloudflare Workers static assets applies it, for `vite preview`: the end-to-end
 // tests then run under the policy the beta serves
-// (docs/tech/security-privacy-legal.md#headers-and-content-security-policy), and the files Cloudflare
-// keeps to itself answer 404 there too. Only what this app's `_headers` and `.assetsignore` use is
-// understood; anything else is refused, so a new rule can never be misread into a weaker policy.
+// (docs/tech/security-privacy-legal.md#headers-and-content-security-policy), and every address gets
+// the answer it gets there (addresses.ts). Only what this app's `_headers` uses is understood;
+// anything else is refused, so a new rule can never be misread into a weaker policy.
 import { existsSync, readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
 import path from 'node:path';
 import type { Connect, Plugin } from 'vite';
+import {
+  answerFor,
+  deployedFiles,
+  matches,
+  parseAssetsIgnore,
+  parseRedirects,
+  requestPath,
+} from './addresses.ts';
 
 /** Header rules by path pattern, in file order; header names in lower case. */
 export type HeaderRules = ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -45,15 +53,6 @@ export function parseHeaders(text: string): HeaderRules {
   return rules;
 }
 
-/** Whether a pattern matches a path: `*` stands for any characters, `/` included. */
-function matches(pattern: string, pathname: string): boolean {
-  const source = pattern
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-    .join('.*');
-  return new RegExp(`^${source}$`).test(pathname);
-}
-
 /**
  * The headers of every rule whose pattern matches the path, the query left out; a header that more
  * than one of them sets gets their values joined with a comma, as on Cloudflare.
@@ -68,59 +67,6 @@ export function headersFor(rules: HeaderRules, pathname: string): Map<string, st
     }
   }
   return headers;
-}
-
-/** Names in `.assetsignore`; each keeps out every file or folder of that name, at any depth. */
-export function parseAssetsIgnore(text: string): string[] {
-  const names = text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '' && !line.startsWith('#'));
-  for (const name of names) {
-    // gitignore's slashes, wildcards and negation are not needed yet, so they are refused.
-    if (!/^[\w.-]+$/.test(name) || name === '.' || name === '..') {
-      throw new Error(`.assetsignore: only plain names are supported, not "${name}"`);
-    }
-  }
-  return names;
-}
-
-/** Files that configure the deployment and are never served. */
-const DEPLOYMENT_FILES = ['_headers', '_redirects', '.assetsignore'];
-
-/**
- * The path a request names, as a file server reads it and Cloudflare matches it: without the query,
- * decoded, with `.`, `..` and repeated slashes resolved; undefined for a target that is not a path
- * (such as `http://host/…`) or does not decode.
- */
-export function requestPath(url: string): string | undefined {
-  // Vite's file server ends the path at a raw `#` as well.
-  const raw = url.split(/[?#]/, 1)[0] ?? '';
-  if (raw !== '' && !raw.startsWith('/')) return undefined;
-  try {
-    // On Windows `\` separates folders too.
-    return path.posix.normalize(`/${decodeURIComponent(raw).replaceAll('\\', '/')}`);
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * A name as wrangler's ignore rules and the file systems of Windows and macOS compare it: without
- * case, and on Windows without trailing dots and spaces.
- */
-const comparable = (name: string): string => name.replace(/[. ]+$/, '').toLowerCase();
-
-/** Whether Cloudflare keeps a path (from `requestPath`) to itself: a deployment file, or ignored. */
-export function isWithheld(pathname: string, ignored: readonly string[]): boolean {
-  // Empty segments too: Vite's file server reads `/_headers/` as `/_headers`.
-  const segments = pathname
-    .split('/')
-    .filter((segment) => segment !== '')
-    .map(comparable);
-  if (segments.length === 1 && DEPLOYMENT_FILES.includes(segments[0] ?? '')) return true;
-  const names = ignored.map(comparable);
-  return segments.some((segment) => names.includes(segment));
 }
 
 const UPGRADE = 'upgrade-insecure-requests';
@@ -145,62 +91,99 @@ export function forPlainHttp(rules: HeaderRules): HeaderRules {
   );
 }
 
+/** What Cloudflare sends with a file for which no rule sets a Cache-Control. */
+const DEFAULT_CACHE = 'public, max-age=0, must-revalidate';
+
+/** The built site: its folder, the rules of `_headers` and `_redirects`, the names to keep out. */
+export interface Site {
+  readonly outDir: string;
+  readonly rules: HeaderRules;
+  readonly rewrites: readonly string[];
+  readonly ignored: readonly string[];
+}
+
 /**
- * Sets the rules' headers on every response, and answers withheld paths with 404, as well as
- * targets `requestPath` cannot read, which name no file of the deployment.
+ * Sets the rules' headers on every response, sends the redirects and the answers without a file
+ * itself, and leaves the files to Vite's file server, under the one name each has in the build.
  */
-export function deploymentMiddleware(
-  rules: HeaderRules,
-  ignored: readonly string[],
-): Connect.NextHandleFunction {
+export function deploymentMiddleware(site: Site): Connect.NextHandleFunction {
   return (request, response: ServerResponse, next) => {
-    const pathname = requestPath(request.url ?? '/');
-    for (const [name, value] of headersFor(rules, pathname ?? '/')) {
-      response.setHeader(name, value);
+    const url = request.url ?? '/';
+    const pathname = requestPath(url);
+    const headers = headersFor(site.rules, pathname ?? '/');
+    for (const [name, value] of headers) response.setHeader(name, value);
+    // Vite answers the other methods with 404; the app sends none.
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      next();
+      return;
     }
-    if (pathname === undefined || isWithheld(pathname, ignored)) {
-      response.statusCode = 404;
+    // Read for each request, because a new build may have replaced the files.
+    const answer = answerFor(pathname, site.rewrites, deployedFiles(site.outDir, site.ignored));
+    const query = /\?[^#]*/.exec(url)?.[0] ?? '';
+    if (answer.status === 307) {
+      response.statusCode = 307;
+      response.setHeader('location', answer.location + query);
       response.end();
       return;
     }
-    next();
+    if (answer.file !== undefined && !headers.has('cache-control')) {
+      response.setHeader('cache-control', DEFAULT_CACHE);
+    }
+    if (answer.status === 200) {
+      request.url = answer.file.split('/').map(encodeURIComponent).join('/') + query;
+      next();
+      return;
+    }
+    response.statusCode = 404;
+    if (answer.file === undefined) {
+      response.end();
+      return;
+    }
+    const page = readFileSync(path.join(site.outDir, answer.file));
+    response.setHeader('content-type', 'text/html; charset=utf-8');
+    response.setHeader('content-length', page.length);
+    response.end(request.method === 'HEAD' ? undefined : page);
   };
 }
 
 /**
- * `vite preview` with the built `_headers` and `.assetsignore`, applied as Cloudflare applies them
- * (over plain HTTP see `forPlainHttp`). Without a `_headers` in the build the preview refuses to
- * start rather than serve no policy, and with a `_redirects` too, whose rules it would not apply.
- * Cloudflare sends no CORS headers, so neither does the preview. The dev server is left alone:
- * Vite's dev client needs inline scripts that the policy forbids.
+ * `vite preview` with the built `_headers`, `_redirects` and `.assetsignore`, applied as Cloudflare
+ * applies them (over plain HTTP see `forPlainHttp`). Without a `_headers` in the build the preview
+ * refuses to start rather than serve no policy. Cloudflare sends no CORS headers, so neither does
+ * the preview. The dev server is left alone: Vite's dev client needs inline scripts that the policy
+ * forbids, and it answers every address with the page.
  */
 export function deploymentHeaders(): Plugin {
   let outDir = '';
   return {
     name: 'scholion:deployment-headers',
     config(_config, env) {
-      return env.isPreview ? { preview: { cors: false } } : undefined;
+      // `mpa`: Vite would answer a missing file with index.html otherwise.
+      return env.isPreview ? { appType: 'mpa', preview: { cors: false } } : undefined;
     },
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
     },
     configurePreviewServer(server) {
-      const headersFile = path.join(outDir, '_headers');
-      if (!existsSync(headersFile)) {
-        throw new Error(`${headersFile} is missing: build the app first (pnpm build)`);
+      const read = (name: string): string | undefined => {
+        const file = path.join(outDir, name);
+        return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+      };
+      const headers = read('_headers');
+      if (headers === undefined) {
+        throw new Error(`${outDir}/_headers is missing: build the app first (pnpm build)`);
       }
-      if (existsSync(path.join(outDir, '_redirects'))) {
-        throw new Error('_redirects is not applied by the preview yet; teach config/headers.ts');
-      }
-      const ignoreFile = path.join(outDir, '.assetsignore');
-      const ignored = existsSync(ignoreFile)
-        ? parseAssetsIgnore(readFileSync(ignoreFile, 'utf8'))
-        : [];
-      const rules = parseHeaders(readFileSync(headersFile, 'utf8'));
+      const rules = parseHeaders(headers);
+      const site: Site = {
+        outDir,
+        rules: server.config.preview.https ? rules : forPlainHttp(rules),
+        rewrites: parseRedirects(read('_redirects') ?? ''),
+        ignored: parseAssetsIgnore(read('.assetsignore') ?? ''),
+      };
+      // A build this reader does not understand stops the start, not the first request.
+      deployedFiles(outDir, site.ignored);
       // Added here, before Vite's own file server, so that every response carries the headers.
-      server.middlewares.use(
-        deploymentMiddleware(server.config.preview.https ? rules : forPlainHttp(rules), ignored),
-      );
+      server.middlewares.use(deploymentMiddleware(site));
     },
   };
 }

@@ -129,7 +129,7 @@ describe('what is deployed', () => {
       preview_urls: true,
       send_metrics: false,
       observability: { enabled: false },
-      assets: { directory: './dist', not_found_handling: 'none' },
+      assets: { directory: './dist', not_found_handling: '404-page' },
     });
   });
 });
