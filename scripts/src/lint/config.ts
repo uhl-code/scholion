@@ -117,6 +117,9 @@ const UNLOCALIZED_STRINGS = {
   useTsTypes: true,
 };
 
+const ONE_ARIA_COMPONENT =
+  "Import each component from its own entry point ('react-aria-components/Button'): the whole package is over 1,300 files, which every test of the component would load (docs/tech/architecture.md).";
+
 const FOCUSED = '`.only`, `.skip` and `.fixme` never reach a commit (.claude/rules/tests.md).';
 
 /** `it.only`, `describe.skip`, `test.fixme`, `test.describe.only` … in Vitest and Playwright. */
@@ -225,6 +228,24 @@ export function createLintConfig(root: string): Linter.Config[] {
       files: ['apps/**', 'packages/**'],
       ignores: [...TEST_FILES, ...DEVELOPER_FILES, ...LANGUAGE_DATA],
       rules: { 'lingui/no-unlocalized-strings': ['error', UNLOCALIZED_STRINGS] },
+    },
+    {
+      files: ['apps/**', 'packages/**'],
+      rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: 'react-aria-components',
+                // The one export without an entry point of its own.
+                allowImportNames: ['RouterProvider'],
+                message: ONE_ARIA_COMPONENT,
+              },
+            ],
+          },
+        ],
+      },
     },
     // Flat config replaces a rule's options instead of merging them, so the tests of
     // packages/core get both lists in a block of their own.

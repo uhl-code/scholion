@@ -46,6 +46,12 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "export const later = import('./target');",
     "export { target as named } from './target';",
   ].join('\n'),
+  'packages/ui/src/aria.ts': [
+    "export { Link } from 'react-aria-components/Link';",
+    "export { RouterProvider } from 'react-aria-components';",
+    "export { Button } from 'react-aria-components';",
+    "export * from 'react-aria-components';",
+  ].join('\n'),
   'packages/ui/src/ts-ignore.ts': ['// @ts-ignore', 'export const value = 1;'].join('\n'),
   'packages/ui/src/ts-expect-error.ts': [
     '// @ts-expect-error',
@@ -310,6 +316,13 @@ describe('the encryption guard', () => {
       '2:no-restricted-syntax',
       '2:no-restricted-syntax',
     ]);
+  });
+});
+
+describe('the guard of React Aria imports', () => {
+  it('M00-05d takes each component from its own entry point, not from the whole package', () => {
+    const rule = '@typescript-eslint/no-restricted-imports';
+    expect(reported('packages/ui/src/aria.ts', rule)).toEqual([`3:${rule}`, `4:${rule}`]);
   });
 });
 

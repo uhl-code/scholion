@@ -122,7 +122,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Workspace | pnpm 12 workspaces (dependency install scripts only by allowlist) + Turborepo | ADR-002, ADR-0014 |
 | Build | Vite 8 | ADR-002, ADR-0014 |
 | UI | React 19 | ADR-002 |
-| Accessible primitives | React Aria Components | ADR-002 |
+| Accessible primitives | React Aria Components, each imported from its own entry point (`react-aria-components/Button`): a test that imports the package's root loads over 1,300 files, a single component needs 8 to 365 of them (version 1.23). Lint enforces it; only `RouterProvider`, which the app takes once, has no entry point of its own | ADR-002 |
 | Styling | Tailwind CSS 4 with CSS custom-property tokens | ADR-002 |
 | Routing | TanStack Router | ADR-002 |
 | View state | Zustand | ADR-002 |
