@@ -15,7 +15,7 @@ import {
 import { expect, test } from './test.ts';
 
 /** Files that configure the deployment or stay out of it; Cloudflare must never serve them. */
-const WITHHELD = ['/_headers', '/.assetsignore', '/.vite/manifest.json'];
+const WITHHELD = ['/_headers', '/_redirects', '/.assetsignore', '/.vite/manifest.json'];
 /** The report group of the Trusted Types policy, which must stay without an address. */
 const NOWHERE = 'nowhere';
 const ONE_YEAR = 31_536_000;

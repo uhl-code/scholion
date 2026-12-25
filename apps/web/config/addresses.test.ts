@@ -8,7 +8,7 @@ import {
   deployedFiles,
   parseAssetsIgnore,
   parseRedirects,
-  requestPath,
+  requestAddress,
 } from './addresses.ts';
 
 const roots: string[] = [];
@@ -87,18 +87,33 @@ describe('the deployment files', () => {
   });
 });
 
+it('M00-05c messages keep line breaks of a refused file out of the log', () => {
+  const forged = 'x\r::error::forged';
+  for (const refuse of [
+    () => parseAssetsIgnore(forged),
+    () => parseRedirects(forged),
+    () => deployedFiles(build(['x\n::error::forged.html']), []),
+  ]) {
+    expect(refuse).toThrow(/\\[rn]::error::forged/);
+  }
+});
+
 describe('the answer to an address', () => {
-  it('M00-15b a request names its path decoded, without query, dot segments or repeated slashes', () => {
-    expect(requestPath('/a/b.js?v=1')).toBe('/a/b.js');
-    expect(requestPath('//_headers')).toBe('/_headers');
-    expect(requestPath('/assets/../_headers')).toBe('/_headers');
-    expect(requestPath('/assets/%2e%2e/%5Fheaders')).toBe('/_headers');
-    expect(requestPath('/./a//b/')).toBe('/a/b/');
-    expect(requestPath('/../../etc')).toBe('/etc');
-    expect(requestPath('')).toBe('/');
-    expect(requestPath('/%E0%A4%A')).toBeUndefined();
-    expect(requestPath('http://127.0.0.1/_headers')).toBeUndefined();
-    expect(requestPath('/_headers#x')).toBe('/_headers');
+  it('M00-15b a request names a path on this site, without dot segments', () => {
+    for (const [target, pathname, search] of [
+      ['/a/b.js?v=1', '/a/b.js', '?v=1'],
+      ['//_headers', '//_headers', ''],
+      ['//example.org/x', '//example.org/x', ''],
+      ['/assets/../_headers', '/_headers', ''],
+      ['/assets/%2e%2e/%5Fheaders', '/%5Fheaders', ''],
+      ['/../../etc', '/etc', ''],
+      ['/_headers#x', '/_headers', ''],
+    ] as const) {
+      const address = requestAddress(target);
+      expect([address?.pathname, address?.search], target).toEqual([pathname, search]);
+    }
+    expect(requestAddress('http://127.0.0.1/_headers')).toBeUndefined();
+    expect(requestAddress('*')).toBeUndefined();
   });
 
   const files = new Set(['/index.html', '/404.html', '/assets/index-abc.js', '/project/file.js']);
@@ -111,6 +126,7 @@ describe('the answer to an address', () => {
     ['/', page],
     ['/index.html', { status: 307, location: '/' }],
     ['/index', { status: 307, location: '/' }],
+    ['/index/', { status: 307, location: '/index' }],
     ['/404', { status: 200, file: '/404.html' }],
     ['/404.html', { status: 307, location: '/404' }],
     ['/404/', { status: 307, location: '/404' }],
@@ -128,14 +144,23 @@ describe('the answer to an address', () => {
     ['/assets/index-abc.js/', missing],
     ['/assets/missing.js', missing],
     ['/_redirects', missing],
-    [undefined, missing],
+    // Another spelling leads to the one address, and a rewrite holds only for its own.
+    ['//', { status: 307, location: '/' }],
+    ['//assets/index-abc.js', { status: 307, location: '/assets/index-abc.js' }],
+    ['/assets/%69ndex-abc.js', { status: 307, location: '/assets/index-abc.js' }],
+    ['/%70roject/x', { status: 307, location: '/project/x' }],
+    ['//project/x', { status: 307, location: '/project/x' }],
+    ['/project/%E0%A4%A', page],
+    ['//example.org/x', { status: 307, location: '/example.org/x' }],
+    ['/%5Fheaders', { status: 307, location: '/_headers' }],
+    ['/%E0%A4%A', { status: 307, location: '/%25E0%25A4%25A' }],
   ])('M00-05c to %s is the one Cloudflare gives', (pathname, answer) => {
     expect(answerFor(pathname, ['/project/*'], files)).toEqual(answer);
   });
 
   it('M00-05c without a page for missing files the answer is empty', () => {
     const [onlyPage, none] = [new Set(['/index.html']), { status: 404, file: undefined }];
-    for (const pathname of ['/404', '/404.html', '/project/x', '/index.html/', undefined]) {
+    for (const pathname of ['/404', '/404.html', '/project/x', '/index.html/', '//_headers']) {
       expect(answerFor(pathname, [], onlyPage), pathname).toEqual(none);
     }
   });
