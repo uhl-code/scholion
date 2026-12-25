@@ -3,8 +3,8 @@
 // a missing file, and the files Cloudflare keeps to itself. The answers were compared with
 // Cloudflare's own asset worker, which wrangler carries (M00-05c). Only what this app's build uses is
 // understood; anything else is refused, so that the tests never see another site than the visitors.
-// The messages quote what they refuse as JSON: in CI the files are a pull request's, and a line break
-// in them could start a workflow command in the log.
+// The messages quote what they refuse as JSON: in CI the files are a pull request's, and no line break
+// of theirs belongs into the log.
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -101,14 +101,10 @@ export function parseRedirects(text: string): string[] {
   return patterns;
 }
 
-/** The page of the app, and the one Cloudflare sends with status 404 (`404-page` in wrangler.jsonc). */
+/** The page of the app, which Cloudflare serves at `/`. */
 const PAGE = '/index.html';
+/** The page for missing files (`404-page` in wrangler.jsonc): the nearest one above the address. */
 const NOT_FOUND_PAGE = '/404.html';
-/** Where Cloudflare serves the two, and where it redirects their other spellings. */
-const PAGES = [
-  { file: PAGE, address: '/', others: { [PAGE]: '/', '/index': '/', '/index/': '/index' } },
-  { file: NOT_FOUND_PAGE, address: '/404', others: { [NOT_FOUND_PAGE]: '/404', '/404/': '/404' } },
-];
 
 /** The files of a build that Cloudflare gets, as absolute paths. */
 export function deployedFiles(outDir: string, ignored: readonly string[]): Set<string> {
@@ -123,12 +119,38 @@ export function deployedFiles(outDir: string, ignored: readonly string[]): Set<s
   };
   walk('/');
   for (const file of files) {
-    // Cloudflare serves every page without its ending, and `index.html` at its folder.
-    if (file.endsWith('.html') && file !== PAGE && file !== NOT_FOUND_PAGE) {
-      throw new Error(`the addresses of further pages are not supported: ${JSON.stringify(file)}`);
+    // One spelling in the address, in the log and for Vite's file server.
+    if (!/^[\w./-]+$/.test(file)) {
+      throw new Error(`only plain file names are supported, not ${JSON.stringify(file)}`);
+    }
+    // More pages would work by the same rules; the tests compare only these with Cloudflare.
+    if (file.endsWith('.html') && file !== PAGE && !file.endsWith(NOT_FOUND_PAGE)) {
+      throw new Error(`the addresses of further pages are not supported: ${file}`);
     }
   }
   return files;
+}
+
+/** Cloudflare serves a page without its ending and redirects these other spellings there. */
+function otherSpellings(files: ReadonlySet<string>): Map<string, string> {
+  const others = new Map<string, string>();
+  for (const file of files) {
+    if (!file.endsWith('.html')) continue;
+    const address = file.slice(0, -'.html'.length);
+    for (const ending of ['.html', '/', '/index', '/index.html']) {
+      others.set(address + ending, address);
+    }
+  }
+  if (files.has(PAGE)) for (const name of ['/index', PAGE]) others.set(name, '/');
+  return others;
+}
+
+function nearestNotFoundPage(pathname: string, files: ReadonlySet<string>): string | undefined {
+  for (let folder = pathname; folder !== '';) {
+    folder = folder.slice(0, folder.lastIndexOf('/'));
+    if (files.has(folder + NOT_FOUND_PAGE)) return folder + NOT_FOUND_PAGE;
+  }
+  return undefined;
 }
 
 export type Answer =
@@ -146,15 +168,13 @@ export function answerFor(
   // Before the files, as on Cloudflare, and for the path as it was sent.
   if (rewrites.some((pattern) => matches(pattern, pathname))) return { status: 200, file: PAGE };
   const decoded = decodePath(pathname);
-  const pages = PAGES.filter(({ file }) => files.has(file));
-  const others = new Map(pages.flatMap((page) => Object.entries(page.others)));
-  const location = others.get(decoded);
+  const location = otherSpellings(files).get(decoded);
   if (location !== undefined) return { status: 307, location };
 
-  const found =
-    pages.find(({ address }) => address === decoded)?.file ??
-    (files.has(decoded) ? decoded : undefined);
-  const missing = files.has(NOT_FOUND_PAGE) ? NOT_FOUND_PAGE : undefined;
+  const found = [decoded, decoded === '/' ? PAGE : `${decoded}.html`].find((file) =>
+    files.has(file),
+  );
+  const missing = nearestNotFoundPage(decoded, files);
   // Every file has one spelling, and so has the address of a missing one if a page answers there.
   const canonical = encodePath(decoded);
   if ((found ?? missing) !== undefined && canonical !== pathname) {

@@ -29,10 +29,11 @@ export function parseHeaders(text: string): HeaderRules {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) continue;
     if (!/^\s/.test(raw)) {
-      // Cloudflare also knows host rules and `:placeholder` segments; this app uses neither.
-      if (!line.startsWith('/') || line.includes(':')) {
+      // Cloudflare also knows host rules and `:placeholder` segments; this app uses neither. It takes
+      // one `*` for each rule; more would also make `matches` slow.
+      if (!/^\/[^:*]*\*?[^:*]*$/.test(line)) {
         throw new Error(
-          `_headers: only path patterns with * are supported, not ${JSON.stringify(line)}`,
+          `_headers: only path patterns with one * are supported, not ${JSON.stringify(line)}`,
         );
       }
       if (rules.has(line)) throw new Error(`_headers names ${JSON.stringify(line)} twice`);
@@ -118,14 +119,15 @@ export function deploymentMiddleware(site: Site): Connect.NextHandleFunction {
       response.end();
       return;
     }
-    // Vite answers the other methods with 404; the app sends none.
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      next();
-      return;
-    }
     // Read for each request, because a new build may have replaced the files.
     const files = deployedFiles(site.outDir, site.ignored);
     const answer = answerFor(address.pathname, site.rewrites, files);
+    // Vite's file server would answer any method with the file.
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.statusCode = answer.status === 404 && answer.file === undefined ? 404 : 405;
+      response.end();
+      return;
+    }
     if (answer.status === 307) {
       response.statusCode = 307;
       response.setHeader('location', answer.location + address.search);
@@ -136,7 +138,7 @@ export function deploymentMiddleware(site: Site): Connect.NextHandleFunction {
       response.setHeader('cache-control', DEFAULT_CACHE);
     }
     if (answer.status === 200) {
-      request.url = encodeURI(answer.file) + address.search;
+      request.url = answer.file + address.search;
       next();
       return;
     }

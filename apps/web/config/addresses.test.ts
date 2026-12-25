@@ -55,8 +55,15 @@ describe('the deployment files', () => {
   });
 
   it('M00-05c refuses a build with further pages, whose addresses Cloudflare would shorten', () => {
-    for (const file of ['about.html', 'help/index.html', 'assets/404.html']) {
+    for (const file of ['about.html', 'help/index.html']) {
       expect(() => deployedFiles(build(['index.html', file]), []), file).toThrow(/further pages/);
+    }
+    expect(deployedFiles(build(['404.html', 'assets/404.html']), []).size).toBe(2);
+  });
+
+  it('M00-05c refuses a file whose name has a second spelling in an address', () => {
+    for (const file of ['_headers#x', 'a?b', 'a b', 'a%20b', 'ä.txt']) {
+      expect(() => deployedFiles(build([file]), []), file).toThrow(/plain file names/);
     }
   });
 
@@ -127,9 +134,11 @@ describe('the answer to an address', () => {
     ['/index.html', { status: 307, location: '/' }],
     ['/index', { status: 307, location: '/' }],
     ['/index/', { status: 307, location: '/index' }],
+    ['/index/index.html', { status: 307, location: '/index' }],
     ['/404', { status: 200, file: '/404.html' }],
     ['/404.html', { status: 307, location: '/404' }],
     ['/404/', { status: 307, location: '/404' }],
+    ['/404/index', { status: 307, location: '/404' }],
     ['/project/', page],
     ['/project/x', page],
     ['/project/x/y', page],
@@ -156,6 +165,20 @@ describe('the answer to an address', () => {
     ['/%E0%A4%A', { status: 307, location: '/%25E0%25A4%25A' }],
   ])('M00-05c to %s is the one Cloudflare gives', (pathname, answer) => {
     expect(answerFor(pathname, ['/project/*'], files)).toEqual(answer);
+  });
+
+  it('M00-05c the page for missing files is the nearest one above the address', () => {
+    const own = new Set([...files, '/assets/404.html']);
+    for (const pathname of ['/assets/missing.js', '/assets/', '/assets/deep/x']) {
+      expect(answerFor(pathname, [], own), pathname).toEqual({
+        status: 404,
+        file: '/assets/404.html',
+      });
+    }
+    for (const pathname of ['/assets', '/missing', '/missing/x']) {
+      expect(answerFor(pathname, [], own), pathname).toEqual(missing);
+    }
+    expect(answerFor('/assets/404', [], own)).toEqual({ status: 200, file: '/assets/404.html' });
   });
 
   it('M00-05c without a page for missing files the answer is empty', () => {

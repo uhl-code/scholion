@@ -46,6 +46,7 @@ describe('the rules of _headers', () => {
     for (const text of [
       'https://example.org/*\n  X-A: a',
       '/:name/*\n  X-A: a',
+      '/*/x/*\n  X-A: a',
       '/*\n  ! X-A',
       '/*\n  X-A a',
       '  X-A: before any path',
@@ -210,12 +211,27 @@ describe('vite preview with the deployment headers', () => {
     }
   });
 
+  it('M00-05c no method but GET and HEAD gets a file, least of all a withheld one', async () => {
+    for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) {
+      for (const [target, status] of [
+        [SCRIPT, 405],
+        ['/_headers', 404],
+        ['/.vite/manifest.json', 404],
+      ] as const) {
+        const answer = await get(target, { method });
+        expect([answer.status, answer.body], `${method} ${target}`).toEqual([status, '']);
+        expectHeaders(answer, everywhere, target);
+      }
+    }
+  });
+
   it('M00-15b like Cloudflare the preview sends no CORS headers, not even to a loopback origin', async () => {
     const headers = { Origin: 'http://localhost:5173' };
     const answer = await get('/', { headers });
     expect(answer.status).toBe(200);
     expect(answer.headers['access-control-allow-origin']).toBeUndefined();
     const preflight = await get('/', { method: 'OPTIONS', headers });
+    expect(preflight.status).toBe(405);
     expect(preflight.headers['access-control-allow-origin']).toBeUndefined();
     expectHeaders(preflight, everywhere, 'OPTIONS /');
   });
