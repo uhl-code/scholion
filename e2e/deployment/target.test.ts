@@ -40,6 +40,8 @@ describe('comparing the deployment with its local model', () => {
   it('M00-15c leaves out the headers each server sets by itself, joins repeated ones', () => {
     const model = policyHeaders([
       { name: 'Content-Type', value: 'text/html' },
+      // The model compresses with gzip what is 1024 bytes or longer, Cloudflare with Brotli.
+      { name: 'Content-Encoding', value: 'gzip' },
       { name: 'Date', value: 'Sat, 05 Dec 2026 19:44:05 GMT' },
       { name: 'Etag', value: 'W/"188"' },
       { name: 'Keep-Alive', value: 'timeout=5' },
