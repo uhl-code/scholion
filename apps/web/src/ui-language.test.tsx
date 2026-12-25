@@ -19,11 +19,13 @@ const shown = (): string[] => [document.documentElement.lang, document.documentE
 
 const button = (): HTMLElement => screen.getByRole('button', { name: /^(Sprache|Language): / });
 
-/** Picks a language from the list and lets it load. */
+/** Picks a language from the list and waits until it has loaded, or failed to. */
 async function choose(name: string): Promise<void> {
   fireEvent.click(button());
   await act(async () => {
     fireEvent.click(screen.getByRole('option', { name }));
+    await Promise.allSettled([vi.mocked(loadMessages).mock.results.at(-1)?.value]);
+    // What the app does with the result are microtasks, which all run before the next task.
     await new Promise((resolve) => setTimeout(resolve));
   });
 }
