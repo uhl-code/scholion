@@ -49,6 +49,11 @@ peerDependencyRules:
 # installed and never enter the lockfile (docs/tech/architecture.md#dependency-policy, M00-15).
 ignoredOptionalDependencies:
   - '@img/*'
+  # Tailwind's compiler in WebAssembly for machines without a native binary, which we have none of.
+  # It declares no platform, so every machine would install it, and carries six packages inside its
+  # archive, which licence check, release age and `pnpm audit` never see (M00-05a). Without it a
+  # missing native binary stops the build instead of passing unnoticed.
+  - '@tailwindcss/oxide-wasm32-wasi'
 
 # miniflare (through wrangler, apps/web) pins ws 8.21.0, which has GHSA-37g9-w4hg-h9qr (memory exhaustion
 # through automatic pong replies). The deployment never opens a WebSocket, but `pnpm audit` gates CI;
@@ -96,6 +101,9 @@ catalog:
   '@noble/hashes': 2.5.1
   '@phi-ag/argon2': 0.6.5
   '@playwright/test': 1.66.1
+  # Utility classes over the design tokens (M00-05a, ADR-0002): the Vite plugin at build time; of
+  # tailwindcss itself only its small reset reaches the app.
+  '@tailwindcss/vite': 4.3.5
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   # Editor framework over ProseMirror (ADR-0004), MIT packages only; for now only the editor spike
@@ -124,6 +132,9 @@ catalog:
   loro-crdt: 1.21.2
   # Binds a ProseMirror editor to a Loro container (ADR-0003, editor.md); editor spike (M00-11) only.
   loro-prosemirror: 0.4.4
+  # Utility icons (M00-05a, docs/ux/design-system.md#icons), ISC; only the icons that are imported
+  # reach the app.
+  lucide-react: 1.95.0
   playwright: 1.66.1
   prettier: 3.10.3
   # The outliner's list node, list markup and clipboard (ADR-0004, editor.md); editor spike (M00-11)
@@ -133,6 +144,7 @@ catalog:
   # Accessible primitives of every control (ADR-0002), first used by the language choice (M00-08a).
   react-aria-components: 1.23.0
   react-dom: 19.3.1
+  tailwindcss: 4.3.5
   turbo: 2.11.17
   typescript: 6.0.3
   typescript-eslint: 8.76.0

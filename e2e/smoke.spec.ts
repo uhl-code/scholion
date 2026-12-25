@@ -1,13 +1,16 @@
 import { APP_NAME } from '@scholion/core';
 import { expect, test } from './support/test.ts';
 
-test('M00-13a the placeholder page opens and names the app', async ({ page }) => {
+test('M00-13a the first page opens, names the app and asks its question', async ({ page }) => {
   await page.goto('/');
 
   await expect(page).toHaveTitle(APP_NAME);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('banner').getByText(APP_NAME, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole('main').getByRole('heading', { level: 1, name: APP_NAME }),
+    page
+      .getByRole('main')
+      .getByRole('heading', { level: 1, name: 'What question should this work answer?' }),
   ).toBeVisible();
 });
 

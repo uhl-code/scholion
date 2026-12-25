@@ -3,7 +3,7 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { type AfterRunPlugin, LOOPBACK_BYPASS } from '@scholion/test-utils/network';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
 import { browserProfiles, PROFILE_FOLDER } from './profiles.ts';
@@ -11,6 +11,11 @@ import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projec
 import { fastCheckSettings, fixtureRun } from './settings.ts';
 
 describe('the test projects', () => {
+  // Loads Vite's plugins and Playwright, which on a busy machine takes longer than one test may.
+  beforeAll(async () => {
+    await import('./config.ts');
+  }, 60_000);
+
   it('M00-13 every test file runs in a project of its package', () => {
     const packages = listWorkspacePackages().filter(({ dir }) => dir !== '.');
     expect(packages.length).toBeGreaterThan(10);
@@ -102,7 +107,9 @@ describe('the test projects', () => {
       .map((plugin) =>
         typeof plugin === 'object' && plugin !== null && 'name' in plugin ? plugin.name : undefined,
       );
-    expect(names.filter((name) => name?.startsWith('vite-plugin-lingui-') !== true)).toEqual([
+    // Besides the tools that compile messages and styles, the guard and nothing else.
+    const tools = /^(?:vite-plugin-lingui-|@tailwindcss\/vite:)/;
+    expect(names.filter((name) => name === undefined || !tools.test(name))).toEqual([
       'scholion:network-guard-after-run',
     ]);
   });

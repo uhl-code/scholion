@@ -11,6 +11,7 @@ import {
   startBrowserNetworkGuard,
 } from '@scholion/test-utils/network';
 import type { FastCheckSettings } from '@scholion/test-utils/vitest-settings';
+import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { browserProfiles } from './profiles.ts';
@@ -69,6 +70,8 @@ export default defineConfig({
       ),
       macroTransform: true,
     }),
+    // The classes of components, for the browser tests that measure them (apps/web/src/index.css).
+    tailwindcss(),
   ],
   test: {
     // After-hooks run in reverse order of registration (Vitest's default, pinned): the network

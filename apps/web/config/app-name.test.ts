@@ -3,11 +3,11 @@ import { APP_NAME } from '@scholion/core';
 import { expect, it } from 'vitest';
 import { injectAppName } from './app-name.ts';
 
-it('M00-03: the placeholder page shows APP_NAME as title and heading', async () => {
+it('M00-03: the first paint shows APP_NAME as title and in the bar', async () => {
   const html = injectAppName(await readFile(new URL('../index.html', import.meta.url), 'utf8'));
 
   expect(html).toContain(`<title>${APP_NAME}</title>`);
-  expect(html).toContain(`<h1>${APP_NAME}</h1>`);
+  expect(html).toContain(`<span class="font-medium">${APP_NAME}</span>`);
   expect(html).not.toContain('%APP_NAME%');
 });
 

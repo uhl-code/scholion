@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { build } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
+import { build, type PluginOption } from 'vite';
 import { notices, NOTICES_FILE, packageFolder, thirdPartyNotices } from './notices.ts';
 
 let folder = '';
@@ -74,7 +75,7 @@ describe('the third-party notices', () => {
 
 describe('a production build', () => {
   /** The notices of a build of `page.ts` and `page.css` in the temporary folder. */
-  async function buildNotices(): Promise<string> {
+  async function buildNotices(...before: PluginOption[]): Promise<string> {
     write(
       'index.html',
       '<link rel="stylesheet" href="/page.css"><script type="module" src="/page.ts"></script>',
@@ -83,7 +84,7 @@ describe('a production build', () => {
       root: folder,
       configFile: false,
       logLevel: 'silent',
-      plugins: [notices()],
+      plugins: [...before, notices()],
       build: { write: false, assetsInlineLimit: 0 },
     });
     if (!('output' in result)) throw new Error('expected one build');
@@ -131,6 +132,40 @@ describe('a production build', () => {
       'wasm-in-worker',
     ]);
   });
+
+  it('M00-05a lists packages whose stylesheets Tailwind has put into the page', async () => {
+    addPackage('in-css', '1.0.0', { LICENSE: 'c', 'index.css': 'b { color: red; }' });
+    addPackage('in-in-css', '1.0.0', { LICENSE: 'd', 'index.css': 'i { color: red; }' });
+    write('page.ts', 'export {};');
+    write('own.css', "@import 'in-in-css/index.css';");
+    write('page.css', "@import 'in-css/index.css' layer(base); @import './own.css';");
+    expect(titles(await buildNotices(tailwindcss()))).toEqual(['in-css', 'in-in-css', 'vite']);
+
+    addPackage('silent', '1.0.0', { 'index.css': 'u { color: red; }' });
+    write('own.css', "@import 'silent/index.css';");
+    await expect(buildNotices(tailwindcss())).rejects.toThrow('silent@1.0.0 is in the build but');
+  });
+
+  it.each(['inline', 'url', 'inline&more'])(
+    'M00-05a lists packages of a stylesheet that a module imports with ?%s',
+    async (query) => {
+      addPackage('in-css', '1.0.0', { LICENSE: 'c', 'index.css': 'b { color: red; }' });
+      write('page.css', '');
+      write('print.css', "@import 'in-css/index.css';");
+      write('page.ts', `import print from './print.css?${query}'; document.title = print;`);
+      expect(titles(await buildNotices(tailwindcss()))).toEqual(['in-css', 'vite']);
+    },
+  );
+
+  it.each(['@plugin', '@config'])(
+    'M00-05a stops at %s, whose styles Tailwind brings in without a trace',
+    async (rule) => {
+      write('page.ts', 'export {};');
+      write('own.css', `${rule} './typography.js';`);
+      write('page.css', "@import './own.css';");
+      await expect(buildNotices(tailwindcss())).rejects.toThrow(`${rule} brings styles that`);
+    },
+  );
 
   it('M00-05b stops when a package of a worker or a stylesheet brings no licence', async () => {
     addPackage('silent', '1.0.0', {

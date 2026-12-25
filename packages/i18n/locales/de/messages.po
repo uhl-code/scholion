@@ -13,11 +13,26 @@ msgid "Language:"
 msgstr "Sprache:"
 
 #. Quiet line on the first page; “this device” is the visitor’s own computer or phone
-#: apps/web/src/app.tsx
+#: apps/web/src/shell/first-run.tsx
 msgid "No account. Everything stays on this device."
 msgstr "Ohne Konto. Alles bleibt auf diesem Gerät."
 
-#. Under the button of the languages, when the texts of a language did not arrive. The page keeps its language, at the start of a visit English.
+#. Button beside the message that the texts of a language did not arrive
+#: apps/web/src/language-choice.tsx
+msgid "Reload the page"
+msgstr "Seite neu laden"
+
+#. At the top of the page, when the texts of a language did not arrive. The page keeps its language, at the start of a visit English.
 #: apps/web/src/language-choice.tsx
 msgid "The language could not be loaded. Check the connection, reload the page and choose the language again."
 msgstr "Die Sprache ließ sich nicht laden. Verbindung prüfen, Seite neu laden und die Sprache noch einmal wählen."
+
+#. The one large line on the first page, where the author later writes the research question of a new project
+#: apps/web/src/shell/first-run.tsx
+msgid "What question should this work answer?"
+msgstr "Welche Frage soll die Arbeit beantworten?"
+
+#. Under the question on the first page, as long as the app cannot keep any text yet
+#: apps/web/src/shell/first-run.tsx
+msgid "Writing is not possible yet: this is an early preview of the app."
+msgstr "Schreiben ist noch nicht möglich: Die App ist im Aufbau."

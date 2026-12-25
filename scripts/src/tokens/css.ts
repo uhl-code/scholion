@@ -1,5 +1,5 @@
-// packages/ui/src/tokens.css from the tokens. The names follow Tailwind's (`--color-*`, `--text-*`
-// with its line height and weight), so that the app shell can hand them on as they are.
+// packages/ui/src/tokens.css from the tokens, and theme.css, which hands them on to Tailwind. The
+// names follow Tailwind's (`--color-*`, `--text-*` with its line height and weight).
 import type { ThemeName, Tokens } from './tokens.ts';
 
 const HEADER = `/* Generated from packages/ui/tokens.json by \`pnpm tokens:generate\`. Do not edit.
@@ -115,4 +115,39 @@ export function tokensCss(tokens: Tokens): string {
       '(forced-colors: active)',
     ),
   ].join('\n\n');
+}
+
+/** Properties of tokens.css whose utilities Tailwind looks up under another name. */
+const TAILWIND_NAMES: readonly (readonly [prefix: string, tailwind: string])[] = [
+  ['--duration-', '--transition-duration-'],
+  ['--layer-', '--z-index-'],
+  ['--border-width-default', '--default-border-width'],
+];
+
+function tailwindName(property: string): string {
+  const renamed = TAILWIND_NAMES.find(([prefix]) => property.startsWith(prefix));
+  return renamed === undefined ? property : property.replace(...renamed);
+}
+
+/**
+ * The theme for Tailwind. `inline` writes `var(--color-ink)` into a utility instead of a value, so
+ * that it follows `data-theme`; `reference` keeps these lines, which name themselves, out of the
+ * stylesheet. Tailwind's own theme is never imported, so its colours, type steps and radii have no
+ * utility.
+ */
+export function themeCss(tokens: Tokens): string {
+  const properties = [
+    ...themeDeclarations(tokens, 'light').slice(1),
+    ...constantDeclarations(tokens),
+  ].map(([property]) => [tailwindName(property), `var(${property})`] as const);
+  const constants: Declarations = [
+    ...Object.entries(tokens.weight).map(
+      ([name, value]) => [`--font-weight-${name}`, String(value)] as const,
+    ),
+    // A media query cannot read a property, so these are the numbers themselves.
+    ...Object.entries(tokens.breakpoints).map(
+      ([name, value]) => [`--breakpoint-${name}`, `${String(value)}px`] as const,
+    ),
+  ];
+  return [HEADER, rule(['@theme inline reference'], [...properties, ...constants])].join('\n\n');
 }

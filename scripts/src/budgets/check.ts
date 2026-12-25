@@ -13,6 +13,8 @@ const WEB_DIST = 'apps/web/dist';
 /** The page a first visit loads; its chunk in the Vite manifest is keyed by the HTML file. */
 const FIRST_RUN_PAGE = 'index.html';
 const MANIFEST = '.vite/manifest.json';
+/** The messages of one language, which the page loads with `import()` before it shows any text. */
+const CATALOG = /(?:^|\/)packages\/i18n\/locales\/[^/]+\/messages\.po$/;
 
 // Vite's build manifest (vite.dev/guide/backend-integration): one entry per chunk, keyed by its
 // source; `imports` are the static imports that load with the chunk, `dynamicImports` load later.
@@ -85,7 +87,11 @@ export interface BudgetOptions {
   readonly limitBytes?: number;
 }
 
-/** Measures the JavaScript a first visit loads (gzip, default level) against its budget. */
+/**
+ * Measures the JavaScript a first visit loads (gzip, default level) against its budget: the page
+ * with everything it imports statically, and the largest catalog of messages, because a visitor
+ * loads exactly one before the first text.
+ */
 export function checkInitialJavaScript(options: BudgetOptions = {}): BudgetOutcome {
   const distDir = options.distDir ?? path.join(REPO_ROOT, WEB_DIST);
   const manifestFile = path.join(distDir, MANIFEST);
@@ -95,10 +101,27 @@ export function checkInitialJavaScript(options: BudgetOptions = {}): BudgetOutco
   if (!parsed.success) {
     throw new Error(`${manifestFile} is not a Vite manifest: ${z.prettifyError(parsed.error)}`);
   }
-  const files = initialFiles(parsed.data, FIRST_RUN_PAGE)
-    .filter((file) => /\.m?js$/.test(file))
-    .map((file) => ({ file, gzipBytes: gzipSync(readFileSync(path.join(distDir, file))).length }))
-    .sort((a, b) => b.gzipBytes - a.gzipBytes || a.file.localeCompare(b.file));
+  const manifest = parsed.data;
+  const measure = (files: readonly string[]): FileSize[] =>
+    files
+      .filter((file) => /\.m?js$/.test(file))
+      .map((file) => ({ file, gzipBytes: gzipSync(readFileSync(path.join(distDir, file))).length }))
+      .sort((a, b) => b.gzipBytes - a.gzipBytes || a.file.localeCompare(b.file));
+  const page = initialFiles(manifest, FIRST_RUN_PAGE);
+  const catalogs = Object.keys(manifest)
+    .filter((key) => CATALOG.test(key))
+    .map((key) => manifest[key]?.file ?? '')
+    .filter((file) => !page.includes(file));
+  // Every app has one; without this the budget would quietly leave out what it no longer finds.
+  if (catalogs.length === 0) {
+    throw new Error(`${manifestFile} names no catalog of messages, which the budget includes.`);
+  }
+  const files = measure([
+    ...page,
+    ...measure(catalogs)
+      .slice(0, 1)
+      .map(({ file }) => file),
+  ]);
 
   return {
     kind: 'measured',

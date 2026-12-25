@@ -8,10 +8,11 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Top bar
 
-- Height 48 / 52 px plus safe area; background `gesso`; no bottom border — the page surface below provides the edge.
+- Height 48 / 52 px plus safe area; background `gesso`; the page surface below provides the edge. Where bar and page have the same colour — high contrast and forced colours — `bar-border` draws it, inside the height, so that no theme changes a size.
 - Left: sidebar toggle (when collapsed) and the project title as a menu button (`ui-body`, 500; long titles truncate with ellipsis, full title in the menu).
 - Centre: the **view switcher** (segmented control, see Controls) — on phones replaced by the bottom navigation.
 - Right: **command field** — a quiet field "Search or run a command" with the keycap `Ctrl K` / `⌘ K` (width 240 px, collapses to an icon below 1100 px), the **appearance button** ("Aa"), the **save indicator**, and the inspector toggle.
+- While no project is open (first run), the bar holds the app mark (22 px) and the name at its start and the language choice at its end; index.html paints mark and name before the app has loaded, in the same places. The save indicator joins once something can be saved. In a window lower than 30 rem — a phone held sideways, or text at twice its size — the bar scrolls away with the page instead of covering most of it; elsewhere the page scrolls a focused element out from under it (`scroll-padding`). Where a long label does not fit beside the name — large text on a small phone — the controls take a line of their own.
 - Focus mode hides the top bar; moving the pointer to the top edge or pressing Esc reveals it.
 
 ### Sidebar (outline)
@@ -44,9 +45,9 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Brief header
 
-- The question in `write-question`, `text-wrap: balance`, max 26 ch per line on desktop (no limit on phones); below it the thesis in `write-body` `ink-muted` (if set) and a row of chips: deadline, length limit, citation style, template.
+- The question in `write-question`, `text-wrap: balance`, max 24 ch per line from 600 px on (no limit on phones); below it the thesis in `write-body` `ink-muted` (if set) and a row of chips: deadline, length limit, citation style, template.
 - Chips are 28 / 36 px, `ui-small`, `line` border, 4 px radius; clicking opens an inline editor in a popover.
-- Empty state: the visually labelled field with placeholder "What question should this work answer?" in `ink-muted`.
+- Empty state: the visually labelled field with placeholder "What question should this work answer?" in `ink-muted`. Until M01-04 and M01-05 the first page shows the question as its heading, not as a field, because the app could not keep what someone types, and says so below it, where the three quiet buttons will be.
 
 ### Section heading
 
@@ -110,7 +111,8 @@ All interactive components are built on React Aria Components and styled only wi
 
 - A quiet button that holds label, value and a chevron ("Language: Deutsch") where the choice stands beside other actions; in a form a field with the measures of "Inputs". Its list is a popover (below) with a tick and `selected` on the current entry, never colour alone; the list opens on the current entry.
 - **Its name for screen readers stands inside the popover** as hidden text: the open list makes the rest of the page inert, and Chromium takes no name from there (M00-08a). Playwright and axe do not notice, so the test reads the browser's own accessibility tree.
-- A choice that needs loading: the focus is back on the button before the value changes, so a `status` says the new value; a failure is an `alert` under the button, linked with `aria-describedby`.
+- A choice that needs loading: the focus is back on the button before the value changes, so a `status` says the new value; a failure is an `alert` at the top of the page, linked with `aria-describedby` and followed by the button that helps ("Reload the page"). It does not stand in the bar, which would grow over the page.
+- The button keeps `pressed` as its background while the list is open, but moves down only for the press itself.
 
 ### Popover and menu
 

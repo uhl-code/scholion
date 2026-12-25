@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { appName } from './config/app-name.ts';
+import { ariaLanguages } from './config/aria-languages.ts';
 import { deploymentHeaders } from './config/headers.ts';
 import { messages } from './config/messages.ts';
 import { notices } from './config/notices.ts';
@@ -10,7 +12,15 @@ const fromHere = (relative: string): string => fileURLToPath(new URL(relative, i
 
 export default defineConfig({
   // deploymentHeaders: `vite preview`, which the end-to-end tests use, serves what Cloudflare serves.
-  plugins: [appName(), messages(), react(), deploymentHeaders(), notices()],
+  plugins: [
+    appName(),
+    messages(),
+    ariaLanguages(),
+    tailwindcss(),
+    react(),
+    deploymentHeaders(),
+    notices(),
+  ],
   define: {
     // The pseudo-locales help whoever checks a screen, on the beta and in previews too. A build for
     // the public leaves them out with SCHOLION_PSEUDO_LOCALES=off (docs/tech/i18n.md).

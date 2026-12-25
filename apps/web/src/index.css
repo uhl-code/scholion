@@ -1,188 +1,76 @@
-/* The placeholder page until the app shell arrives (M00-05a): the real colours and typefaces, and
-   the language choice in the measures of docs/ux/components.md ("Popover and menu", "Buttons"). */
+/* The stylesheet of the app: Tailwind's utilities on the design tokens and the few rules that hold
+   for the whole page (docs/ux/design-system.md). Everything else is a class on its element. */
+@layer base, utilities;
+
+@import 'tailwindcss/preflight.css' layer(base);
+/* Only what these sources name becomes CSS. Tailwind would otherwise search every file below the
+   app, tests and build configuration included, and none of the packages. */
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../index.html';
+@source './**/*.tsx';
+@source not './**/*.test.tsx';
+@source '../../../packages/ui/src/**/*.tsx';
+@source not '../../../packages/ui/src/**/*.test.tsx';
+
 @import '@scholion/ui/tokens.css';
+@import '@scholion/ui/theme.css';
 @import '@scholion/ui/fonts.css';
 
-body {
-  margin: 0;
-  background: var(--color-gesso);
-  color: var(--color-ink);
-  font-family: var(--font-ui);
-  font-size: var(--text-ui-body);
-  line-height: var(--text-ui-body--line-height);
+/* The page reaches below the notch and the rounded corners of a phone held sideways
+   (`viewport-fit=cover`); its contents do not. The same on both sides, or the page looks shifted. */
+@utility px-safe {
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
 }
 
-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-block-size: 48px;
-  padding-inline: calc(var(--spacing) * 4);
-}
+/* High enough for a bar that stays in place. In rem, which here follows the text size of the
+   browser: at twice the size an ordinary phone is low. */
+@custom-variant tall (@media (height >= 30rem));
 
-main {
-  padding-block: calc(var(--spacing) * 10);
-  padding-inline: calc(var(--spacing) * 4);
+/* Hidden for ten seconds, then shown without any script. */
+@utility appear-late {
+  animation: appear-late 0s 10s both;
 }
-
-h1 {
-  margin: 0;
-  font-family: var(--font-writing);
-  font-size: var(--text-write-question);
-  font-weight: var(--text-write-question--font-weight);
-  line-height: var(--text-write-question--line-height);
-  text-wrap: balance;
-}
-
-main p {
-  margin-block: calc(var(--spacing) * 3) 0;
-  color: var(--color-ink-muted);
-}
-
-svg {
-  inline-size: 16px;
-  block-size: 16px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.875;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* It may shrink, so that large text wraps instead of leaving the page at its start edge. */
-.language {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-inline-size: 0;
-}
-
-.language .problem {
-  display: flex;
-  gap: calc(var(--spacing) * 2);
-  max-inline-size: 360px;
-  margin-block: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
-  color: var(--color-rubric);
-  font-size: var(--text-ui-small);
-  line-height: var(--text-ui-small--line-height);
-}
-
-/* A quiet button; its padding reaches into the margin of the page, so that the arrow ends on the
-   same line as the text below. */
-.language .react-aria-Button {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--spacing) * 1);
-  min-block-size: 32px;
-  margin-inline-end: -12px;
-  padding-block: calc(var(--spacing) * 1);
-  padding-inline: 12px;
-  border: 0;
-  border-radius: var(--radius-button);
-  background: transparent;
-  color: var(--color-ink-muted);
-  font: 500 var(--text-ui-small) / var(--text-ui-small--line-height) var(--font-ui);
-  text-align: end;
-}
-
-.language .react-aria-Button[data-hovered],
-.react-aria-ListBoxItem[data-hovered] {
-  background: var(--color-hover);
-}
-
-.language .react-aria-Button[data-pressed] {
-  background: var(--color-pressed);
-  translate: 0 1px;
-}
-
-.language .react-aria-Button[data-focus-visible] {
-  outline: 2px solid var(--color-lapis);
-  outline-offset: 2px;
-}
-
-.popover {
-  box-sizing: border-box;
-  min-inline-size: var(--trigger-width);
-  padding: calc(var(--spacing) * 1);
-  overflow: auto;
-  border: var(--border-width-default) solid var(--color-raised-border);
-  border-radius: var(--radius-popover);
-  background: var(--color-vellum-raised);
-  box-shadow: var(--shadow-popover);
-  color: var(--color-ink);
-}
-
-.react-aria-ListBox {
-  outline: none;
-}
-
-.react-aria-ListBoxItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--spacing) * 4);
-  min-block-size: 32px;
-  padding-inline: calc(var(--spacing) * 2);
-  border-radius: var(--radius-chip);
-  outline: none;
-}
-
-.react-aria-ListBoxItem[data-selected] {
-  background: var(--color-selected);
-}
-
-.react-aria-ListBoxItem[data-pressed] {
-  background: var(--color-pressed);
-}
-
-.react-aria-ListBoxItem:not([data-selected]) svg {
-  visibility: hidden;
-}
-
-.react-aria-ListBoxItem[data-focus-visible] {
-  outline: 2px solid var(--color-lapis);
-  outline-offset: -2px;
-}
-
-@media (width >= 600px) {
-  header,
-  main {
-    padding-inline: calc(var(--spacing) * 8);
+@keyframes appear-late {
+  from {
+    visibility: hidden;
   }
 }
 
-/* Backgrounds are gone here, so borders and outlines carry the states. */
-@media (forced-colors: active) {
-  .language .react-aria-Button {
-    outline: 1px solid ButtonBorder;
-    outline-offset: -1px;
+@layer base {
+  html {
+    scrollbar-color: var(--color-line-strong) transparent;
+    scrollbar-width: thin;
+
+    /* The browser scrolls a focused element out from under the bar: its height and 8 px for the
+       focus ring (docs/ux/accessibility.md#keyboard). */
+    @variant tall {
+      scroll-padding-top: calc(var(--spacing) * 14 + env(safe-area-inset-top));
+
+      @variant pointer-coarse {
+        scroll-padding-top: calc(var(--spacing) * 15 + env(safe-area-inset-top));
+      }
+    }
   }
 
-  .react-aria-ListBoxItem[data-hovered],
-  .react-aria-ListBoxItem[data-pressed] {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-}
-
-@media (pointer: coarse) {
-  header {
-    min-block-size: 52px;
+  body {
+    background: var(--color-gesso);
+    caret-color: var(--color-lapis);
+    color: var(--color-ink);
+    font-family: var(--font-ui);
+    font-size: var(--text-ui-body);
+    line-height: var(--text-ui-body--line-height);
   }
 
-  .language .react-aria-Button,
-  .react-aria-ListBoxItem {
-    min-block-size: 44px;
+  :focus-visible {
+    outline: 2px solid var(--color-lapis);
+    outline-offset: 2px;
+  }
+
+  /* Forced colours keep the system's own pair, which a colour named here would replace. */
+  @media (forced-colors: none) {
+    ::selection {
+      background: var(--color-text-selection);
+      color: var(--color-ink);
+    }
   }
 }

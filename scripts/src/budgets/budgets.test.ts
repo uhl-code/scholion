@@ -52,11 +52,16 @@ function writeBuild(
   return dist;
 }
 
+const CATALOG = '../../packages/i18n/locales/en/messages.po';
+
 /** A build whose first-run page loads one script of `bytes` incompressible bytes. */
 function singleScriptBuild(bytes: number): string {
   return writeBuild(
-    { 'index.html': { file: 'assets/index.js', isEntry: true } },
-    { 'assets/index.js': incompressible(bytes) },
+    {
+      'index.html': { file: 'assets/index.js', isEntry: true },
+      [CATALOG]: { file: 'assets/en.js', isDynamicEntry: true },
+    },
+    { 'assets/index.js': incompressible(bytes), 'assets/en.js': '' },
   );
 }
 
@@ -91,6 +96,7 @@ describe('the bundle budget check', () => {
       'assets/vendor.js': incompressible(1000, 3),
       'assets/editor.js': incompressible(50_000, 4),
       'assets/index.css': incompressible(50_000, 5),
+      'assets/en.js': incompressible(500, 6),
     };
     const dist = writeBuild(
       {
@@ -108,6 +114,7 @@ describe('the bundle budget check', () => {
           isDynamicEntry: true,
           imports: ['_vendor.js'],
         },
+        [CATALOG]: { file: 'assets/en.js', isDynamicEntry: true },
       },
       files,
     );
@@ -116,12 +123,37 @@ describe('the bundle budget check', () => {
       'assets/index.js',
       'assets/shared.js',
       'assets/vendor.js',
+      'assets/en.js',
     ]);
     expect(report.totalBytes).toBe(
-      ['assets/index.js', 'assets/shared.js', 'assets/vendor.js']
+      ['assets/index.js', 'assets/shared.js', 'assets/vendor.js', 'assets/en.js']
         .map((file) => gzipSync(files[file as keyof typeof files]).length)
         .reduce((a, b) => a + b),
     );
+  });
+
+  it('M00-05a budget check counts the catalog of one language, the largest', () => {
+    const catalog = (locale: string): string => `../../packages/i18n/locales/${locale}/messages.po`;
+    const dist = writeBuild(
+      {
+        'index.html': {
+          file: 'assets/index.js',
+          isEntry: true,
+          dynamicImports: [catalog('en'), catalog('de'), 'src/editor.ts'],
+        },
+        [catalog('en')]: { file: 'assets/en.js', isDynamicEntry: true },
+        [catalog('de')]: { file: 'assets/de.js', isDynamicEntry: true },
+        'src/editor.ts': { file: 'assets/editor.js', isDynamicEntry: true },
+      },
+      {
+        'assets/index.js': incompressible(3000, 1),
+        'assets/en.js': incompressible(1000, 2),
+        'assets/de.js': incompressible(1200, 3),
+        'assets/editor.js': incompressible(50_000, 4),
+      },
+    );
+    const report = measured(checkInitialJavaScript({ distDir: dist }));
+    expect(report.files.map(({ file }) => file)).toEqual(['assets/index.js', 'assets/de.js']);
   });
 
   it('M00-04 budget check reads its limit from the table in quality.md', () => {
@@ -147,5 +179,13 @@ describe('the bundle budget check', () => {
     expect(() => checkInitialJavaScript({ distDir: noPage })).toThrow(/no chunk "index\.html"/);
     const wrongShape = writeBuild({ 'index.html': { file: 42 } }, {});
     expect(() => checkInitialJavaScript({ distDir: wrongShape })).toThrow(/not a Vite manifest/);
+  });
+
+  it('M00-05a budget check stops when it finds no catalog instead of leaving it out', () => {
+    const dist = writeBuild(
+      { 'index.html': { file: 'assets/index.js', isEntry: true } },
+      { 'assets/index.js': 'x' },
+    );
+    expect(() => checkInitialJavaScript({ distDir: dist })).toThrow(/names no catalog of messages/);
   });
 });

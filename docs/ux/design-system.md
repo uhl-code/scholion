@@ -44,6 +44,7 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 | `vellum` | Page/editor surface | `#FFFFFF` | `#1A1F2A` |
 | `vellum-raised` | Popovers, menus, sheets | `#FFFFFF` | `#222836` |
 | `raised-border` | Border of popovers, menus, sheets and dialogs, always drawn so that no theme changes a size | `transparent` | `#2C3342` |
+| `bar-border` | Edge of the top bar, where `gesso` and `vellum` are the same colour | `transparent` | `transparent` |
 | `ink` | Primary text | `#1D2330` | `#E6E4DF` |
 | `ink-muted` | Secondary text, numbers, placeholders | `#5A6272` | `#A3AAB7` |
 | `ink-faint` | Thread lines, disabled glyphs (never text that must be read) | `#A7ADB8` | `#4E5768` |
@@ -98,7 +99,7 @@ Rules:
 - Pigments mark small things — glyphs, chips, thin accents, diff washes — never large areas.
 - Inputs and controls draw their boundary with `line-strong`; `line` is decoration only.
 - The focus ring is 2 px `lapis` with 2 px offset, following the element's radius.
-- Every theme sets its `color-scheme`, so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--color-ink-faint) transparent`).
+- Every theme sets its `color-scheme`, so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--color-line-strong) transparent`, because a thumb is a control and needs 3:1).
 - Images and PDFs keep their colours in dark mode; a setting dims them to 88 % brightness.
 
 ### Themes
@@ -116,6 +117,7 @@ Rules:
 | `vellum` | `#F7F4EE` | `#FFFFFF` | `#000000` | `Canvas` |
 | `vellum-raised` | `#FBF9F5` | `#FFFFFF` | `#000000` | `Canvas` |
 | `raised-border` | `transparent` | `#000000` | `#FFFFFF` | `CanvasText` |
+| `bar-border` | `transparent` | `#000000` | `#FFFFFF` | `CanvasText` |
 | `ink` | `#2A2622` | `#000000` | `#FFFFFF` | `CanvasText` |
 | `ink-muted` | `#625A50` | `#3B4049` | `#D3D7DF` | `CanvasText` |
 | `ink-faint` | `#B5ACA0` | `#6B7280` | `#8C94A3` | `GrayText` |
@@ -147,7 +149,7 @@ All colours are CSS custom properties (`--color-ink`, …) in `packages/ui/src/t
 
 ### Names in the code
 
-The token file also holds the type scale, the base spacing unit, radii, shadows, layers, breakpoints and motion. The sizes of components and panes stay in this document and in [components.md](components.md). The names of the properties follow Tailwind's:
+The token file also holds the type scale, the weights 400, 500 and 700 of the interface typeface, the base spacing unit, radii, shadows, layers, breakpoints and motion. The sizes of components and panes stay in this document and in [components.md](components.md). The names of the properties follow Tailwind's:
 
 | Property | Tokens |
 |---|---|
@@ -163,6 +165,20 @@ The token file also holds the type scale, the base spacing unit, radii, shadows,
 | `--layer-…` | `bar`, `sidebar`, `popover`, `dialog`, `palette`, `toast`, `tooltip` |
 
 The breakpoints have no property, because a media query cannot read one; the generator writes them into its media queries.
+
+Styles are Tailwind classes on the element. `packages/ui/src/theme.css`, generated from the same file, hands the tokens on to Tailwind, whose own theme is never imported: a colour, type step, radius or shadow that is no token has no class. Numbers and square brackets (`z-50`, `border-2`, `opacity-50`, `rounded-[7px]`) work all the same, so reviews look for them. A class refers to the property, not to its value, so it follows every theme, also that of a part of the page.
+
+| Class | Token |
+|---|---|
+| `bg-vellum`, `text-ink-muted`, `border-line`, `fill-lapis`, `font-writing`, `rounded-button`, `shadow-popover`, `ease-enter` | the property of the same name |
+| `text-ui-small` | size, line height and weight of that step; `font-medium` after it changes the weight |
+| `p-3`, `gap-2`, `min-h-8` | 3, 2 and 8 times `--spacing` |
+| `border` | `--border-width-default` |
+| `duration-state` | `--duration-state` |
+| `z-bar` | `--layer-bar` |
+| `tablet:`, `desktop:`, `wide:` | from 600, 1024 and 1440 px on |
+
+A size that this document or components.md gives in px and that must not grow with the text (the width of a pane, a page margin) stands in square brackets: `w-[264px]`. Only logical sides (`ps-4`, `me-2`, `text-end`), never `pl-4` or `text-left`; a test reads the built stylesheet for physical ones.
 
 ## Typography
 
@@ -241,7 +257,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 | Bottom navigation | — | 56 + safe area |
 | Sidebar row / tree item | 30 | 44 |
 | Sketch row (min) | 34 | 44 |
-| Icon | 16 in text rows, 20 in bars | 22 |
+| Icon | 16 in text rows and beside a label (the chevron of a select), 20 in bars | 22 |
 | Hit area of icon buttons | ≥ 28 × 28 (visual 24) | ≥ 44 × 44 |
 
 ### Shape
@@ -290,7 +306,7 @@ Custom monochrome SVG glyphs on a 16 px grid, drawn as one coherent set (1.5 px 
 ## Icons
 
 - **Own glyphs** for the core vocabulary: block types, the five views (sketch, text, canvas, sources, notes), the margin-rail markers (versions, sources, comments, origin, derived-from, finding), lock and the app mark. Same grid and stroke as the block glyphs.
-- **Utility icons**: Lucide (ISC licence), drawn with `absoluteStrokeWidth` at 1.5 px so 16, 20 and 22 px icons share one weight.
+- **Utility icons**: Lucide (ISC licence), drawn with `nonScalingStroke` at 1.5 px so 16, 20 and 22 px icons share one weight, set once at the root of the app; sizes in `rem`, so icons grow with the text.
 - Icons align optically to the cap height of adjacent text; icon-only buttons always have a tooltip and an accessible name.
 
 ## Signature element: the margin rail

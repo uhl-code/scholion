@@ -11,7 +11,7 @@ if (root !== null) {
   const start = await startLanguage(languages);
   if (start === 'failed') {
     // Without messages the app has no text, so the page says so in words of its own.
-    document.getElementById('not-loaded')?.removeAttribute('hidden');
+    document.getElementById('not-loaded')?.classList.remove('appear-late');
   } else {
     createRoot(root).render(
       createElement(App, { languages, languageMissing: start === 'english-instead' }),
