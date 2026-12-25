@@ -127,8 +127,8 @@ export class Sim {
     if (p.jumpBuf > 0 && p.ground > 0) { p.v.y = PLAYER.jump * (this.gravity < 1 ? 0.86 : 1); p.jumpBuf = 0; p.ground = 0; p.airborne = true; this.emit('jump', p.p.x, p.p.y, p.p.z); }
     else if (i.jump && up('fallingstar') && p.airborne && p.ground < -0.12 && !p.slam) { p.slam = true; p.v.y = -8; this.emit('slamstart', p.p.x, p.p.y, p.p.z); }
     const ride = this.world.groundBox; if (ride && !p.airborne) { p.p.x += ride.x - ride.px; p.p.y += ride.y - ride.py; p.p.z += ride.z - ride.pz; }
-    const fall = p.v.y; p.p.addScaledVector(p.v, DT);
-    this.world.resolve(p.p, p.v, PLAYER.radius, PLAYER.height);
+    const fall = p.v.y, ox = p.p.x, oy = p.p.y, oz = p.p.z; p.p.addScaledVector(p.v, DT);
+    this.world.resolve(p.p, p.v, PLAYER.radius, PLAYER.height); this.world.keepOut(ox, oy, oz, p.p, p.v);
     const was = p.airborne; p.airborne = !this.world.grounded;
     // Stay glued to slopes and small steps on the way down.
     if (p.airborne && !was && p.v.y <= 0 && p.dashT <= 0) { const f = this.world.floor(p.p.x, p.p.y + 0.3, p.p.z, 0.72); if (f !== null) { p.p.y = f; p.v.y = 0; p.airborne = false; } }

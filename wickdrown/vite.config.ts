@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,
     modulePreload: { polyfill: false },
+    // Nothing is written to the console of the player, not even by the libraries.
+    rolldownOptions: mode === 'production' ? { output: { minify: { compress: { dropConsole: true, dropDebugger: true }, mangle: true, codegen: true } } } : {},
   },
   worker: { format: 'es' as const },
 }));

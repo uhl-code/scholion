@@ -17,6 +17,7 @@ import { U } from './shared.ts';
 import { ViewModel } from './viewmodel.ts';
 
 const WARM = new Color(1, 0.55, 0.2), COLD = new Color(0.42, 0.52, 1), FULL = new Color(1, 0.72, 0.38), tmpC = new Color();
+const TORUS = new TorusGeometry(0.62, 0.035, 8, 36);
 const rnd = (a: number, b: number): number => a + Math.random() * (b - a);
 const fwd = new Vector3(), q0 = new Quaternion(), v0 = new Vector3(), v1 = new Vector3();
 export interface ViewOptions { shake: number; bob: number; flashes: boolean; fov: number }
@@ -32,16 +33,16 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement) { this.gfx = new Gfx(canvas); this.scene.matrixWorldAutoUpdate = true; this.scene.add(this.sky.mesh, this.spot, this.aim, this.fill, this.poolGroup); this.spot.target = this.aim; this.spot.castShadow = true; this.spot.shadow.bias = -0.0006; this.spot.shadow.normalBias = 0.06; this.spot.shadow.camera.near = 0.35; this.spot.shadow.radius = 3; this.cam.rotation.order = 'YXZ'; this.rebuild(); }
   /** Anything that depends on the quality preset. */
   private rebuild(): void { const p = this.gfx.p; this.fx?.dispose(); this.fx = new Fx(p.particles, p.dust); this.scene.add(this.fx.group); this.poolGroup.clear(); this.pool = new LightPool(p.lights, this.poolGroup); this.spot.castShadow = p.shadow > 0; if (p.shadow) { this.spot.shadow.mapSize.set(p.shadow, p.shadow); this.spot.shadow.map?.dispose(); this.spot.shadow.map = null; } setAniso(p.aniso); }
-  setPreset(p: Preset): boolean { if (p === this.gfx.preset && this.fx) return false; const rich = this.gfx.p.rich; this.gfx.setPreset(p); this.rebuild(); if (this.creatures) this.creatures.shadows = this.gfx.p.shadow > 0; return rich !== this.gfx.p.rich; }
+  setPreset(p: Preset): boolean { if (p === this.gfx.preset && this.fx) return false; const rich = this.gfx.p.rich; this.gfx.setPreset(p); this.rebuild(); if (this.creatures) this.creatures.shadows = this.gfx.p.shadow > 0; this.giant?.coarse(!this.gfx.p.rich); return rich !== this.gfx.p.rich; }
   async init(): Promise<void> { const [d] = await Promise.all([loadTexture('bark_n', false), this.vm.load()]); this.detail = d; this.creatures = new CreatureView(d); this.scene.add(this.creatures.group); }
   resize(w: number, h: number): void { this.gfx.resize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.vm.setAspect(w / h); }
-  async loadGiant(): Promise<void> { if (this.giant) return; this.giant = await makeColossus(this.detail); this.scene.add(this.giant.mesh); }
+  async loadGiant(): Promise<void> { if (this.giant) return; this.giant = await makeColossus(this.detail); this.giant.coarse(!this.gfx.p.rich); this.scene.add(this.giant.mesh); }
 
   /** Swaps in the scenery for a new arena and prepares everything it will need. */
   async open(level: LevelData, sim: Sim, light: Uint8Array | null, types: readonly string[], warm: (n: number) => void = () => undefined): Promise<void> {
-    await this.creatures.load(types); warm(0.2); const v = await LevelView.create(level, sim, light, this.gfx.p.rich); warm(0.6); const old = this.level; this.creatures.clear(); this.time += 20; this.level = v; this.scene.add(v.group); old?.dispose(); v.setLook(this.sky, this.gfx.grade); this.fx.dust.u.uAsh.value = v.look.ash; this.beaconGlow = sim.beacons.map((b) => (b.lit ? 1 : 0)); this.shown = sim.player.light; this.trauma = this.hurt = this.white = this.fall = this.kickP = this.kickV = 0; this.lastWeapon = '';
+    await this.creatures.load(types); warm(0.2); this.creatures.trim(types); const v = await LevelView.create(level, sim, light, this.gfx.p.rich); warm(0.6); const old = this.level; this.creatures.clear(); this.time += 20; this.level = v; this.scene.add(v.group); old?.dispose(); v.setLook(this.sky, this.gfx.grade); this.fx.dust.u.uAsh.value = v.look.ash; this.beaconGlow = sim.beacons.map((b) => (b.lit ? 1 : 0)); this.shown = sim.player.light; this.trauma = this.hurt = this.white = this.fall = this.kickP = this.kickV = 0; this.lastWeapon = '';
     for (const t of types) this.creatures.warm(t, t === 'husk' ? 9 : t === 'moth' ? 6 : t === 'hand' ? 4 : ['tidewright', 'cantor', 'index', 'quench'].includes(t) ? 1 : 3); if (!this.ringMat) { const { metal } = await import('./props.ts'); this.ringMat = await metal('brass'); }
-    for (const r of this.rings) r.removeFromParent(); this.rings = sim.beacons.map(() => { const m = new Mesh(new TorusGeometry(0.62, 0.035, 8, 36), this.ringMat as MeshStandardMaterial); m.castShadow = true; this.scene.add(m); return m; });
+    for (const r of this.rings) r.removeFromParent(); this.rings = sim.beacons.map(() => { const m = new Mesh(TORUS, this.ringMat as MeshStandardMaterial); m.castShadow = true; this.scene.add(m); return m; });
   }
   /** Same scenery, new attempt. The jump in time lets everything that still flies or glows expire. */
   restart(sim: Sim): void { this.creatures.clear(); this.time += 20; this.beaconGlow = sim.beacons.map((b) => (b.lit ? 1 : 0)); this.shown = sim.player.light; this.trauma = this.hurt = this.white = this.fall = this.kickP = this.kickV = this.dip = this.dipV = this.roll = this.turn = this.turnTo = 0; this.lastWeapon = ''; this.flash.t = this.boom.t = 9; }
@@ -97,14 +98,17 @@ export class Stage {
   /** Muzzle position in the world: the first-person view has its own field of view. */
   private tipWorld(o: Vector3): Vector3 { const t = this.vm.tip, k = Math.tan((this.cam.fov * Math.PI) / 360) / Math.tan((this.vm.cam.fov * Math.PI) / 360); return o.set(t.x * k, t.y * k, t.z).applyMatrix4(this.cam.matrixWorld); }
 
+  private lastY = 0; private step = 0;
   /** Draws one frame between two simulation states. */
   frame(sim: Sim, a: number, dt: number, draw = true): void {
     this.time += dt; const t = this.time, p = sim.player, L = this.level, cam = this.cam, f = this.fx; U.uTime.value = t; f.p.time = f.rib.time = f.dec.time = t;
     const x = lerp(p.prev.x, p.p.x, a), y = lerp(p.prev.y, p.p.y, a), z = lerp(p.prev.z, p.p.z, a), sp = Math.hypot(p.v.x, p.v.z), g = this.glimpse;
+    // The eye follows steps softly; jumps and leaps to another place are taken as they are.
+    if (!p.airborne && Math.abs(y - this.lastY) < 0.5) this.step += this.lastY - y; this.lastY = y; this.step -= this.step * damp(13, dt);
     // Camera: bob, landing dip, recoil and trauma shake, each on its own spring.
     this.kickV += (-120 * this.kickP - 16 * this.kickV) * dt; this.kickP += this.kickV * dt; this.dipV += (-150 * this.dip - 17 * this.dipV) * dt; this.dip += this.dipV * dt; this.trauma = Math.max(0, this.trauma - dt * 1.5); this.fall += ((p.dead ? 1 : 0) - this.fall) * damp(4, dt); const sh = this.trauma * this.trauma * this.opt.shake; this.stepBob += (p.airborne ? 0 : sp) * dt * 1.27; const mv = sat(sp / 7) * (p.airborne ? 0 : 1) * this.opt.bob, by = Math.abs(Math.sin(this.stepBob)) * 0.045 * mv; const strafe = p.v.x * Math.cos(p.yaw) - p.v.z * Math.sin(p.yaw); this.roll += (-strafe * 0.0022 * this.opt.bob - this.roll) * damp(8, dt);
     if (g) { cam.position.set(g.x, g.y, g.z); v0.set(g.x + g.dx, g.y + g.dy, g.z + g.dz); cam.up.set(0, 1, 0); cam.lookAt(v0); cam.fov = g.fov; }
-    else { cam.position.set(x, y + PLAYER.eye - by + this.dip * 0.06 - this.fall * 1.15, z); cam.rotation.set(p.pitch + this.kickP * 0.045 + sh * 0.05 * Math.sin(t * 41 + 1) + this.fall * 0.25, p.yaw + sh * 0.05 * Math.sin(t * 37), this.roll + sh * 0.06 * Math.sin(t * 33 + 2) + this.fall * 0.55, 'YXZ'); cam.position.x += sh * 0.12 * Math.sin(t * 53); cam.position.y += sh * 0.1 * Math.sin(t * 47 + 1); const zoom = p.charging ? p.charge * 9 : 0; this.fov += (this.opt.fov + (p.dashT > 0 ? 8 : sat((sp - 7) / 5) * 4) - zoom - this.fov) * damp(9, dt); cam.fov = this.fov; }
+    else { cam.position.set(x, y + this.step + PLAYER.eye - by + this.dip * 0.06 - this.fall * 1.15, z); cam.rotation.set(p.pitch + this.kickP * 0.045 + sh * 0.05 * Math.sin(t * 41 + 1) + this.fall * 0.25, p.yaw + sh * 0.05 * Math.sin(t * 37), this.roll + sh * 0.06 * Math.sin(t * 33 + 2) + this.fall * 0.55, 'YXZ'); cam.position.x += sh * 0.12 * Math.sin(t * 53); cam.position.y += sh * 0.1 * Math.sin(t * 47 + 1); const zoom = p.charging ? p.charge * 9 : 0; this.fov += (this.opt.fov + (p.dashT > 0 ? 8 : sat((sp - 7) / 5) * 4) - zoom - this.fov) * damp(9, dt); cam.fov = this.fov; }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); cam.getWorldDirection(fwd); const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
     // The lantern: its colour and reach say how much light is left.
     this.shown += (p.light - this.shown) * damp(7, dt); const lt = this.shown, full = sat(lt / 100), fl = 1 + 0.05 * Math.sin(t * 11.3) * Math.sin(t * 4.7) + (lt < 15 ? 0.12 * Math.sin(t * 23) * Math.sin(t * 7) : 0), pulse = Math.max(0, 1 - this.boom.t * 2); tmpC.copy(lt < 30 ? COLD : WARM); if (lt < 38 && lt >= 30) tmpC.lerpColors(COLD, WARM, (lt - 30) / 8 * 0.5 + 0.5); if (lt >= 60) tmpC.lerpColors(WARM, FULL, sat((lt - 60) / 25)); const reach = 10 + 17 * full, power = (12 + 62 * full ** 1.2) * fl * (p.dead ? 1 - this.fall * 0.95 : 1); const lx = cx + Math.cos(p.yaw) * -0.3 + fwd.x * 0.25, ly = cy - 0.22, lz = cz + Math.sin(p.yaw) * 0.3 + fwd.z * 0.25;

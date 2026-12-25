@@ -9,7 +9,7 @@ import type { Sim } from './sim.ts';
 import { inView } from './enemies.ts';
 import { breakSong, MARK } from './bosses.ts';
 
-export interface Marker { x: number; y: number; z: number; kind: 'beacon' | 'goal' | 'wisp' | 'thief' | 'chime' | 'bell' | 'lens'; on: boolean; v: number }
+export interface Marker { x: number; y: number; z: number; kind: 'beacon' | 'goal' | 'wisp' | 'thief' | 'chime' | 'bell' | 'lens' | 'foe'; on: boolean; v: number }
 /** Runs one encounter: spawning, objective, end. */
 export class Encounter {
   private s: Sim; done = false; doneT = 0; progress = 0; step = 0; need = 1; have = 0; mercy = 2; t = 0; killed = 0; spawned = 0; private next = 1.5; private seg: number[] = [0]; pathLen = 0;
@@ -95,6 +95,8 @@ export class Encounter {
       this.have = 0; return;
     }
     this.have = Math.min(this.need, this.killed); this.progress = this.have / this.need; if (this.killed >= this.need || (this.spawned >= this.need && s.count() === 0)) this.finish();
+    // Nobody has to search the halls for the last of them.
+    if (this.spawned >= this.need && s.count() <= 3) { let n = 0, near = 1e9; for (const e of s.foes) if (e.alive && e.def.threat > 0) { this.mark(n++, e.x, e.y + e.def.height, e.z, 'foe'); const l = Math.hypot(e.x - p.p.x, e.z - p.p.z); if (l < near) { near = l; this.goal.set(e.x, e.y, e.z); } } }
     // The archive rearranges itself between waves.
     if (s.def.region === 2) { this.shuf += dt; if (this.shuf > 24) { this.shuf = 0; this.shuffle(); } }
   }

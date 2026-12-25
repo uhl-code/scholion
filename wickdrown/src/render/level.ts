@@ -1,4 +1,5 @@
-import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DataTexture, DoubleSide, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, DataTexture, DoubleSide, DynamicDrawUsage, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh, MeshStandardMaterial, PlaneGeometry, RedFormat, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toHalfFloat } from 'three/src/extras/DataUtils.js';
 import type { Bucket, LevelData, Mat } from '../world/builder.ts';
 import { fixWinding, vertexCount } from '../world/finalize.ts';
@@ -44,18 +45,41 @@ vec2 sp=floor(q*38.);float st=step(.988,h12(sp))*smoothstep(.35,.0,length(fract(
 
 export interface LevelLight { x: number; y: number; z: number; r: number; g: number; b: number; power: number; range: number; flicker: number }
 /** Static scenery of one arena plus everything in it that moves by itself. */
+/** Moving parts of an arena. All pieces of one material share a mesh; a piece that moves rewrites its own stretch of points. */
+class Movers {
+  private parts = new Map<string, { i: number; mesh: Mesh<BufferGeometry> }[]>(); private at: Float32Array = new Float32Array(0); private runs: { at: BufferAttribute; base: Float32Array; from: number; n: number }[][] = []; private dirty = new Map<BufferAttribute, [number, number]>();
+  add(i: number, mat: string, mesh: Mesh<BufferGeometry>): void { const l = this.parts.get(mat); if (l) l.push({ i, mesh }); else this.parts.set(mat, [{ i, mesh }]); }
+  build(n: number, group: Group, out: { dispose(): void }[]): void {
+    this.at = new Float32Array(n * 4).fill(NaN); this.runs = Array.from({ length: n }, () => []);
+    for (const l of this.parts.values()) {
+      const m = (l[0] as { mesh: Mesh<BufferGeometry> }).mesh, g = mergeGeometries(l.map((q) => q.mesh.geometry)), at = g.getAttribute('position') as BufferAttribute; at.setUsage(DynamicDrawUsage); let from = 0;
+      for (const q of l) { const k = q.mesh.geometry.getAttribute('position').count; this.runs[q.i]?.push({ at, base: (at.array as Float32Array).slice(from * 3, (from + k) * 3), from, n: k }); from += k; }
+      m.geometry = g; m.frustumCulled = false; out.push(g); group.add(m);
+    }
+    this.parts.clear();
+  }
+  /** Puts piece i somewhere, squeezed to the height factor k; 0 hides it. */
+  place(i: number, x: number, y: number, z: number, k: number): void {
+    const o = this.at, j = i * 4; if (Math.abs((o[j] as number) - x) < 1e-5 && Math.abs((o[j + 1] as number) - y) < 1e-5 && Math.abs((o[j + 2] as number) - z) < 1e-5 && o[j + 3] === Math.fround(k)) return; o[j] = x; o[j + 1] = y; o[j + 2] = z; o[j + 3] = k;
+    for (const r of this.runs[i] ?? []) { const a = r.at.array as Float32Array, b = r.base; for (let q = 0, w = r.from * 3; q < b.length; q += 3, w += 3) { a[w] = k ? (b[q] as number) + x : x; a[w + 1] = k ? (b[q + 1] as number) * k + y : -500; a[w + 2] = k ? (b[q + 2] as number) + z : z; } const d = this.dirty.get(r.at); if (d) { d[0] = Math.min(d[0], r.from); d[1] = Math.max(d[1], r.from + r.n); } else this.dirty.set(r.at, [r.from, r.from + r.n]); }
+  }
+  flush(): void { for (const [a, [lo, hi]] of this.dirty) { a.clearUpdateRanges(); a.addUpdateRange(lo * 3, (hi - lo) * 3); a.needsUpdate = true; } this.dirty.clear(); }
+}
 export class LevelView {
-  readonly group = new Group(); readonly level: LevelData; readonly look: Look; readonly lights: LevelLight[] = []; private disposables: { dispose(): void }[] = []; private boxes: Group[] = []; private wat: { mesh: Mesh; tex: DataTexture } | null = null; private bells: Group[] = []; private oils: Group[] = []; triangles = 0;
+  readonly group = new Group(); readonly level: LevelData; readonly look: Look; readonly lights: LevelLight[] = []; private disposables: { dispose(): void }[] = []; private movers = new Movers(); private wat: { mesh: Mesh; tex: DataTexture } | null = null; private bells: Group[] = []; private oils: Group[] = []; triangles = 0;
   private constructor(level: LevelData) { this.level = level; this.look = lookOf(level.region); }
   static async create(level: LevelData, sim: Sim, light: Uint8Array | null, rich: boolean): Promise<LevelView> {
     const v = new LevelView(level); fixWinding(level); const total = vertexCount(level); if (light && light.length !== total * 4) light = null; let off = 0;
     const mats = [...new Set([...level.buckets, ...level.dyns.flatMap((d) => d.buckets)].map((b) => b.mat))]; const map = new Map<Mat, Awaited<ReturnType<typeof levelMaterial>>>(); await Promise.all(mats.map(async (m) => { map.set(m, await levelMaterial(m, rich)); }));
-    const mesh = (b: Bucket): Mesh => { const n = b.pos.length / 3, g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(Float32Array.from(b.pos), 3)); const nm = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nm[i * 4 + k] = Math.round((b.nrm[i * 3 + k] as number) * 127); g.setAttribute('normal', new BufferAttribute(nm, 4, true)); g.setAttribute('uv', new BufferAttribute(Float32Array.from(b.uv), 2));
+    const mesh = (b: Bucket): Mesh<BufferGeometry> => { const n = b.pos.length / 3, g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(Float32Array.from(b.pos), 3)); const nm = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) nm[i * 4 + k] = Math.round((b.nrm[i * 3 + k] as number) * 127); g.setAttribute('normal', new BufferAttribute(nm, 4, true)); g.setAttribute('uv', new BufferAttribute(Float32Array.from(b.uv), 2));
       if (b.mat === 'glow') g.setAttribute('color', new BufferAttribute(Float32Array.from(b.tint), 3)); else { const c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.min(255, Math.round((b.tint[i * 3 + k] as number) * 127.5)); c[i * 4 + 3] = 255; } g.setAttribute('color', new BufferAttribute(c, 4, true)); }
       const k = light ? light.slice(off * 4, (off + n) * 4) : new Uint8Array(n * 4).fill(0).map((_, i) => (i % 4 === 3 ? 210 : 40)); off += n; g.setAttribute('aBake', new BufferAttribute(k, 4, true)); g.setIndex(new BufferAttribute(n > 65535 ? Uint32Array.from(b.idx) : Uint16Array.from(b.idx), 1)); g.computeBoundingSphere(); v.disposables.push(g); v.triangles += b.idx.length / 3;
-      const q = new Mesh(g, map.get(b.mat)); q.castShadow = b.mat !== 'glow' && b.mat !== 'glass'; q.receiveShadow = b.mat !== 'glow'; q.matrixAutoUpdate = false; return q; };
-    for (const b of level.buckets) { const q = mesh(b); const s = q.geometry.boundingSphere; if (s && Math.hypot(s.center.x - level.center.x, s.center.z - level.center.z) > 48 && level.path.length < 3) q.castShadow = false; v.group.add(q); }
-    for (const d of level.dyns) { const g = new Group(); for (const b of d.buckets) { const q = mesh(b); q.matrixAutoUpdate = true; g.add(q); } g.position.set(d.x, d.y, d.z); v.boxes.push(g); v.group.add(g); }
+      const q = new Mesh<BufferGeometry>(g, map.get(b.mat)); q.castShadow = b.mat !== 'glow' && b.mat !== 'glass'; q.receiveShadow = b.mat !== 'glow'; q.matrixAutoUpdate = false; return q; };
+    // Small pieces of one material are drawn together, wherever they stand: one call more costs more than the few triangles behind the camera.
+    const few = new Map<string, Mesh<BufferGeometry>[]>();
+    for (const b of level.buckets) { const q = mesh(b); const s = q.geometry.boundingSphere; if (s && Math.hypot(s.center.x - level.center.x, s.center.z - level.center.z) > 48 && level.path.length < 3) q.castShadow = false; if (b.idx.length > 2400) { v.group.add(q); continue; } const k = `${b.mat}|${q.castShadow}`, l = few.get(k); if (l) l.push(q); else few.set(k, [q]); }
+    for (const l of few.values()) { const a = l[0] as Mesh<BufferGeometry>, g = l.length > 1 ? mergeGeometries(l.map((q) => q.geometry)) : a.geometry; g.computeBoundingSphere(); a.geometry = g; v.disposables.push(g); v.group.add(a); }
+    level.dyns.forEach((d, i) => { for (const b of d.buckets) v.movers.add(i, b.mat, mesh(b)); }); v.movers.build(level.dyns.length, v.group, v.disposables);
     const f = flames(level); if (f) { v.group.add(f); v.disposables.push(f.geometry, f.material as ShaderMaterial); } v.group.add(shafts(level)); v.wat = water(level, sim, v.look); if (v.wat) { v.group.add(v.wat.mesh); v.disposables.push(v.wat.mesh.geometry, v.wat.mesh.material as MeshStandardMaterial, v.wat.tex); }
     const c = new Color(); for (const l of level.lamps) if (l.live) { c.setHex(l.color); v.lights.push({ x: l.x, y: l.y - 0.1, z: l.z, r: c.r, g: c.g, b: c.b, power: l.power, range: l.range * 0.95, flicker: l.flicker }); }
     await v.props(sim); return v;
@@ -67,9 +91,9 @@ export class LevelView {
     sky.u.uSun.value.set(...l.sun).normalize(); sky.u.uSunC.value.setHex(l.sunColor).multiplyScalar(1.1); sky.u.uStars.value = l.stars; sky.mesh.visible = true; grade.uExp.value = l.exposure; grade.uSat.value = l.saturation; grade.uLift.value.set(...l.lift); grade.uGain.value.set(...l.gain); grade.uVig.value = l.vignette;
   }
   update(sim: Sim, a: number, time: number): void {
-    sim.world.boxes.forEach((b, i) => { const g = this.boxes[i]; if (!g) return; g.visible = b.shown > 0.02 && b.state !== 2 || b.state === 2; const s = b.state === 1 ? b.load * 0.05 : 0; g.position.set(b.px + (b.x - b.px) * a + Math.sin(time * 61 + i) * s, b.py + (b.y - b.py) * a + Math.sin(time * 47 + i * 2) * s, b.pz + (b.z - b.pz) * a); const k = b.def.kind === 'bridge' ? Math.max(0.001, b.shown) : 1; g.scale.set(1, k, 1); g.visible = g.visible && (b.def.kind !== 'crate' || b.on); });
+    sim.world.boxes.forEach((b, i) => { const s = b.state === 1 ? b.load * 0.05 : 0, seen = (b.shown > 0.02 || b.state === 2) && (b.def.kind !== 'crate' || b.on), k = seen ? (b.def.kind === 'bridge' ? Math.max(0.001, b.shown) : 1) : 0; this.movers.place(i, b.px + (b.x - b.px) * a + Math.sin(time * 61 + i) * s, b.py + (b.y - b.py) * a + Math.sin(time * 47 + i * 2) * s, b.pz + (b.z - b.pz) * a, k); }); this.movers.flush();
     if (this.wat) this.wat.mesh.position.y = sim.water; sim.bells.forEach((b, i) => { const g = this.bells[i]; if (g) g.rotation.z = Math.sin(time * 3.1 + i) * b.swing * 0.5; }); sim.oils.forEach((o, i) => { const g = this.oils[i]; if (!g) return; const s = o.cool > 0 ? 0 : 1; g.visible = s > 0; g.position.y = o.y + 0.86 + Math.sin(time * 1.6 + i) * 0.05; g.rotation.y = time * 0.5 + i; });
   }
-  dispose(): void { for (const d of this.disposables) d.dispose(); this.group.removeFromParent(); this.group.traverse((o) => { if (o instanceof Mesh && o.material instanceof ShaderMaterial) o.material.dispose(); }); }
+  dispose(): void { for (const d of this.disposables) d.dispose(); this.group.removeFromParent(); this.group.traverse((o) => { if (!(o instanceof Mesh)) return; (o.geometry as BufferGeometry).dispose(); if (o.material instanceof ShaderMaterial) o.material.dispose(); }); }
 }
 void BoxGeometry; void DoubleSide; void creatureMaterial;

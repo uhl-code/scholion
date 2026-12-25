@@ -2,6 +2,12 @@ import { Rng } from '../core/rng.ts';
 
 /** Small offline synthesizer: every sound of the game is computed from these parts. */
 export const SR = 32000;
+/** The same echo at another sample rate; its loudness stays as it was. A convolver takes the rate of its context only. */
+export function resample(d: Float32Array, rate: number): Float32Array {
+  if (rate === SR) return d; const k = SR / rate, o = new Float32Array(Math.floor(d.length / k));
+  for (let i = 0; i < o.length; i++) { const x = i * k, j = Math.floor(x), f = x - j, a = d[j] ?? 0; o[i] = (a + ((d[j + 1] ?? 0) - a) * f) * k; }
+  return o;
+}
 const TAU = Math.PI * 2;
 export type Env = (t: number) => number;
 export const perc = (a: number, d: number): Env => (t) => (t < 0 ? 0 : t < a ? t / a : Math.exp(-(t - a) / d));

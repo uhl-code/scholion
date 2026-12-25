@@ -1,5 +1,5 @@
 import { clamp, damp, sat } from '../core/math.ts';
-import { SR } from './dsp.ts';
+import { resample, SR } from './dsp.ts';
 import { impulse, SOUNDS } from './sounds.ts';
 import { LAYERS } from './music.ts';
 import type { Layer } from './music.ts';
@@ -28,6 +28,7 @@ export class AudioEngine {
     } catch { this.ctx = null; }
   }
   setVolume(master: number, music: number, sfx: number): void { this.vol = { master, music, sfx }; this.applyVolume(0.05); }
+  get silent(): boolean { return this.muted; }
   setMuted(m: boolean): void { this.muted = m; this.applyVolume(0.02); }
   private applyVolume(t: number): void { const c = this.ctx; if (!c) return; const set = (p: AudioParam, v: number): void => { p.cancelScheduledValues(c.currentTime); if (t) p.setTargetAtTime(v, c.currentTime, t); else p.value = v; }; set(this.master.gain, this.muted ? 0 : this.vol.master ** 1.6 * 1.15); set(this.mus.gain, this.vol.music ** 1.6 * 0.62); set(this.sfx.gain, this.vol.sfx ** 1.6); set(this.amb.gain, this.vol.sfx ** 1.6 * 0.5); }
   /** The page went to the background or came back. */
@@ -45,7 +46,7 @@ export class AudioEngine {
 
   // ---- places
   setRegion(r: number): void {
-    if (r === this.region) return; this.region = r; const c = this.ctx; if (!c) return; const s = SPACE[r] ?? SPACE[0]; if (!s) return; const ir = impulse(s.s, s.b, 31 + r), b = c.createBuffer(2, ir[0].length, SR); b.copyToChannel(ir[0] as Float32Array<ArrayBuffer>, 0); b.copyToChannel(ir[1] as Float32Array<ArrayBuffer>, 1); this.rev.disconnect(); this.rev = c.createConvolver(); this.rev.normalize = false; this.rev.buffer = b; this.revIn.disconnect(); this.revIn.connect(this.rev); this.rev.connect(this.sfx); this.revIn.gain.value = 0.9;
+    if (r === this.region) return; this.region = r; const c = this.ctx; if (!c) return; const s = SPACE[r] ?? SPACE[0]; if (!s) return; const ir = impulse(s.s, s.b, 31 + r).map((d) => resample(d, c.sampleRate)) as [Float32Array, Float32Array], b = c.createBuffer(2, ir[0].length, c.sampleRate); b.copyToChannel(ir[0] as Float32Array<ArrayBuffer>, 0); b.copyToChannel(ir[1] as Float32Array<ArrayBuffer>, 1); this.rev.disconnect(); this.rev = c.createConvolver(); this.rev.normalize = false; this.rev.buffer = b; this.revIn.disconnect(); this.revIn.connect(this.rev); this.rev.connect(this.sfx); this.revIn.gain.value = 0.9;
     void this.run({ id: this.nextJob++, kind: 'amb', region: r }).then((d) => { if (this.region !== r || !this.ctx) return; const g = c.createGain(), src = c.createBufferSource(); src.buffer = this.wrap(d); src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(1, c.currentTime, 1.2); src.connect(g); g.connect(this.amb); src.start(); const o = this.ambNow; this.ambNow = { g, src }; if (o) { o.g.gain.setTargetAtTime(0, c.currentTime, 0.8); o.src.stop(c.currentTime + 4); } });
     void this.startMusic(r);
   }

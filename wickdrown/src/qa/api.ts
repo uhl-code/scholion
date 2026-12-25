@@ -1,7 +1,7 @@
 import type { Game } from '../app/game.ts';
 import { newRun } from '../app/run.ts';
 import type { RunState } from '../app/run.ts';
-import { CAMPAIGN } from '../sim/data.ts';
+import { CAMPAIGN, UPGRADES } from '../sim/data.ts';
 import type { Difficulty } from '../sim/data.ts';
 import { DT } from '../sim/sim.ts';
 import { emptyInput } from '../sim/state.ts';
@@ -11,7 +11,7 @@ import { Bot, SKILLS } from './bot.ts';
 export function expose(g: Game): void {
   let bot: Bot | null = null;
   const api = {
-    g, CAMPAIGN, newRun, get state() { return g.state; }, get screen() { return g.screens.name; },
+    g, CAMPAIGN, UPGRADES, newRun, get state() { return g.state; }, get screen() { return g.screens.name; },
     bot(k: keyof typeof SKILLS | null, seed = 3) { bot = k ? new Bot(SKILLS[k], seed) : null; g.pilot = bot ? (s) => (bot as Bot).think(s, DT) : null; }, idle() { g.pilot = () => ({ ...emptyInput(), yaw: g.sim.player.yaw, pitch: g.sim.player.pitch }); },
     async goto(step: number, o: Partial<RunState> = {}, difficulty: Difficulty = 'flame') { const r = { ...newRun('campaign', 77, difficulty, 1), step, ...o }; r.pending = []; await g.qaOpen(r); }, async mode(r: RunState) { r.pending = []; await g.qaOpen(r); },
     /** Runs simulated seconds as fast as possible without drawing each step. */

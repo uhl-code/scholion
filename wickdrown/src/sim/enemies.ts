@@ -114,7 +114,7 @@ const AI: Partial<Record<EnemyType, Ai>> = {
     else { e.st = St.Move; e.yaw = turnTo(e.yaw, Math.atan2(p.p.x - e.x, p.p.z - e.z), 5 * dt); e.a -= dt; if (e.a < 0) { if (l < e.def.range && !p.dead && s.world.clear(e.x + t.nx * 0.5, e.y + t.ny * 0.5, e.z + t.nz * 0.5, p.p.x, p.p.y + 1, p.p.z) && s.takeToken(e)) windup(s, e); else { e.b = pickPerch(s, e, false); e.a = 1; } } }
   },
   warden(s, e, dt, l) {
-    e.shield = 1; if (melee(s, e, dt, l, 2.1, e.def.turn, 1.25)) return; walk(s, e, e.def.speed * (s.bright ? 1.25 : 1), dt); face(e, s.player.p.x, s.player.p.z, e.def.turn, dt);
+    e.shield = 1; e.a = Math.max(0, e.a - 7 * dt); if (melee(s, e, dt, l, 2.1, e.def.turn, 1.25)) return; walk(s, e, e.def.speed * (s.bright ? 1.25 : 1), dt); face(e, s.player.p.x, s.player.p.z, e.def.turn, dt);
     if (l < 3 && s.tick % 40 === 0) s.emit('shieldstep', e.x, e.y, e.z, 0, 0, 'warden');
   },
   mirebringer(s, e, dt, l) {
@@ -176,11 +176,13 @@ function saint(s: Sim, e: Enemy, dt: number, l: number): void {
   walk(s, e, 5.6, dt); face(e, p.p.x, p.p.z, 10, dt);
 }
 
+/** Steady fire on the shield of a Warden breaks its guard after this much damage. */
+const GUARD = 85;
 /** Armour, shields and reactions; returns the damage that goes through. */
 export function onEnemyHit(s: Sim, e: Enemy, v: number, weak: number, dx: number, dz: number, src: string): number {
   if (e.def.heavy >= 99 && e.type !== 'chorister') return bossHit(s, e, v, weak, src);
   if (e.type === 'stiller' && e.shield > 0.5 && weak <= 1 && (src === 'shot')) return v * 0.45;
-  if (e.type === 'warden' && e.stun <= 0 && src === 'shot') { const front = -(dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)); if (front > 0.3) return weak > 1 ? 0 : 0; }
+  if (e.type === 'warden' && e.stun <= 0 && src === 'shot') { const front = -(dx * Math.sin(e.yaw) + dz * Math.cos(e.yaw)); if (front > 0.3) { e.a += v; if (e.a >= GUARD) { e.a = 0; s.stunFoe(e, 2.4); s.emit('crash', e.x + Math.sin(e.yaw) * 0.6, e.y + 1.3, e.z + Math.cos(e.yaw) * 0.6, 0, 0, 'warden'); } return 0; } }
   if (e.type === 'falselantern' && e.mode === 0) { e.mode = 1; e.st = St.Move; e.t = 0; s.emit('unmask', e.x, e.y + 0.8, e.z, 0, 0, 'falselantern'); return v * 2; }
   if (e.type === 'shepherd') return e.stun > 0 || weak > 1 ? v : v * 0.5;
   if (e.type === 'husk' && e.mark === 1) return e.mode === 0 ? 0.01 : v;

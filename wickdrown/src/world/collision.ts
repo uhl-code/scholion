@@ -13,7 +13,7 @@ export class MovingBox {
 }
 export interface Hit { t: number; nx: number; ny: number; nz: number; box: MovingBox | null }
 
-const tri1 = new Vector3(), cap = new Vector3(), box = new Box3(), seg = new Line3(), ray = new Ray();
+const face = new Vector3(), tri1 = new Vector3(), cap = new Vector3(), box = new Box3(), seg = new Line3(), ray = new Ray();
 
 export class CollisionWorld {
   readonly bvh: MeshBVH;
@@ -53,6 +53,12 @@ export class CollisionWorld {
   /** Height of the floor below the point, or null. */
   floor(x: number, y: number, z: number, down: number): number | null { return this.ray(x, y, z, 0, -1, 0, down) ? y - this.hit.t : null; }
 
+  /** Takes a step back when the axis of the body has crossed a wall, as it can between two solids that push against each other. */
+  keepOut(px: number, py: number, pz: number, p: Vector3, vel: Vector3): boolean {
+    const dx = p.x - px, dz = p.z - pz, l = Math.hypot(dx, dz); if (l < 1e-5) return false; const y = Math.max(p.y, py);
+    for (const h of [0.55, 1.2]) if (this.ray(px, y + h, pz, dx / l, 0, dz / l, l, false) && this.hit.ny < 0.55) { p.x = px; p.z = pz; vel.x = vel.z = 0; return true; }
+    return false;
+  }
   /** Pushes a standing capsule (feet at p) out of everything solid and takes the blocked part out of the velocity. */
   resolve(p: Vector3, vel: Vector3, r: number, h: number): void {
     this.grounded = false; this.groundBox = null;
@@ -63,6 +69,15 @@ export class CollisionWorld {
       if (ny > 0.55) { this.grounded = true; this.groundBox = b; if (vel.y < 0) vel.y = 0; }
       else { const d = vel.x * nx + vel.y * ny + vel.z * nz; if (d < 0) { vel.x -= nx * d; vel.z -= nz * d; if (ny < -0.3) vel.y -= ny * d; } }
     };
+    // First the edges of low steps: the foot rises over them instead of running against them.
+    let rise = 0; this.bvh.shapecast({
+      intersectsBounds: (b) => b.intersectsBox(box),
+      intersectsTriangle: (t) => {
+        const d = t.closestPointToSegment(seg, tri1, cap), up = cap.y - tri1.y; if (d >= r || up <= 0.004 || cap.y > seg.start.y + 0.001 || up / d > 0.8) return false; t.getNormal(face); if (Math.abs(face.y) < 0.8) return false;
+        const flat = Math.hypot(cap.x - tri1.x, cap.z - tri1.z), k = Math.sqrt(Math.max(0, r * r - flat * flat)) - up; if (k > rise) rise = k; return false;
+      },
+    });
+    if (rise > 0 && vel.y < 2) { seg.start.y += rise; seg.end.y += rise; box.max.y += rise; this.grounded = true; if (vel.y < 0) vel.y = 0; }
     this.bvh.shapecast({
       intersectsBounds: (b) => b.intersectsBox(box),
       intersectsTriangle: (t) => {

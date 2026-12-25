@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { resample, SR } from '../../src/audio/dsp.ts';
+import { impulse } from '../../src/audio/sounds.ts';
 import { TEXT } from '../../src/app/i18n.ts';
 import { DEEDS, LEVELS, levelOf, unlockAt } from '../../src/app/meta.ts';
 import { DAILY_LENGTH, encounterAt, newRun, offerUpgrades, offerWeapons, takeUpgrade, takeWeapon, wonEncounter } from '../../src/app/run.ts';
@@ -27,3 +29,4 @@ describe('save', () => {
   it('falls back on damaged or foreign text', () => { for (const t of [null, '', '{', '[]', '7', '"x"', '{"v":2,"run":{"seed":"x"},"settings":7,"best":null}', '{"v":99}']) expect(parseSave(t)).toEqual(fresh()); const d = parseSave(JSON.stringify({ v: 2, settings: { master: 9, fov: 'wide', keys: { fire: [3] } }, run: { seed: 4, slots: ['snapwick', 'nothing'], step: 2, up: { pyre: 50, unknown: 1 } } })); expect(d.settings.master).toBe(1); expect(d.settings.fov).toBe(defaultSettings().fov); expect(d.settings.keys.fire).toEqual(['Mouse0', '']); expect(d.run?.up).toEqual({ pyre: 1 }); expect(d.run?.slots).toEqual(['snapwick', null]); });
   it('migrates version 1', () => { const o = parseSave(JSON.stringify({ v: 1, xp: 700, regions: 2, best: { endless: 6, endlessScore: 4200 } })); expect(o.v).toBe(2); expect(o.xp).toBe(700); expect(o.best.endless).toBe(6); expect(o.best.endlessScore).toBe(4200); });
 });
+describe('sound', () => { it('keeps length and loudness of the echo at the rate of the device', () => { const ir = impulse(1.4, 0.5, 3)[0], sum = (d: Float32Array): number => d.reduce((a, v) => a + v, 0); for (const rate of [32000, 44100, 48000, 96000]) { const r = resample(ir, rate); expect(r.length / rate).toBeCloseTo(ir.length / SR, 2); expect(Math.abs(sum(r) / sum(ir) - 1)).toBeLessThan(0.03); } }); });
