@@ -151,8 +151,9 @@ export class Sim {
   gain(v: number): void { const p = this.player, cap = Math.min(p.maxLight, this.lightCap); p.light = Math.min(Math.max(cap, p.light), p.light + v); }
   drain(v: number): void { const p = this.player; p.light = Math.max(0, p.light - v); }
   heal(v: number): void { const p = this.player; if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + v); }
+  get flareCost(): number { return Math.max(8, 30 - 9 * this.lv('thinflare')); }
   flare(free = false): void {
-    const p = this.player, cost = Math.max(8, 30 - 9 * this.lv('thinflare')); if (!free && (p.flareCool > 0 || p.dead)) return;
+    const p = this.player, cost = this.flareCost; if (!free && (p.flareCool > 0 || p.dead)) return;
     if (!free && p.light < cost) { this.emit('deny', p.p.x, p.p.y, p.p.z); p.flareCool = 0.3; return; }
     if (!free) { p.light -= cost; p.flareCool = 0.8; this.tally.flares++; }
     const r = 7.5 * (1 + 0.35 * this.lv('wideflare')); this.emit('flare', p.p.x, p.p.y + 1.2, p.p.z, r);

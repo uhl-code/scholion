@@ -1,0 +1,10 @@
+// Drives the built game: node tools/play.mjs <script.mjs> [args] — the script default-exports (page, shot, ctx).
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright'); mkdirSync('test-output', { recursive: true }); const URL_ = 'http://localhost:5300/';
+const up = async () => { try { return (await fetch(URL_)).ok; } catch { return false; } };
+if (!(await up())) { spawn('npx', ['vite', 'preview', '--outDir', 'dist-qa', '--port', '5300', '--strictPort'], { stdio: 'ignore', detached: true }).unref(); for (let i = 0; i < 60 && !(await up()); i++) await new Promise((r) => setTimeout(r, 200)); }
+const mod = await import(pathToFileURL(resolve(process.argv[2])).href); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, locale: 'en-US', ...(mod.options ?? {}) }); await ctx.route('https://sdk.crazygames.com/**', (r) => r.abort()); const page = await ctx.newPage(); let errs = 0;
+page.on('console', (m) => { const s = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !s.includes('ReadPixels') && !s.includes('sdk.crazygames') && !s.includes('ERR_FAILED')) { errs++; console.log('[' + m.type() + ']', s.slice(0, 900)); } }); page.on('pageerror', (e) => { errs++; console.log('[pageerror]', e.message, (e.stack ?? '').slice(0, 600)); });
+const shot = async (n) => { await page.screenshot({ path: `test-output/${n}.jpg`, quality: 86, type: 'jpeg' }); };
+try { if (!mod.noOpen) { await page.goto(URL_ + (mod.query ?? '')); await page.waitForFunction(() => window.wd && window.wd.state === 'title', null, { timeout: 90000 }); } await mod.default(page, shot, { ctx, b, url: URL_, args: process.argv.slice(3) }); } finally { await b.close(); } console.log('errors:', errs); process.exit(errs ? 1 : 0);

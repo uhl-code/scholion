@@ -11,17 +11,17 @@ function blobDist(b: Blob, x: number, y: number, z: number): number {
   const dx = (px - bx * t) / sx, dy = (py - by * t) / sy, dz = (pz - bz * t) / sz; return (Math.hypot(dx, dy, dz) - (b.ra + (b.rb - b.ra) * t)) * Math.min(sx, sy, sz);
 }
 const smin = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-function field(s: Sculpt, detail: number): (x: number, y: number, z: number) => number {
-  const add = s.blobs.filter((b) => !b.cut), cut = s.blobs.filter((b) => b.cut), f = 1 / (s.cell * 3.2);
+function field(s: Sculpt, detail: number, cell: number): (x: number, y: number, z: number) => number {
+  const mr = cell * 0.68, add = s.blobs.filter((b) => !b.cut).map((b) => ({ ...b, ra: Math.max(b.ra, mr), rb: Math.max(b.rb, mr) })), cut = s.blobs.filter((b) => b.cut), f = 1 / (s.cell * 3.2);
   return (x, y, z) => { let d = 1e9; for (const b of add) d = smin(d, blobDist(b, x, y, z), b.k); for (const b of cut) d = -smin(-d, blobDist(b, x, y, z), b.k); if (s.rough && d < s.rough * 3) { d += (noise3(x * f, y * f * 0.45, z * f) - 0.5) * s.rough; if (detail) d += (noise3(x * f * 2.7, y * f * 1.6, z * f * 2.7) - 0.5) * s.rough * detail; } return d; };
 }
 function mesh(name: string, s: Sculpt, cell: number): Mesh {
-  const F = field(s, 0), Fd = field(s, 0.7), m: Mesh = { pos: [], nrm: [], col: [], misc: [], si: [], sw: [], idx: [] }; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  const F = field(s, 0, cell), Fd = field(s, 0.7, cell), m: Mesh = { pos: [], nrm: [], col: [], misc: [], si: [], sw: [], idx: [] }; let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const b of s.blobs) if (!b.cut) for (const p of [b.a, b.b]) for (let i = 0; i < 3; i++) { const r = Math.max(b.ra, b.rb) * Math.max(...b.sq) + cell * 2 + s.rough; lo[i] = Math.min(lo[i] as number, (p[i] as number) - r); hi[i] = Math.max(hi[i] as number, (p[i] as number) + r); }
   const n = [0, 1, 2].map((i) => Math.ceil(((hi[i] as number) - (lo[i] as number)) / cell) + 1) as [number, number, number], [nx, ny, nz] = n, V = new Float32Array(nx * ny * nz), id = new Int32Array(nx * ny * nz).fill(-1), at = (i: number, j: number, k: number): number => i + nx * (j + ny * k);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = F((lo[0] as number) + i * cell, (lo[1] as number) + j * cell, (lo[2] as number) + k * cell);
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c & 1, (c >> 1) & 1, (c >> 2) & 1] as const), edges: [number, number][] = []; for (let a = 0; a < 8; a++) for (const q of [1, 2, 4]) if (!(a & q)) edges.push([a, a | q]);
-  const add = s.blobs.filter((b) => !b.cut), e = cell * 0.35;
+  const mr = cell * 0.68, add = s.blobs.filter((b) => !b.cut).map((b) => ({ ...b, ra: Math.max(b.ra, mr), rb: Math.max(b.rb, mr) })), e = cell * 0.35;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let mask = 0; const v = corners.map(([a, b, c], q) => { const d = V[at(i + a, j + b, k + c)] as number; if (d < 0) mask |= 1 << q; return d; }); if (mask === 0 || mask === 255) continue;
     let x = 0, y = 0, z = 0, c = 0; for (const [a, b] of edges) { const va = v[a] as number, vb = v[b] as number; if (va < 0 === vb < 0) continue; const t = va / (va - vb), A = corners[a] as readonly number[], B = corners[b] as readonly number[]; x += (A[0] as number) + ((B[0] as number) - (A[0] as number)) * t; y += (A[1] as number) + ((B[1] as number) - (A[1] as number)) * t; z += (A[2] as number) + ((B[2] as number) - (A[2] as number)) * t; c++; }

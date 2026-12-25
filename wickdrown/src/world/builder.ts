@@ -22,6 +22,8 @@ export interface LevelData {
   id: string; region: number; buckets: Bucket[]; dyns: DynDef[]; collPos: number[]; collIdx: number[];
   start: V3 & { yaw: number }; spawns: Spawn[]; perches: Perch[]; beacons: V3[]; bells: V3[]; path: V3[]; oils: V3[]; lamps: Lamp[]; flames: Flame[]; shafts: Shaft[];
   exit: V3 & { yaw: number }; water: WaterDef | null; killY: number; navTop: number; min: [number, number]; max: [number, number]; center: V3; ambient: number; indoor: boolean;
+  /** Where the title camera stands; the player's own place if missing. */
+  view?: [number, number, number];
 }
 export interface Piece { yaw?: number; pitch?: number; roll?: number; bevel?: number; tint?: number | [number, number, number]; collide?: boolean; jit?: number; uv?: number; bottom?: boolean }
 
