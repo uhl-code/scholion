@@ -94,3 +94,5 @@ Aim: more detail close up, without making the lower levels slower or the game to
 | Dark smudges on far houses | contact shading ends before the fog begins |
 | Stair steps on edges on a phone | smoothing in the last pass on Low and Very low |
 | Pattern on the colossus repeats like fabric | bark at more than twice the size |
+| Cover seen large: grass and splinters float in the sky | they lay on the invisible walls around the arena; each small thing now rests on a floor that can be seen, or is left out (`tests/unit/litter.test.ts`) |
+| Tip of an antler cut off from the colossus | thicker twigs |

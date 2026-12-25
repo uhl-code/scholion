@@ -21,5 +21,6 @@
 - **Five graphics levels instead of three.** Medium and Low stay inside the old limits of draw calls and triangles; what costs a lot (stones with real depth, contact shading, sun rays, water that mirrors the scene) exists only on High and Ultra. Automatic never picks Ultra.
 - **Cost of a picture is compared with the version before.** Draw calls did not show that a new kind of texture lookup had tripled the cost of Low. Pictures are now timed against the older build; the figures are in `QA_REPORT.md`.
 - **The whole game stays below 20 MB**, not only the first download, so that it fits the limit for the mobile homepage under any reading.
+- **Small things on the ground are placed on the visible mesh**, not on the walking heights, because those also know invisible walls.
 - **A disguised False Lantern comes along when it is the last enemy.** It could stay behind on an island nobody returns to and hold up the encounter.
 - **The trailer is separate from the submission videos.** It is 30 seconds long and has sound; the platform asks for silent videos of 15 to 20 seconds. Music and sounds are computed by the game's own code.

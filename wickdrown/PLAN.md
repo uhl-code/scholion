@@ -14,7 +14,7 @@ The brief is in `BRIEF.md` (re-read it at the start of every milestone). State o
 | `src/platform` | CrazyGames adapter, save, input, touch, i18n, quality |
 | `src/ui` | HUD and menus |
 | `src/qa` | Debug API and bot, compiled only into the `qa` build |
-| `tools` | Offline baking (creatures, light), campaign bot, covers, videos, packaging |
+| `tools` | Offline baking (creatures, light), campaign bot, covers, videos, trailer, packaging |
 
 ## Milestones
 

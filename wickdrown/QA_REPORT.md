@@ -10,12 +10,12 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 
 | Requirement | Result | Evidence |
 |---|---|---|
-| Initial download ≤ 50 MB, ≤ 20 MB for the mobile homepage | pass | under 3 MB until the title (`production`); our target was 12 MB |
-| Total ≤ 250 MB, ≤ 1500 files | pass | 14.3 MB, 86 files; `game.zip` 9.4 MB |
+| Initial download ≤ 50 MB, ≤ 20 MB for the mobile homepage | pass | about 4 MB until the title (`production`); the whole game stays below 20 MB, so it fits under any reading |
+| Total ≤ 250 MB, ≤ 1500 files | pass | 17.5 MB, 100 files; `game.zip` 12.2 MB |
 | Relative paths | pass | runs under a sub path (`production`) |
 | Works in Chrome and Edge | Chrome's engine: pass, Edge: not run | all browser checks; Edge uses the same engine |
 | Works in Safari | not verified | nothing Chromium-only is required, but it was never opened there |
-| 4 GB Chromebook runs smoothly | not verified | Low preset: at most 113 draw calls and 280k triangles; memory about 60 MB of script heap |
+| 4 GB Chromebook runs smoothly | not verified | Low level: at most 118 draw calls and 304k triangles, and Very low is cheaper still; memory about 60 MB of script heap |
 | No other requests, no analytics, no CDN | pass | only the CrazyGames SDK is requested (`production`) |
 | No debug access, no console output | pass | `production` |
 
@@ -59,7 +59,8 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 
 | Demand | Result | Evidence |
 |---|---|---|
-| Medium: < 150 draw calls, < 400k triangles | pass | at most 115 calls and 298k triangles in all 20 arenas |
+| Medium: < 150 draw calls, < 400k triangles | pass | at most 120 calls and 326k triangles in all 20 arenas (`performance-medium`) |
+| Graphics can be turned up and down | pass | five levels, resolution, frame cap, counter, Automatic (`power`, `tests/unit/power.test.ts`) |
 | Same game at 30, 60 and 144 fps | pass | `endless` |
 | 30 minutes of endless without memory growth | pass | `endless`, simulated time |
 | Lost pointer lock, refused lock, tab switch, lost WebGL context | pass | `flow` |
@@ -69,6 +70,24 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | A new player first dies between minutes 4 and 8 | roughly, simulated | usually at the first boss or shortly before |
 | First boss: 2 to 3 attempts | pass, simulated | 1.4 to 2.3 deaths |
 | **Encounters of 2 to 4 minutes, 60 to 90 minutes in all** | **missed** | simulated players need 1 to 3 minutes per encounter and 35 to 50 minutes of fighting in all. People explore, read and choose upgrades, so expect somewhat more. See `DECISIONS.md` |
+
+## Cost of the graphics levels
+
+Time per picture in software drawing, median of four arenas, in milliseconds. The absolute figures mean nothing for a real device, only the comparison with the version before the finer graphics does.
+
+| Level | Before | Now |
+|---|---|---|
+| Very low | – | 60 to 78 |
+| Low | 51 to 77 | 67 to 105 |
+| Medium | 115 to 204 | 123 to 240 |
+| High | 127 to 227 | 203 to 343 |
+| Ultra (never chosen by itself) | – | 280 to 627 |
+
+The finer graphics make Low about a third and Medium about 15 percent more expensive. Very low costs about what Low did before, and Automatic steps down to it when needed.
+
+## Trailer
+
+`submission/trailer/wickdrown-trailer-30s.mp4`: 30.0 s, 1920x1080, 60 fps, about 40 MB, with sound (-14.5 LUFS, no clipping by measurement). Drawn from the game on High. Not for the video field of the form, which wants silent videos of 15 to 20 s.
 
 ## Not verified
 
@@ -103,7 +122,7 @@ Found in the same pass: pressing pause twice quickly led back into the pause, an
 4. **Listen**: do shots, steps and music fit together? Is anything shrill or too loud?
 5. Press Escape: the game pauses. Click "Resume".
 6. Switch to another tab and back: one click continues.
-7. Settings, "Picture": try High. Is it still smooth?
+7. Settings, "Picture": switch on the counter and go through the five levels with − and +. Which is the highest that stays smooth? Does Automatic choose about the same?
 8. Reload the page: does the title offer to continue?
 
 ### Phone or tablet, landscape (5 minutes)

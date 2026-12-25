@@ -1,5 +1,5 @@
 // Sound of the trailer, computed like in the game: music layers, the air of each region and every sound the filmed play asked for.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SR } from '../src/audio/dsp.ts';
 import type { Layer } from '../src/audio/music.ts';
@@ -42,5 +42,11 @@ const hit = (name: string, b: number, gain: number, rate = 1): void => { const d
 hit('bell', 0.2, 0.6, 0.8); hit('bell', 6, 0.45, 0.8); hit('beacon', 11.2, 0.7); hit('crash', 12, 0.7); hit('quenchCall', 33.6, 0.5); hit('bell', 37, 1, 0.8); hit('crash', 37, 0.8, 0.8); hit('beacon', 37.4, 0.7);
 const wav = (file: string, ch: [Float32Array, Float32Array]): void => { const n = ch[0].length, b = Buffer.alloc(44 + n * 8); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 8, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(3, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 8, 28); b.writeUInt16LE(8, 32); b.writeUInt16LE(32, 34); b.write('data', 36); b.writeUInt32LE(n * 8, 40); for (let i = 0; i < n; i++) { b.writeFloatLE(ch[0][i] ?? 0, 44 + i * 8); b.writeFloatLE(ch[1][i] ?? 0, 48 + i * 8); } writeFileSync(file, b); };
 wav(`${DIR}/dry.wav`, dry); wav(`${DIR}/wet.wav`, wet); wav(`${DIR}/mus.wav`, mus); wav(`${DIR}/ir.wav`, impulse(2.4, 0.55, 31));
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${DIR}/dry.wav`, '-i', `${DIR}/wet.wav`, '-i', `${DIR}/ir.wav`, '-i', `${DIR}/mus.wav`, '-filter_complex', `[1:a][2:a]afir=dry=0:wet=10:irgain=-1[r];[0:a][r]amix=inputs=2:normalize=0,asplit[s][k];[3:a]volume=0.8[m];[m][k]sidechaincompress=threshold=0.12:ratio=2.5:attack=8:release=220[d];[s][d]amix=inputs=2:normalize=0,aresample=48000,loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,afade=t=in:d=0.25,afade=t=out:st=${(SEC - 1.1).toFixed(2)}:d=1.1,atrim=0:${SEC}`, '-ar', '48000', `${DIR}/sound.wav`], { stdio: 'inherit' });
+// Effects step back behind the music; the opening stays quiet on purpose, so the loudness is set by one single gain and not evened out.
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${DIR}/dry.wav`, '-i', `${DIR}/wet.wav`, '-i', `${DIR}/ir.wav`, '-i', `${DIR}/mus.wav`, '-filter_complex', `[1:a][2:a]afir=dry=1:wet=1:gtype=none:irgain=0.477[r];[0:a][r]amix=inputs=2:normalize=0,volume=0.45,acompressor=threshold=0.3:ratio=3:attack=4:release=120:knee=4,asplit[s][k];[3:a]volume=1.15[m];[m][k]sidechaincompress=threshold=0.2:ratio=2:attack=8:release=220[d];[s][d]amix=inputs=2:normalize=0,volume='0.5+0.5*min(1,max(0,(t-${(8 * beat).toFixed(2)})/${(4 * beat).toFixed(2)}))':eval=frame,highpass=f=36,bass=g=-5:f=95:w=0.7,treble=g=2.5:f=2500:w=0.6,aresample=48000`, '-c:a', 'pcm_f32le', '-ar', '48000', `${DIR}/mix.wav`], { stdio: 'inherit' });
+const loud = (f: string): number => Number(/I:\s+(-?[\d.]+) LUFS\s+Threshold/.exec(spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr)?.[1] ?? Number.NaN);
+let gain = -14.5 - loud(`${DIR}/mix.wav`); if (!Number.isFinite(gain)) throw new Error('loudness could not be measured');
+for (let i = 0; i < 3; i++) {
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${DIR}/mix.wav`, '-af', `volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=0.8:level=0:attack=3:release=80,aresample=48000,afade=t=in:d=0.25,afade=t=out:st=${(SEC - 1.1).toFixed(2)}:d=1.1,atrim=0:${SEC}`, '-ar', '48000', `${DIR}/sound.wav`], { stdio: 'inherit' }); gain += -14.5 - loud(`${DIR}/sound.wav`);
+}
 console.log(`sound: ${used} effects`, missing.size ? `unknown: ${[...missing].join(', ')}` : '');

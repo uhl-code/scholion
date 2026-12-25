@@ -37,18 +37,36 @@ const KINDS: readonly (readonly (readonly [number, Piece])[])[] = [
 ];
 const REED: Piece = (h, r) => { h.tuft(4 + r.int(4), r.range(0.5, 1.05), 0.12, 0.009, [0.05, 0.055, 0.03], [0.24, 0.22, 0.12]); };
 
+export interface Spot { x: number; y: number; z: number; up: Vector3 }
+/** Puts every spot on the nearest floor that can be seen. The walking heights also know invisible walls and bridges that are not there yet: nothing may lie on those. */
+export function settle(level: LevelData, spots: readonly Spot[], reach = 0.3): Spot[] {
+  const cell = new Map<number, Spot[]>(), key = (x: number, z: number): number => (x + 5000) * 10000 + z + 5000, floor = new Map<Spot, number>(); for (const s of spots) { const k = key(Math.floor(s.x), Math.floor(s.z)), l = cell.get(k); if (l) l.push(s); else cell.set(k, [s]); }
+  for (const b of level.buckets) { if (b.mat === 'glow' || b.mat === 'glass') continue; const p = b.pos, g = (i: number): number => p[i] as number;
+    for (let t = 0; t < b.idx.length; t += 3) {
+      const a = (b.idx[t] as number) * 3, c = (b.idx[t + 1] as number) * 3, d = (b.idx[t + 2] as number) * 3, ax = g(a), ay = g(a + 1), az = g(a + 2), ux = g(c) - ax, uy = g(c + 1) - ay, uz = g(c + 2) - az, vx = g(d) - ax, vy = g(d + 1) - ay, vz = g(d + 2) - az, ny = uz * vx - ux * vz; if (ny < 1e-7) continue;
+      const nx = uy * vz - uz * vy, nz = ux * vy - uy * vx, len = Math.hypot(nx, ny, nz); if (ny < len * 0.72) continue;
+      for (let i = Math.floor(ax + Math.min(0, ux, vx)); i <= ax + Math.max(0, ux, vx); i++) for (let k = Math.floor(az + Math.min(0, uz, vz)); k <= az + Math.max(0, uz, vz); k++) for (const s of cell.get(key(i, k)) ?? []) {
+        const qx = s.x - ax, qz = s.z - az, m = (uz * qx - ux * qz) / ny, l = (qz * vx - qx * vz) / ny; if (l < -1e-4 || m < -1e-4 || l + m > 1.0001) continue; const y = ay + l * uy + m * vy, old = floor.get(s), e = Math.abs(y - s.y); if (e > reach || (old !== undefined && e >= Math.abs(old - s.y))) continue; floor.set(s, y); s.up.set(nx / len, ny / len, nz / len);
+      }
+    } }
+  const out: Spot[] = []; for (const [s, y] of floor) { s.y = y; out.push(s); } return out;
+}
+
 /** Small things on the ground, thicker along walls and in corners. Purely for the eye: nothing collides with them. */
 export async function litter(level: LevelData, sim: Sim, light: Uint8Array | null, amount: number): Promise<Mesh | null> {
   const nav = sim.nav, kinds = KINDS[level.region]; if (!amount || !kinds) return null; const cells: number[] = []; for (let i = 0; i < nav.base.length; i++) if (!Number.isNaN(nav.base[i] as number)) cells.push(i); if (!cells.length) return null;
   // Baked light of the floor, averaged per metre.
   const grid = new Map<number, number[]>(), gk = (x: number, z: number): number => Math.floor(x + 500) * 2000 + Math.floor(z + 500); if (light) { let off = 0; for (const b of level.buckets) { const n = b.pos.length / 3; for (let i = 0; i < n; i++) { if ((b.nrm[i * 3 + 1] as number) < 0.6) continue; const k = gk(b.pos[i * 3] as number, b.pos[i * 3 + 2] as number), c = grid.get(k) ?? [0, 0, 0, 0, 0], q = (off + i) * 4; if (!grid.has(k)) grid.set(k, c); for (let j = 0; j < 4; j++) c[j] = (c[j] as number) + (light[q + j] as number); c[4] = (c[4] as number) + 1; } off += n; } }
   const lit = (x: number, z: number): number[] => { const s = [0, 0, 0, 0, 0]; for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) { const c = grid.get(gk(x + dx, z + dz)); if (c) for (let j = 0; j < 5; j++) s[j] = (s[j] as number) + (c[j] as number) * (dx || dz ? 0.35 : 1); } const n = s[4] as number; return n ? s.slice(0, 4).map((v) => Math.round(v / n)) : [30, 30, 30, 190]; };
-  const r = new Rng(7919 + level.region * 31 + cells.length), heap = new Heap(r), total = kinds.reduce((a, k) => a + k[0], 0), want = Math.min(2100, cells.length * 0.3) * amount, up = new Vector3(), h = (i: number, k: number): number => { const v = i < 0 || k < 0 || i >= nav.w || k >= nav.h ? NaN : (nav.base[k * nav.w + i] as number); return v; };
-  for (let n = 0, tries = 0; n < want && tries < want * 14; tries++) {
+  const r = new Rng(7919 + level.region * 31 + cells.length), heap = new Heap(r), total = kinds.reduce((a, k) => a + k[0], 0), want = Math.min(2100, cells.length * 0.3) * amount, h = (i: number, k: number): number => { const v = i < 0 || k < 0 || i >= nav.w || k >= nav.h ? NaN : (nav.base[k * nav.w + i] as number); return v; };
+  const spots: Spot[] = []; for (let tries = 0; spots.length < want && tries < want * 14; tries++) {
     const c = r.pick(cells), i = c % nav.w, k = (c / nav.w) | 0, y0 = h(i, k), e = h(i + 1, k), w = h(i - 1, k), s = h(i, k + 1), o = h(i, k - 1), edge = [e, w, s, o].some((v) => Number.isNaN(v) || Math.abs(v - y0) > 0.45); const x = level.min[0] + (i + r.range(edge ? 0.25 : 0, edge ? 0.75 : 1)) * 0.5, z = level.min[1] + (k + r.range(edge ? 0.25 : 0, edge ? 0.75 : 1)) * 0.5;
     if (r.next() > (edge ? 1 : 0.18 + 1.3 * Math.max(0, noise3(x * 0.33, 1.7, z * 0.33) - 0.42))) continue; if (level.water && y0 < sim.water - 0.35) continue;
-    const sx = Number.isNaN(e) || Number.isNaN(w) || edge ? 0 : e - w, sz = Number.isNaN(s) || Number.isNaN(o) || edge ? 0 : s - o; up.set(-sx, 1, -sz).normalize(); const y = y0 + (edge ? 0 : sx * (x - level.min[0] - (i + 0.5) * 0.5) + sz * (z - level.min[1] - (k + 0.5) * 0.5)); heap.at(x, y - 0.012, z, up, r.range(0, 6.28), lit(x, z));
-    if (level.water && level.region !== 2 && Math.abs(y - sim.water) < 0.22 && r.chance(0.55)) REED(heap, r); else { let q = r.next() * total, j = 0; while (j < kinds.length - 1 && (q -= (kinds[j] as readonly [number, Piece])[0]) > 0) j++; (kinds[j] as readonly [number, Piece])[1](heap, r); } n++;
+    const sx = Number.isNaN(e) || Number.isNaN(w) || edge ? 0 : e - w, sz = Number.isNaN(s) || Number.isNaN(o) || edge ? 0 : s - o; spots.push({ x, y: y0 + (edge ? 0 : sx * (x - level.min[0] - (i + 0.5) * 0.5) + sz * (z - level.min[1] - (k + 0.5) * 0.5)), z, up: new Vector3(0, 1, 0) });
+  }
+  for (const { x, y, z, up } of settle(level, spots)) {
+    heap.at(x, y - 0.006, z, up, r.range(0, 6.28), lit(x, z));
+    if (level.water && level.region !== 2 && Math.abs(y - sim.water) < 0.22 && r.chance(0.55)) REED(heap, r); else { let q = r.next() * total, j = 0; while (j < kinds.length - 1 && (q -= (kinds[j] as readonly [number, Piece])[0]) > 0) j++; (kinds[j] as readonly [number, Piece])[1](heap, r); }
   }
   if (!heap.idx.length) return null; const nv = heap.pos.length / 3, g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(Float32Array.from(heap.pos), 3)); g.setAttribute('normal', new BufferAttribute(Int8Array.from({ length: nv * 4 }, (_, i) => (i % 4 === 3 ? 0 : Math.round((heap.nrm[((i / 4) | 0) * 3 + (i % 4)] as number) * 127))), 4, true)); g.setAttribute('color', new BufferAttribute(Uint8Array.from({ length: nv * 4 }, (_, i) => (i % 4 === 3 ? 255 : Math.round((heap.col[((i / 4) | 0) * 3 + (i % 4)] as number) * 255))), 4, true)); g.setAttribute('aBake', new BufferAttribute(Uint8Array.from(heap.bake), 4, true)); g.setAttribute('aSway', new BufferAttribute(Float32Array.from(heap.sway), 1)); g.setIndex(new BufferAttribute(nv > 65535 ? Uint32Array.from(heap.idx) : Uint16Array.from(heap.idx), 1)); g.computeBoundingSphere();
   const m = new Mesh(g, await levelMaterial('litter', 0)); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; return m;

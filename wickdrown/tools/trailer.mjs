@@ -27,8 +27,8 @@ const CUTS = [
 let q = 0; for (const c of CUTS) { c.at = Math.round(q * BEAT); q += c.b; c.n = Math.round(q * BEAT) - c.at; c.sec = c.n / 60; } const TOTAL = Math.round(q * BEAT);
 /** Words: first beat, last beat, height on the picture (0 to 1). */
 const WORDS = [
-  { text: 'A colossus drank the sun.', from: 1, to: 5.6, y: 0.8 }, { text: 'You carry the last lantern.', from: 6.8, to: 11.5, y: 0.2 },
-  { text: 'Every shot costs light.', from: 12.3, to: 15.8, y: 0.86, small: true }, { text: 'Burn bright \u2013 or strike from the dark.', from: 18.2, to: 21.8, y: 0.86, small: true }, { text: 'Four drowned realms. Four bosses.', from: 26.2, to: 29.8, y: 0.86, small: true },
+  { text: 'A colossus drank the sun.', from: 1, to: 5.6, y: 0.8 }, { text: 'You carry the last lantern.', from: 6.8, to: 11.5, y: 0.86, small: true },
+  { text: 'Every shot costs light.', from: 12.3, to: 15.8, y: 0.86, small: true }, { text: 'Burn bright \u2013 or strike from the dark.', from: 18.2, to: 21.8, y: 0.86, small: true, x: 0.515 }, { text: 'Four drowned realms. Four bosses.', from: 26.2, to: 29.8, y: 0.86, small: true, x: 0.515 },
   { logo: true, from: 37.5, to: 42, y: 0.42 }, { text: 'Keep the light alive.', from: 38.8, to: 42, y: 0.66, small: true },
 ];
 const [cmd, a] = process.argv.slice(2), dir = (i) => `${DIR}/${String(i).padStart(2, '0')}`;
@@ -41,7 +41,7 @@ if (cmd === 'shoot') {
 }
 if (cmd === 'cards') {
   const { page, done } = await start(W, H, false);
-  for (const [i, w] of WORDS.entries()) { await page.evaluate(([w]) => { document.documentElement.style.background = document.body.style.background = 'transparent'; for (const e of [...document.body.children]) if (e.tagName !== 'SCRIPT') e.style.display = 'none'; document.querySelector('#card')?.remove(); const d = document.createElement('div'); d.id = 'card'; d.style.cssText = `position:fixed;inset:0;display:grid;place-items:center;z-index:99;transform:translateY(${(w.y - 0.5) * 100}%)`; d.innerHTML = w.logo ? '<h1 class="logo" style="font-size:240px;margin:0">Wickdrown</h1>' : `<p style="margin:0;font:600 ${w.small ? 76 : 100}px/1.1 'Grenze Gotisch',serif;color:#ffe6bf;text-shadow:0 0 6px #120a06,0 3px 10px #120a06,0 0 40px #120a06cc,0 0 60px #ff8a2c55">${w.text}</p>`; document.body.append(d); }, [w]); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); await page.screenshot({ path: `${DIR}/word${i}.png`, omitBackground: true }); }
+  for (const [i, w] of WORDS.entries()) { await page.evaluate(([w]) => { document.documentElement.style.background = document.body.style.background = 'transparent'; for (const e of [...document.body.children]) if (e.tagName !== 'SCRIPT') e.style.display = 'none'; document.querySelector('#card')?.remove(); const d = document.createElement('div'); d.id = 'card'; d.style.cssText = `position:fixed;inset:0;display:grid;place-items:center;z-index:99;transform:translate(${((w.x ?? 0.5) - 0.5) * 100}%,${(w.y - 0.5) * 100}%)`; d.innerHTML = w.logo ? '<h1 class="logo" style="font-size:240px;margin:0">Wickdrown</h1>' : `<p style="margin:0;font:600 ${w.small ? 68 : 100}px/1.1 'Grenze Gotisch',serif;color:#ffe6bf;text-shadow:0 0 6px #120a06,0 3px 10px #120a06,0 0 40px #120a06cc,0 0 60px #ff8a2c55">${w.text}</p>`; document.body.append(d); }, [w]); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); await page.screenshot({ path: `${DIR}/word${i}.png`, omitBackground: true }); }
   await done();
 }
 if (cmd === 'join') {
@@ -49,10 +49,10 @@ if (cmd === 'join') {
   writeFileSync(`${DIR}/list.txt`, files.map((f) => `file '${f}'\nduration 0.016666667`).join('\n'));
   writeFileSync(`${DIR}/score.json`, JSON.stringify({ total: TOTAL, beat: BEAT, cuts: CUTS.map((c, i) => ({ at: c.at, n: c.n, k: c.k, heard: existsSync(`${dir(i)}.heard.json`) ? JSON.parse(readFileSync(`${dir(i)}.heard.json`, 'utf8')) : [] })) }));
   execFileSync('node', ['tools/run.mjs', 'tools/trailer-sound.ts', DIR], { stdio: 'inherit' }); mkdirSync('submission/trailer', { recursive: true }); const target = 'submission/trailer/wickdrown-trailer-30s.mp4';
-  const s = (b) => ((b * BEAT) / 60).toFixed(3), first = WORDS.map((w, i) => ['-loop', '1', '-framerate', '60', '-t', String(TOTAL / 60), '-i', `${DIR}/word${i}.png`]).flat(); let g = `[0:v]setpts=N/60/TB,fps=60,format=yuv420p,fade=t=in:st=0:d=0.9,eq=brightness='if(gte(t,${s(37)}),-0.1*min(1,(t-${s(37)})/0.5),0)':eval=frame,fade=t=in:st=${s(37)}:d=0.5:color=white:enable='gte(t,${s(37)})'[v0]`;
+  const s = (b) => ((b * BEAT) / 60).toFixed(3), first = WORDS.map((w, i) => ['-loop', '1', '-framerate', '60', '-t', String(TOTAL / 60), '-i', `${DIR}/word${i}.png`]).flat(); let g = `[0:v]setpts=N/60/TB,fps=60,format=yuv420p,fade=t=in:st=0:d=0.9,eq=brightness='if(gte(t,${s(37)}),-0.1*min(1,(t-${s(37)})/0.5),0)':eval=frame,fade=t=in:st=${s(37)}:d=0.4:color=0xffe9c8:enable='gte(t,${s(37)})'[v0]`;
   WORDS.forEach((w, i) => { const end = w.to >= q; g += `;[${i + 1}:v]format=rgba,fade=t=in:st=${s(w.from)}:d=0.45:alpha=1${end ? '' : `,fade=t=out:st=${(s(w.to) - 0.35).toFixed(3)}:d=0.35:alpha=1`}[w${i}];[v${i}][w${i}]overlay=0:0:enable='between(t,${s(w.from)},${s(w.to)})'[v${i + 1}]`; });
   g += `;[v${WORDS.length}]fade=t=out:st=${(TOTAL / 60 - 0.6).toFixed(3)}:d=0.6[v]`;
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${DIR}/list.txt`, ...first, '-i', `${DIR}/sound.wav`, '-filter_complex', g, '-map', '[v]', '-map', `${WORDS.length + 1}:a`, '-frames:v', String(TOTAL), '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-maxrate', '22M', '-bufsize', '33M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', String(TOTAL / 60), '-movflags', '+faststart', target], { stdio: 'inherit' }); console.log(target);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', `${DIR}/list.txt`, ...first, '-i', `${DIR}/sound.wav`, '-filter_complex', g, '-map', '[v]', '-map', `${WORDS.length + 1}:a`, '-frames:v', String(TOTAL), '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-maxrate', '12500k', '-bufsize', '19M', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-t', String(TOTAL / 60), '-movflags', '+faststart', target], { stdio: 'inherit' }); console.log(target);
 }
 if (cmd === 'all') { const run = (...x) => execFileSync('node', ['tools/trailer.mjs', ...x], { stdio: 'inherit' }); for (let i = 0; i < CUTS.length; i++) { run('plan', String(i)); run('shoot', String(i)); } run('cards'); run('join'); }
 process.exit(0);

@@ -24,6 +24,7 @@ Fight through a drowned village, a silent cathedral, a burning archive and the l
 - 34 upgrades, many of which change how you play
 - Endless mode, and a daily challenge that is the same for everyone
 - Three difficulties, to be changed at any time
+- Five graphics levels, or automatic, from older phones to strong computers
 - Saves on its own; after a defeat you are back in the fight within two seconds, with all upgrades
 
 **Controls, desktop**
@@ -51,4 +52,4 @@ Left thumb walks, right thumb looks. The lantern fires on its own when you aim a
 
 **Orientation on mobile:** landscape
 
-**Files:** `game.zip`, `covers/` (1920x1080, 800x1200, 800x800), `videos/` (1920x1080 and 1080x1620, silent)
+**Files:** `game.zip`, `covers/` (1920x1080, 800x1200, 800x800), `videos/` (1920x1080 and 1080x1620, silent). `trailer/` (30 seconds, with sound) is not for this form, but for other places

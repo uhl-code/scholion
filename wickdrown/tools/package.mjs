@@ -12,4 +12,4 @@ z.close()`]);
 copyFileSync('METADATA.md', 'submission/METADATA.md');
 let files = 0, bytes = 0; const walk = (d) => { for (const n of readdirSync(d)) { const p = join(d, n), s = statSync(p); if (s.isDirectory()) walk(p); else { files++; bytes += s.size; } } }; walk('dist');
 const mb = (n) => `${(n / 1048576).toFixed(1)} MB`; process.stdout.write(`game.zip: ${mb(statSync('submission/game.zip').size)}, ${files} files, ${mb(bytes)} unpacked\n`);
-for (const p of ['covers/1920x1080.png', 'covers/800x1200.png', 'covers/800x800.png', 'videos/preview-1920x1080.mp4', 'videos/preview-1080x1620.mp4', 'METADATA.md']) process.stdout.write(`${existsSync(join('submission', p)) ? 'ok     ' : 'MISSING'} ${p}\n`);
+for (const p of ['covers/1920x1080.png', 'covers/800x1200.png', 'covers/800x800.png', 'videos/preview-1920x1080.mp4', 'videos/preview-1080x1620.mp4', 'trailer/wickdrown-trailer-30s.mp4', 'METADATA.md']) process.stdout.write(`${existsSync(join('submission', p)) ? 'ok     ' : 'MISSING'} ${p}\n`);
