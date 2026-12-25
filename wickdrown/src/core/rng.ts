@@ -17,6 +17,8 @@ export class Rng {
     this.c = (this.c + t) | 0;
     return (t >>> 0) / 4294967296;
   }
+  /** Runs f and goes on afterwards as if it had drawn nothing: later additions leave everything else where it was. */
+  aside(f: () => void): void { const { a, b, c, d } = this; f(); this.a = a; this.b = b; this.c = c; this.d = d; }
   range(a: number, b: number): number { return a + (b - a) * this.next(); }
   int(n: number): number { return Math.floor(this.next() * n); }
   chance(p: number): boolean { return this.next() < p; }

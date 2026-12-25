@@ -10,3 +10,11 @@
 - **Creatures are sculpted offline** as signed distance fields and meshed by a build tool; light and ambient occlusion of the arenas are baked offline too. Both ship as small binaries.
 - **Textures:** CC0 from ambientCG as WebP, two maps per material (colour; normal XY + roughness).
 - **Typeface:** Grenze and Grenze Gotisch (SIL OFL), subset and bundled.
+- **Enemies in a held circle slow it instead of stopping it.** Stopping it completely allowed fights without end.
+- **No fight may hang.** Walkers that are caught somewhere come from another side, the last enemies are marked, and a Warden's guard breaks under steady fire. Checked with many seeds for every encounter.
+- **Balance is measured with three simulated players** ("new", "average", "good"), tuned to react late, miss, stand still and overlook marks. They are no replacement for people; the numbers in `QA_REPORT.md` are estimates.
+- **Draw call limit of our own on Low: 130.** The brief sets 150 for Medium; Low should stay below it.
+- **Colour of the covers** is slightly stronger than in the game, because they are seen small on a page.
+- **Playing time stays below the target.** The brief asks for 2 to 4 minutes per encounter and 60 to 90 minutes in all; simulated players need 1 to 3 minutes and 35 to 50 minutes of fighting. Longer fights would only have meant more of the same enemies, and the brief puts variety before amount. If real players finish too fast, `count` and `time` in `src/sim/data.ts` are the two numbers to raise.
+- **A safety net against being locked in.** Standing for two seconds where no way leads on brings the player back to the last safe place, without harm.
+- **Input is tested with real events only.** The bot goes past keyboard, mouse and touch; a broken touch layer stayed unnoticed because of that.

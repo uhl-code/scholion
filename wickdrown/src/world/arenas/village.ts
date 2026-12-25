@@ -9,7 +9,7 @@ export function house(b: Builder, x: number, y: number, z: number, yaw: number, 
   const r = b.rng, floors = o.floors ?? 2, gf = 2.7, fh = 2.45, H = gf + fh * (floors - 1), jt = 0.32; const plaster: [number, number, number] = r.pick([[0.72, 0.66, 0.55], [0.6, 0.6, 0.58], [0.7, 0.58, 0.46], [0.55, 0.58, 0.56]] as const).map((q) => q * (o.tint ?? 1)) as [number, number, number];
   b.at(x, y, z, yaw + r.range(-0.02, 0.02), () => {
     const hw = w / 2, hd = d / 2; const sides = (g: number, y0: number, y1: number, m: 'rubble' | 'plaster', t: number | [number, number, number], rough: number): void => { b.panel(m, hw + g, hd + g, -hw - g, hd + g, y0, y1, { tint: t, rough }); b.panel(m, hw + g, -hd - g, hw + g, hd + g, y0, y1, { tint: t, rough }); b.panel(m, -hw - g, hd + g, -hw - g, -hd - g, y0, y1, { tint: t, rough }); b.panel(m, -hw - g, -hd - g, hw + g, -hd - g, y0, y1, { tint: t, rough }); };
-    sides(0.1, -1.2, 0.75, 'rubble', 0.75, 0.07); b.box('stone', 0, 0.77, 0, w + 0.32, 0.12, d + 0.32, { jit: 0.02, tint: 0.7 });
+    sides(0.1, -1.2, 0.75, 'rubble', 0.75, 0.07); r.aside(() => { sides(0.14, -2.6, -1.15, 'rubble', 0.55, 0); }); b.box('stone', 0, 0.77, 0, w + 0.32, 0.12, d + 0.32, { jit: 0.02, tint: 0.7 });
     for (let f = 0; f < floors; f++) {
       const g = f ? jt : 0, y0 = f ? gf + fh * (f - 1) : 0.82, y1 = gf + fh * f, a = hw + g, c = hd + g; sides(g - 0.06, y0, y1, 'plaster', plaster, 0.05);
       const T = { tint: 0.55, jit: 0.05 }; for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box('planks', sx * a, (y0 + y1) / 2, sz * c, 0.24, y1 - y0, 0.24, T);
@@ -33,7 +33,7 @@ export function house(b: Builder, x: number, y: number, z: number, yaw: number, 
     for (let i = 0; i < seg; i++) { const A = P(1, i, rows), B = P(1, i + 1, rows); b.beam('roof', A[0], A[1] + 0.05, 0, B[0], B[1] + 0.05, 0, 0.3, 0.16, { tint: 0.7 }); }
     for (const s of [-1, 1]) { const e = s > 0 ? seg : 0, T: [number, number, number] = P(1, e, rows), q = s * (hw + g - 0.02); b.quad('plaster', s > 0 ? [[q, H, hd + g], [q, H, -hd - g], [q, T[1] - 0.2, 0], [q, T[1] - 0.2, 0]] : [[q, H, -hd - g], [q, H, hd + g], [q, T[1] - 0.2, 0], [q, T[1] - 0.2, 0]], { tint: plaster }); for (const k of [-1, 1]) { b.beam('planks', s * (ex - 0.06), H - 0.2, k * ez, s * (ex - 0.06), T[1], 0, 0.1, 0.24, { tint: 0.5 }); b.beam('planks', q, H + 0.1, k * (hd + g) * 0.5, q, H + rh * 0.5, 0, 0.12, 0.12, { tint: 0.5 }); } b.box('planks', q, H + rh * 0.35, 0, 0.14, rh * 0.75, 0.16, { tint: 0.5 }); }
     if (o.chimney !== false) { const cx = r.range(-hw * 0.6, hw * 0.6); b.box('rubble', cx, H + rh * 0.8, -hd * 0.3, 0.85, rh + 1.2, 0.75, { jit: 0.08, tint: 0.7 }); b.box('stone', cx, H + rh * 1.3 + 0.62, -hd * 0.3, 1.05, 0.16, 0.95, { jit: 0.04, tint: 0.6 }); }
-    if (o.solid !== false) { b.solid(0, H / 2 - 0.6, 0, w + 0.3, H + 1.2, d + 0.3); if (floors > 1) b.solid(0, gf + 2, 0, w + jt * 2, 4, d + jt * 2); }
+    if (o.solid !== false) { b.solid(0, H / 2 - 1.8, 0, w + 0.3, H + 3.6, d + 0.3); /* deep into the ground: nobody dives below the wall at low water */ if (floors > 1) b.solid(0, gf + 2, 0, w + jt * 2, 4, d + jt * 2); }
   });
 }
 export function boat(b: Builder, x: number, y: number, z: number, yaw: number, l = 4, roll = 0): void {

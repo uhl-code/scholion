@@ -139,6 +139,8 @@ export class Sim {
     if (!p.airborne && p.dashT <= 0) { const v = Math.hypot(p.v.x, p.v.z); p.stride += v * DT; if (p.stride > 2.5) { p.stride = 0; this.emit(p.inWater > 0.1 ? 'splash' : 'step', p.p.x, p.p.y, p.p.z, v); } }
     p.inWater = this.water - p.p.y; if (p.inWater > 1.25) this.drain(7 * DT);
     if (!p.airborne && this.world.groundBox === null && this.nav.ok(p.p.x, p.p.z) && Math.abs(this.nav.height(p.p.x, p.p.z) - p.p.y) < 0.5 && p.inWater < 0.6) { p.safeX = p.p.x; p.safeY = p.p.y; p.safeZ = p.p.z; }
+    // Nobody stays locked in: standing for two seconds where no way leads on counts as a fall, without the harm.
+    if (this.tick % 30 === 0) { if (this.world.groundBox !== null || this.nav.ok(p.p.x, p.p.z) || this.wayOut(p.p.x, p.p.y, p.p.z)) this.locked = 0; else if (!p.airborne || this.locked > 0) this.locked++; if (this.locked >= 4 && p.p.y > this.level.killY) { this.locked = 0; p.p.set(p.safeX, p.safeY + 0.1, p.safeZ); p.prev.copy(p.p); p.v.set(0, 0, 0); p.inv = 1.2; this.emit('fell', p.p.x, p.p.y, p.p.z); } }
     if (p.p.y < this.level.killY) { const a = this.def.type === 'cross' && this.time - this.fellAt < 6 ? this.level.spawns.find((q) => q.tag === `i${this.encounter.step}`) : undefined; if (a) { p.safeX = a.x; p.safeY = a.y; p.safeZ = a.z; } this.fellAt = this.time; p.p.set(p.safeX, p.safeY + 0.1, p.safeZ); p.prev.copy(p.p); p.v.set(0, 0, 0); p.slam = false; this.damagePlayer(16, p.p.x, p.p.z, 'fall', true); p.inv = 1.2; this.emit('fell', p.p.x, p.p.y, p.p.z); }
     const l = this.level; p.p.x = clamp(p.p.x, l.min[0], l.max[0]); p.p.z = clamp(p.p.z, l.min[1], l.max[1]);
     // Light recovers to a small minimum on its own.
@@ -376,7 +378,7 @@ export class Sim {
   }
   private endShot(s: Shot, hit: boolean): void {
     s.on = false; this.emit('shotend', s.x, s.y, s.z, hit ? 1 : 0, 0, s.kind); if (!hit) return;
-    if (s.kind === 'pot') { this.burst(s.x, s.y, s.z, 4, s.dmg, 0.3, 'pot'); this.zone('glow', s.x, s.y, s.z, 5, 6, 0); this.encounter.onShot(s.x, s.y, s.z, 0, 1, 0, 0.2, 60); this.zone('fire', s.x, s.y, s.z, 2, 2.6, 0); }
+    if (s.kind === 'pot') { this.burst(s.x, s.y, s.z, 4, s.dmg, 0.3, 'pot'); this.zone('glow', s.x, this.floorBelow(s.x, s.y, s.z), s.z, 5, 6, 0); this.encounter.onShot(s.x, s.y, s.z, 0, 1, 0, 0.2, 60); this.zone('fire', s.x, this.floorBelow(s.x, s.y, s.z), s.z, 2, 2.6, 0); }
     if (s.kind === 'gob') { const f = this.world.floor(s.x, s.y + 0.4, s.z, 4); if (f !== null) this.zone('pool', s.x, Math.max(f, this.water), s.z, 2.3, 9, 0); }
   }
   ember(x: number, y: number, z: number, value: number): void {
@@ -400,6 +402,11 @@ export class Sim {
   private haloFill = 0;
   /** Cheap floor height from the navigation grid, never below the water. */
   groundAt(x: number, y: number, z: number): number { const h = this.nav.height(x, z); return Math.max(Number.isNaN(h) || h > y + 1.5 ? y - 1 : h, this.water); }
+  private locked = 0;
+  /** True when walkable ground within a few steps can be reached in a straight line. */
+  private wayOut(x: number, y: number, z: number): boolean { for (const r of [0.8, 1.6, 2.6, 3.6]) for (let k = 0; k < 16; k++) { const a = k * 0.3927, u = x + Math.cos(a) * r, w = z + Math.sin(a) * r, h = this.nav.height(u, w); if (this.nav.ok(u, w) && h < y + 1.3 && this.world.clear(x, y + 1, z, u, Math.max(h, y) + 1, w)) return true; } return false; }
+  /** Burning ground lies on the ground, also when the pot burst on a body or a wall. */
+  private floorBelow(x: number, y: number, z: number): number { const g = this.groundAt(x, y, z) + 0.05; return g > y + 0.6 || y - g > 5 ? y : g; }
   zone(kind: Zone['kind'], x: number, y: number, z: number, r: number, t: number, a: number): Zone | null {
     const s = this.zones.find((q) => !q.on); if (!s) return null; s.on = true; s.kind = kind; s.x = x; s.y = y; s.z = z; s.r = r; s.t = s.dur = t; s.a = a; s.hit = false; return s;
   }

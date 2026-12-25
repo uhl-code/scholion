@@ -4,15 +4,19 @@ The brief is `BRIEF.md`, the plan `PLAN.md`, decisions are in `DECISIONS.md`.
 
 | Milestone | State |
 |---|---|
-| M1 Foundation | simulation, collision, navigation, renderer done; SDK, input, save open |
-| M2 Vertical slice | region 1 playable by the bot, rendered; HUD, audio, menus open |
-| M3 Visual reviews | open |
-| M4 Content | 5 of 20 arenas; all enemies and bosses exist in the simulation |
-| M5 Meta layer | open |
-| M6 Balancing and QA | bot runs in Node; region 1 is still far too easy |
-| M7 Submission package | open |
+| M1 Foundation | done |
+| M2 Vertical slice | done |
+| M3 Visual reviews | done, ten rounds in `VISUAL_REVIEW.md` |
+| M4 Content | done: 20 encounters, 10 enemies, 4 bosses, 6 weapons, 34 upgrades |
+| M5 Meta layer | done: levels, 17 deeds, endless, daily, settings, saves |
+| M6 Balancing and QA | done, results in `QA_REPORT.md` |
+| M7 Submission package | done, built by `npm run package`, `npm run covers`, `npm run videos` |
+
+## What a person still has to do
+
+The checklist at the end of `QA_REPORT.md`: real graphics card, real phone, Safari, and listening to the sound.
 
 ## Notes
 
-- `public/data/` is generated (`npm run bake`) and not in git.
-- Scholion's `pnpm verify` cannot run in this cloud container (Node 22 instead of the pinned 26, pnpm's native binary missing). The game has its own checks.
+- `public/data/`, `dist/` and `submission/` are generated and not in git.
+- Scholion's `pnpm verify` cannot run in this cloud container (Node 22 instead of the pinned 26, pnpm's native binary missing). The game has its own checks: `npm test`, `npm run e2e`.

@@ -13,7 +13,9 @@
     "preview": "vite preview --host",
     "bot": "node tools/run.mjs tools/bot-campaign.ts",
     "e2e": "node tests/e2e/run.mjs",
-    "package": "npm run build && node tools/package.mjs"
+    "package": "npm run build && node tools/package.mjs",
+    "covers": "npm run build:qa && node tools/covers.mjs",
+    "videos": "npm run build:qa && node tools/video.mjs all"
   },
   "dependencies": {
     "three": "^0.188.0",

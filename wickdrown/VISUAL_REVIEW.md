@@ -65,3 +65,13 @@ The first three rounds on the slice were short cycles of "look, name what is wro
 | 8 | The dash hint can lie on a bright ember | accepted: the text has a dark outline and stays for several seconds |
 | 9 | The name of the arena covers the middle of the view | accepted: it fades within three seconds, before enemies arrive |
 | 10 | The icon of the Snapwick is plain | accepted: it is readable at 800x450, which matters more |
+
+## Round 10: single pictures for covers and videos
+
+Drawing the preview videos picture by picture showed faults that pass too quickly in play:
+
+- The beam of the Burning Glass was a broad wedge right before the camera → it narrows towards the eye.
+- A burning boss was covered with a pattern like a leopard's → bosses only glow faintly while they burn.
+- Burning ground from the Flarepot hung in the air as a bright line when the pot burst on a body → it lies on the floor now.
+- First cover: head of the colossus cut off, enemies pale, title over the lantern → camera further back, enemies as dark figures, title below. The colossus with the sun in its chest is the one focal point.
+- Portrait video: hands half outside the picture → wider lens for the hands in this format.

@@ -10,7 +10,6 @@ declare global { interface Window { CrazyGames?: { SDK?: RawSdk } } }
 
 /** Ads stay off for the Basic Launch; the adapter is ready for later. */
 export const ADS_ENABLED = false;
-const SRC = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 export type Device = 'desktop' | 'mobile' | 'tablet';
 
 export class Sdk {
@@ -26,7 +25,7 @@ export class Sdk {
   onLate(f: () => void): void { this.late.push(f); }
   private async boot(): Promise<void> {
     try {
-      if (!window.CrazyGames?.SDK) await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = SRC; s.async = true; s.onload = () => { ok(); }; s.onerror = () => { no(new Error('sdk')); }; document.head.append(s); });
+      if (!window.CrazyGames?.SDK) await new Promise<void>((ok, no) => { const s = document.querySelector<HTMLScriptElement>('script[data-sdk]'); /* index.html loads it, in parallel with the game */ if (!s || s.dataset['sdk'] === 'failed') { no(new Error('sdk')); return; } s.addEventListener('load', () => { ok(); }); s.addEventListener('error', () => { no(new Error('sdk')); }); });
       const s = window.CrazyGames?.SDK; if (!s) return; await s.init(); if (s.environment !== 'crazygames' && s.environment !== 'local') return; this.raw = s;
       if (this.loading) this.safe((q) => { q.game.loadingStart(); }, undefined); if (this.playing) this.safe((q) => { q.game.gameplayStart(); }, undefined);
       this.setMute(this.safe((q) => q.game.settings?.muteAudio === true, false)); this.safe((q) => q.game.addSettingsChangeListener?.((n) => { this.setMute(n.muteAudio === true); }), undefined);

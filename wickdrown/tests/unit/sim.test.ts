@@ -25,3 +25,14 @@ describe('fairness', () => {
   it('enemies on the square find a player at the edge of the pier', () => { const s = make(first), i = emptyInput(); for (let k = 0; k < 40; k++) { s.player.p.set(1.4, 0.12, 34); s.player.hp = 100; s.step(i); s.eventCount = 0; } expect(s.flowP[s.nav.nearest(0, 5)]).toBeLessThan(400); });
   it('flying enemies stay near the ground over an abyss', () => { const s = make(CAMPAIGN.find((d) => d.id === 'a1') as EncounterDef), i = emptyInput(), m = s.spawn('moth', 0.6, 0, 12.4); for (let k = 0; k < 1800; k++) { s.player.hp = 100; s.player.p.set(0.6, -2, 12.4); s.step(i); s.eventCount = 0; } expect(m?.y ?? 0).toBeLessThan(9); });
 });
+
+describe('nobody gets locked in', () => {
+  const weir = () => { const def = CAMPAIGN.find((e) => e.id === 'v2')!; return new Sim({ level: buildArena(def.arena), def, seed: 5, difficulty: 'flame', upgrades: {}, slots: ['snapwick', null] }); };
+  it('brings back a player who stands inside a closed house', () => {
+    const s = weir(), p = s.player, i = emptyInput(), home = p.p.clone(); p.p.set(1.5, -0.3, -30.37); p.prev.copy(p.p); const hp = p.hp;
+    for (let k = 0; k < 180; k++) { s.step(i); s.eventCount = 0; } expect(p.p.distanceTo(home)).toBeLessThan(3); expect(p.hp).toBe(hp);
+  });
+  it('does not let the player dive below the wall of the house at low water', () => {
+    const s = weir(), p = s.player, i = emptyInput(); for (let n = 0; n < 24; n++) { for (const f of s.foes) f.alive = false; p.hp = p.maxHp; p.p.set(n % 2 ? 5.6 : -5.6, 0.2, -30 + (n / 24) * 4); p.prev.copy(p.p); p.v.set(0, 0, 0); i.mz = 1; for (let k = 0; k < 100; k++) { i.yaw = Math.atan2(p.p.x, p.p.z + 28.5) + Math.sin(k + n) * 0.6; i.dash = k % 25 === n % 25; s.step(i); s.eventCount = 0; expect(Math.abs(p.p.x) > 4 || p.p.z > -25.5).toBe(true); } }
+  });
+});
