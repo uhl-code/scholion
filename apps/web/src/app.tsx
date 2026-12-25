@@ -5,10 +5,9 @@ import type { UiLocale } from '@scholion/i18n';
 import { RouterProvider } from '@tanstack/react-router';
 import { LucideProvider } from 'lucide-react';
 import { StrictMode, useEffect, useId, useState } from 'react';
-import {
-  I18nProvider as AriaI18nProvider,
-  RouterProvider as AriaRouterProvider,
-} from 'react-aria-components';
+// The one part of React Aria that has no entry point of its own (docs/tech/architecture.md).
+import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
+import { I18nProvider as AriaI18nProvider } from 'react-aria-components/I18nProvider';
 import { LanguageChoice, LanguageProblem } from './language-choice.tsx';
 import type { AppRouter } from './routes.ts';
 import { AppBar } from './shell/app-bar.tsx';
