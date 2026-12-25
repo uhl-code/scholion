@@ -87,6 +87,8 @@ const tokensSchema = z
       z.string().regex(/^(?:ui|write)-[a-z0-9]+$/),
       size.extend({ weight: pixels, phone: size.optional() }),
     ),
+    /** Weights of the interface typeface, for text that differs from its step of the scale. */
+    weight: z.record(name, pixels),
     breakpoints: z.strictObject({ tablet: pixels, desktop: pixels, wide: pixels }),
     spacing: pixels,
     radius: z.record(name, pixels),

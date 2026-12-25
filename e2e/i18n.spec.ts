@@ -1,5 +1,6 @@
 // The language of the interface in the built app (docs/tech/i18n.md, M00-08 and M00-08a).
 import type { Page } from '@playwright/test';
+import { APP_NAME } from '@scholion/core';
 import { chooseLanguage, expectLanguage } from './support/language.ts';
 import { expect, test } from './support/test.ts';
 
@@ -41,14 +42,14 @@ test('I18N-01 I18N-05 switching to German and to the pseudo-locales', async ({ p
   await chooseLanguage(page, 'Test: right to left');
   await expectLanguage(page, 'ar-XB', 'rtl');
   const [name, button] = await Promise.all([
-    page.getByRole('heading', { level: 1 }).boundingBox(),
+    page.getByRole('banner').getByText(APP_NAME, { exact: true }).boundingBox(),
     page.getByRole('button').boundingBox(),
   ]);
   // The page is mirrored: the control that sat on the right is on the left.
   expect(button?.x ?? Infinity).toBeLessThan(40);
-  expect((name?.x ?? 0) + (name?.width ?? 0)).toBeGreaterThan(
-    (page.viewportSize()?.width ?? 0) - 40,
-  );
+  // The mark stands outside of the name, 16 px from the edge, 22 px wide and 12 px away.
+  const width = page.viewportSize()?.width ?? 0;
+  expect((name?.x ?? 0) + (name?.width ?? 0)).toBeCloseTo(width - 50, 0);
 
   // So is the open list, which React Aria puts outside the page and gives a direction of its own.
   await page.getByRole('button').click();

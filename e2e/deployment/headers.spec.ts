@@ -51,7 +51,7 @@ test('ENC-09 serves the security headers and HTTPS only', async ({
         served.push(headersOf(revalidated));
       }
       const expected = expectedOnDeployment(policyHeaders((await local.get(path)).headersArray()));
-      // The model answers a missing file with index.html and no-cache until M00-05a
+      // The model answers a missing file with index.html and no-cache until M00-05c
       // (docs/tech/security-privacy-legal.md#supply-chain); Cloudflare gives it the rule of its
       // path, the year-long one of a hashed script, which browsers keep for a 404 too
       // (docs/tech/platforms-release.md#web-app-pwa).

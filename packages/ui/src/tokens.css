@@ -89,6 +89,7 @@
   --color-vellum: #ffffff;
   --color-vellum-raised: #ffffff;
   --color-raised-border: transparent;
+  --color-bar-border: transparent;
   --color-ink: #1d2330;
   --color-ink-muted: #5a6272;
   --color-ink-faint: #a7adb8;
@@ -125,6 +126,7 @@
     --color-vellum: #1a1f2a;
     --color-vellum-raised: #222836;
     --color-raised-border: #2c3342;
+    --color-bar-border: transparent;
     --color-ink: #e6e4df;
     --color-ink-muted: #a3aab7;
     --color-ink-faint: #4e5768;
@@ -161,6 +163,7 @@
   --color-vellum: #1a1f2a;
   --color-vellum-raised: #222836;
   --color-raised-border: #2c3342;
+  --color-bar-border: transparent;
   --color-ink: #e6e4df;
   --color-ink-muted: #a3aab7;
   --color-ink-faint: #4e5768;
@@ -196,6 +199,7 @@
   --color-vellum: #f7f4ee;
   --color-vellum-raised: #fbf9f5;
   --color-raised-border: transparent;
+  --color-bar-border: transparent;
   --color-ink: #2a2622;
   --color-ink-muted: #625a50;
   --color-ink-faint: #b5aca0;
@@ -231,6 +235,7 @@
   --color-vellum: #ffffff;
   --color-vellum-raised: #ffffff;
   --color-raised-border: #000000;
+  --color-bar-border: #000000;
   --color-ink: #000000;
   --color-ink-muted: #3b4049;
   --color-ink-faint: #6b7280;
@@ -267,6 +272,7 @@
     --color-vellum: #000000;
     --color-vellum-raised: #000000;
     --color-raised-border: #ffffff;
+    --color-bar-border: #ffffff;
     --color-ink: #ffffff;
     --color-ink-muted: #d3d7df;
     --color-ink-faint: #8c94a3;
@@ -307,6 +313,7 @@
     --color-vellum: #ffffff;
     --color-vellum-raised: #ffffff;
     --color-raised-border: #000000;
+    --color-bar-border: #000000;
     --color-ink: #000000;
     --color-ink-muted: #3b4049;
     --color-ink-faint: #6b7280;
@@ -344,6 +351,7 @@
     --color-vellum: #000000;
     --color-vellum-raised: #000000;
     --color-raised-border: #ffffff;
+    --color-bar-border: #ffffff;
     --color-ink: #ffffff;
     --color-ink-muted: #d3d7df;
     --color-ink-faint: #8c94a3;
@@ -381,6 +389,7 @@
     --color-vellum: #000000;
     --color-vellum-raised: #000000;
     --color-raised-border: #ffffff;
+    --color-bar-border: #ffffff;
     --color-ink: #ffffff;
     --color-ink-muted: #d3d7df;
     --color-ink-faint: #8c94a3;
@@ -420,6 +429,7 @@
     --color-vellum: Canvas;
     --color-vellum-raised: Canvas;
     --color-raised-border: CanvasText;
+    --color-bar-border: CanvasText;
     --color-ink: CanvasText;
     --color-ink-muted: CanvasText;
     --color-ink-faint: GrayText;

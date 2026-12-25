@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../workspace.ts';
-import { tokensCss } from './css.ts';
+import { themeCss, tokensCss } from './css.ts';
 import { unicodeRanges } from './fonts.ts';
 import { generateStylesheets } from './generate.ts';
 import { parseTokens, readTokens, UI } from './tokens.ts';
@@ -26,7 +26,7 @@ describe('the generated stylesheets', () => {
   it('M00-05 are deterministic and the same as in the repository', async () => {
     const first = await generateStylesheets(readTokens());
     expect(await generateStylesheets(readTokens())).toEqual(first);
-    expect(first.size).toBe(2);
+    expect(first.size).toBe(3);
     for (const [file, css] of first) {
       expect(
         readFileSync(file, 'utf8') === css,
@@ -48,6 +48,38 @@ describe('the generated stylesheets', () => {
     for (const [, selector, body] of themes) {
       expect(properties(body), selector).toEqual(properties(themes[0]?.[2]));
     }
+  });
+});
+
+describe('the theme for Tailwind', () => {
+  const tokens = readTokens();
+  const theme = new Map(
+    [...themeCss(tokens).matchAll(/[{;]\s*(--[\w-]+):\s*([^;}]+)/g)].map(
+      ([, name = '', value = '']) => [name, value.trim()],
+    ),
+  );
+
+  it('M00-05a hands on every property of tokens.css and invents none', () => {
+    const properties = new Set(
+      [...tokensCss(tokens).matchAll(/[{;]\s*(--[\w-]+):/g)].map(([, name = '']) => name),
+    );
+    const handedOn = [...theme.values()].flatMap((value) => /^var\((.+)\)$/.exec(value)?.[1] ?? []);
+    expect(properties.size).toBeGreaterThan(80);
+    expect(handedOn.sort()).toEqual([...properties].sort());
+  });
+
+  it('M00-05a uses the names under which Tailwind looks for them', () => {
+    expect(theme.get('--color-ink')).toBe('var(--color-ink)');
+    expect(theme.get('--z-index-bar')).toBe('var(--layer-bar)');
+    expect(theme.get('--transition-duration-state')).toBe('var(--duration-state)');
+    expect(theme.get('--default-border-width')).toBe('var(--border-width-default)');
+    expect([...theme.keys()].filter((name) => /^--(?:layer|duration)-/.test(name))).toEqual([]);
+  });
+
+  it('M00-05a writes breakpoints as numbers, which a media query needs', () => {
+    expect(theme.get('--breakpoint-tablet')).toBe('600px');
+    expect(theme.get('--breakpoint-desktop')).toBe('1024px');
+    expect(theme.get('--breakpoint-wide')).toBe('1440px');
   });
 });
 

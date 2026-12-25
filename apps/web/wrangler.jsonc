@@ -16,7 +16,7 @@
     "directory": "./dist",
     // A missing file is a 404. Cloudflare's single-page fallback would answer a missing hashed
     // script with index.html under the immutable cache rule of /assets/* (seen on the beta in
-    // M00-15); how in-app paths reach index.html is decided with the router (M00-05a).
+    // M00-15); how in-app paths reach index.html is decided with the router (M00-05c).
     "not_found_handling": "none",
   },
 }

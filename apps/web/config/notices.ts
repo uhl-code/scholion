@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import type { Plugin, Rolldown } from 'vite';
+import { type Plugin, preprocessCSS, type ResolvedConfig, type Rolldown } from 'vite';
 import { z } from 'zod';
 
 export const NOTICES_FILE = 'third-party-notices.txt';
@@ -113,10 +113,12 @@ function moduleFile(id: string): string {
 
 /**
  * Writes the notices of a production build. Vite builds every worker on its own and inlines the
- * stylesheets named in `@import`, so both are recorded on their way into the build.
+ * stylesheets named in `@import`, so both are recorded on their way into the build. Tailwind inlines
+ * them too, before Vite sees them and without a trace, so every stylesheet goes through Vite's own
+ * steps once before Tailwind gets it, only for the record.
  */
 export function notices(): Plugin {
-  let root = '';
+  let config: ResolvedConfig | undefined;
   const files = new Set<string>();
   const workerOutput = new Set<string>();
 
@@ -126,7 +128,8 @@ export function notices(): Plugin {
         for (const id of output.moduleIds) files.add(moduleFile(id));
       } else if (output.originalFileNames.length > 0) {
         // Fonts, images and WebAssembly that a stylesheet or a module names, relative to the root.
-        for (const file of output.originalFileNames) files.add(path.resolve(root, file));
+        for (const file of output.originalFileNames)
+          files.add(path.resolve(config?.root ?? '', file));
       } else if (/\.(?:m?js|wasm)$/.test(output.fileName) && !workerOutput.has(output.fileName)) {
         throw new Error(`Where does ${output.fileName} in the build come from?`);
       }
@@ -143,6 +146,12 @@ export function notices(): Plugin {
             {
               postcssPlugin: 'scholion:notices',
               OnceExit(sheet) {
+                // Tailwind loads such a module itself and writes its CSS without a trace.
+                sheet.walkAtRules(/^(?:plugin|config)$/, (rule) => {
+                  throw rule.error(
+                    `@${rule.name} brings styles that cannot be traced to their package: add its notice in apps/web/config/notices.ts first.`,
+                  );
+                });
                 sheet.walk(({ source }) => {
                   const file = source?.input.file;
                   if (file !== undefined) files.add(file);
@@ -164,8 +173,20 @@ export function notices(): Plugin {
         ],
       },
     }),
-    configResolved(config) {
-      root = config.root;
+    configResolved(resolved) {
+      config = resolved;
+    },
+    transform: {
+      // Before Tailwind, whatever the order of the plugins.
+      order: 'pre',
+      // What Tailwind takes, `?inline` included; the others are JavaScript by now.
+      filter: {
+        id: { include: /\.css(?:\?.*)?$/, exclude: /[?&](?:raw|url|worker|sharedworker)\b/ },
+      },
+      async handler(code, id) {
+        if (config !== undefined) await preprocessCSS(code, id, config);
+        return null;
+      },
     },
     generateBundle(_, bundle) {
       record(bundle);

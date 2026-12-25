@@ -48,6 +48,13 @@ describe('the root configuration', () => {
     expect(turboCallsWithTelemetry('vite; turbo run a | cat')).toEqual(['turbo run a']);
   });
 
+  it('M00-05a no package in the lockfile carries others that no check would see', () => {
+    // An archive with packages inside; licence check, release age and audit read lockfile entries.
+    const lockfile = readFileSync(path.join(REPO_ROOT, 'pnpm-lock.yaml'), 'utf8');
+    expect(lockfile).toContain('packages:');
+    expect(lockfile).not.toMatch(/^\s+(?:bundledDependencies|bundleDependencies):/m);
+  });
+
   it('M00-03 the supply-chain settings stay in place', () => {
     const config = readWorkspaceConfig();
     expect(config).toMatchObject({

@@ -1,7 +1,7 @@
 // The stylesheets of the design tokens, in the repository's format.
 import path from 'node:path';
 import { format, resolveConfig } from 'prettier';
-import { tokensCss } from './css.ts';
+import { themeCss, tokensCss } from './css.ts';
 import { fontsCss } from './fonts.ts';
 import { type Tokens, UI } from './tokens.ts';
 
@@ -10,6 +10,7 @@ export async function generateStylesheets(tokens: Tokens): Promise<Map<string, s
   const files = new Map<string, string>();
   for (const [name, css] of [
     ['src/tokens.css', tokensCss(tokens)],
+    ['src/theme.css', themeCss(tokens)],
     ['src/fonts.css', fontsCss(tokens)],
   ] as const) {
     const file = path.join(UI, name);

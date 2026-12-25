@@ -25,3 +25,10 @@ export async function rememberLanguage(page: Page, locale: string): Promise<void
     localStorage.setItem('scholion.ui-language', choice);
   }, locale);
 }
+
+/** From now on the texts of a language do not arrive intact, as on a broken connection. */
+export async function breakLanguages(page: Page): Promise<void> {
+  await page.route('**/assets/messages-*.js', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("incomplete");' }),
+  );
+}

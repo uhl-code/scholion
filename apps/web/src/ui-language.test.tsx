@@ -121,6 +121,7 @@ describe('a choice of language', () => {
         'Die Sprache ließ sich nicht laden. Verbindung prüfen, Seite neu laden und die Sprache noch einmal wählen.',
       );
       expect(button().getAttribute('aria-describedby')).toBe(message.id);
+      expect(screen.getByRole('button', { name: 'Seite neu laden' })).toBeTruthy();
       messages.push(message);
     }
     // A new element each time: a screen reader reads an alert when it appears.
@@ -130,6 +131,7 @@ describe('a choice of language', () => {
 
     await choose('English');
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(button().hasAttribute('aria-describedby')).toBe(false);
     expect(screen.getByRole('status').textContent).toBe('English');
   });
 });
@@ -165,9 +167,12 @@ describe('the start of the app', () => {
 
   it('I18N-01 says what to do when no language loads', async () => {
     await start(2);
-    expect(screen.getByRole('alert').textContent).toMatch(
-      /The page could not be loaded\.[\s\S]*Die Seite ließ sich nicht laden\./,
+    const message = screen.getByRole('alert');
+    expect(message.textContent).toMatch(
+      /The page has not loaded yet\.[\s\S]*Die Seite ist noch nicht geladen\./,
     );
+    // Without the class it shows at once, not after ten seconds (e2e/shell.spec.ts).
+    expect(message.classList.contains('appear-late')).toBe(false);
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
