@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { matches, parseRedirects } from './addresses.ts';
 import { parseHeaders } from './headers.ts';
 
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -102,6 +103,30 @@ describe('the headers of the deployed app', () => {
     }
     // A Cache-Control for every path would be joined with the ones above.
     expect(everywhere.has('cache-control')).toBe(false);
+  });
+});
+
+describe('the addresses inside the app', () => {
+  const patterns = parseRedirects(read('../public/_redirects'));
+
+  it('M00-05d the host answers every address of the router with the page', () => {
+    const paths = [...read('../src/routes.ts').matchAll(/\bpath: '([^']+)'/g)].map(
+      ([, address]) => address ?? '',
+    );
+    expect(paths).toContain('/project/$projectId');
+    for (const address of paths.filter((path) => path !== '/')) {
+      const sample = address.replaceAll(/\$\w*/g, 'x');
+      expect(
+        patterns.filter((pattern) => matches(pattern, sample)),
+        address,
+      ).toHaveLength(1);
+    }
+  });
+
+  it('M00-05d the page is checked with the server at every one of them, like the page at /', () => {
+    for (const pattern of patterns) {
+      expect(rules.get(pattern)?.get('cache-control'), pattern).toBe('no-cache');
+    }
   });
 });
 

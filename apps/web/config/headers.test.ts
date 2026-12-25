@@ -104,6 +104,7 @@ describe('vite preview with the deployment headers', () => {
   }
 
   const HEADERS = { _headers: readFileSync(path.join(PUBLIC, '_headers'), 'utf8') };
+  const REDIRECTS = { _redirects: readFileSync(path.join(PUBLIC, '_redirects'), 'utf8') };
 
   interface Answer {
     status: number;
@@ -155,7 +156,14 @@ describe('vite preview with the deployment headers', () => {
   it('ENC-09 every rule of _headers arrives on the paths it names, with the rule for all paths', async () => {
     // The real policy upgrades insecure requests; only this plain-HTTP server leaves that out.
     expect(rules.get('/*')?.get('content-security-policy')).toContain('upgrade-insecure-requests');
-    expect([...served.keys()]).toEqual(['/*', '/assets/*', '/', '/index.html', '/sw.js']);
+    expect([...served.keys()]).toEqual([
+      '/*',
+      '/assets/*',
+      '/',
+      '/index.html',
+      '/sw.js',
+      '/project/*',
+    ]);
     for (const [pattern, headers] of served) {
       const target = pattern.replace('*', 'index-Abc123.js');
       const answer = await get(target);
@@ -268,9 +276,9 @@ describe('vite preview with the deployment headers', () => {
   it('M00-05c an address inside the app answers with the page, any other with the 404 page', async () => {
     const dir = build({
       ...HEADERS,
-      _headers: `${HEADERS._headers}\n/project/*\n  Cache-Control: no-cache\n`,
-      _redirects: '/project/* / 200\n',
+      ...REDIRECTS,
       '404.html': '<!doctype html><title>not found</title>',
+      'assets/404.html': '',
     });
     const ask = await start(dir);
     for (const target of ['/project/x', '/project/x/y?z=1', '/project/']) {
@@ -296,7 +304,8 @@ describe('vite preview with the deployment headers', () => {
     expect(head.headers['content-length']).toBe(missing.headers['content-length']);
 
     const script = await ask('/assets/missing-Abc123.js');
-    expect(script.status).toBe(404);
+    // Without a body: this rule would keep a copy of the page in the browser for a year.
+    expect([script.status, script.body]).toEqual([404, '']);
     expect(script.headers['cache-control']).toBe('public, max-age=31536000, immutable');
 
     // A new build while the server runs.

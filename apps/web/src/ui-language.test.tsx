@@ -1,9 +1,11 @@
 import { availableLocales } from '@scholion/i18n';
 import { loadMessages } from '@scholion/i18n/catalogs';
+import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import page from '../index.html?raw';
 import { App } from './app.tsx';
+import { createAppRouter } from './routes.ts';
 import { chooseLanguage, startLanguage } from './ui-language.ts';
 
 vi.mock('@scholion/i18n/catalogs', async (original) => {
@@ -109,7 +111,9 @@ describe('a choice of language', () => {
 
   it('I18N-01 that cannot be loaded leaves the language and says what to do, every time', async () => {
     await startLanguage(LANGUAGES);
-    render(<App languages={LANGUAGES} languageMissing={false} />);
+    const router = createAppRouter(createMemoryHistory());
+    await router.load();
+    render(<App router={router} languages={LANGUAGES} languageMissing={false} />);
     expect(screen.queryByRole('alert')).toBeNull();
 
     const messages: HTMLElement[] = [];

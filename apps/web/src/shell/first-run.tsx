@@ -1,10 +1,12 @@
 import { Trans } from '@lingui/react/macro';
+import { usePageTitle } from './page-title.ts';
 
 /**
  * The page before the first project (docs/ux/onboarding-and-help.md#first-run). The question is a
  * heading until M01-05 makes it the line to write in: what someone typed here could not be kept.
  */
 export function FirstRun() {
+  usePageTitle();
   return (
     // The margins do not grow with the text, which needs the room on a small phone.
     <div className="flex flex-1 flex-col px-[16px] wrap-break-word tablet:px-[32px]">

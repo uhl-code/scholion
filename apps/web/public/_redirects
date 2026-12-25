@@ -1,0 +1,5 @@
+# Addresses inside the app (src/routes.ts): Cloudflare answers them with the page, and the address
+# stays (docs/tech/platforms-release.md#web-app-pwa). Each one also needs the page's cache rule in
+# _headers; config/deployment.test.ts compares the three files. The target is `/`, because wrangler
+# drops a rule to /index.html as an endless loop.
+/project/* / 200

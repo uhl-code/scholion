@@ -126,7 +126,7 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 
 ## Navigation history
 
-- In-app navigation uses the router history, so browser back/forward, Alt+←/→, Cmd+[ / ], mouse buttons and the Android back gesture move between visited places; the desktop app binds the same keys.
+- In-app navigation uses the router history (TanStack Router, `apps/web/src/routes.ts`; the links of React Aria's components go through it), so browser back/forward, Alt+←/→, Cmd+[ / ], mouse buttons and the Android back gesture move between visited places; the desktop app binds the same keys.
 - History entries: view changes, section and object opens, link and cross-reference jumps, search results. Typing and scrolling are not entries; the scroll and caret position of each entry are restored.
 - After a jump of more than one screen, a chip "Back to …" appears at the bottom for 8 s (touch-friendly; also announced politely).
 

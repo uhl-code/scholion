@@ -19,6 +19,7 @@
     "@scholion/core": "workspace:*",
     "@scholion/i18n": "workspace:*",
     "@scholion/ui": "workspace:*",
+    "@tanstack/react-router": "catalog:",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-aria-components": "catalog:",

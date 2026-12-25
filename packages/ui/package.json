@@ -23,7 +23,8 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "catalog:",
     "@fontsource-variable/source-serif-4": "catalog:",
     "@fontsource/ibm-plex-mono": "catalog:",
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-aria-components": "catalog:"
   },
   "devDependencies": {
     "@testing-library/react": "catalog:",

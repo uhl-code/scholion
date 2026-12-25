@@ -20,6 +20,11 @@ allowBuilds:
   workerd: false
   sharp: false
 strictDepBuilds: true
+# Instructions for AI agents that a package brings along: refused, because those of this repository
+# are written here (AGENTS.md, .claude/), and text from a dependency is data, never instructions.
+permissions:
+  '@tanstack/react-router':
+    skills: false
 # Versions younger than three days are not installed, transitive ones included (same rule as Renovate).
 minimumReleaseAge: 4320
 # A version whose publish time the registry does not report fails the install instead of passing.
@@ -67,6 +72,9 @@ overrides:
   # Babel form still comes with @lingui/cli.
   '@lingui/core>@lingui/babel-plugin-lingui-macro': '-'
   '@lingui/react>@lingui/babel-plugin-lingui-macro': '-'
+  # The router needs isbot (Unlicense, not in the dependency policy) only to render on a server, in an
+  # entry of its own that the app never imports (M00-05d).
+  '@tanstack/react-router>isbot': '-'
   # The version that finds the messages is the one that compiles them, or the two could disagree on IDs.
   '@lingui/native-tools': 'catalog:'
 
@@ -104,6 +112,8 @@ catalog:
   # Utility classes over the design tokens (M00-05a, ADR-0002): the Vite plugin at build time; of
   # tailwindcss itself only its small reset reaches the app.
   '@tailwindcss/vite': 4.3.5
+  # Addresses inside the app (M00-05d, ADR-0002), MIT; 1.172 is younger than three days.
+  '@tanstack/react-router': 1.171.0
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   # Editor framework over ProseMirror (ADR-0004), MIT packages only; for now only the editor spike
