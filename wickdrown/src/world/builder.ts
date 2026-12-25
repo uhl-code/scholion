@@ -99,7 +99,7 @@ export class Builder {
     const m = this.local(x, y, z, o).clone(), hx = w / 2, hy = h / 2, hz = d / 2, bv = Math.min(o.bevel ?? 0.03, hx * 0.45, hy * 0.45, hz * 0.45), j = o.jit ?? 0;
     v.set(0, 0, 0).applyMatrix4(m);
     const b = this.bucket(mat, v.x, v.z), t = this.tintOf(o), s = (o.uv ?? 1) * UV_SCALE[mat], ou = this.rng.next(), ov = this.rng.next(), id: number[] = [];
-    const longX = w >= h && w >= d, longY = !longX && h >= d;
+    const laid = mat === 'ashlar' || mat === 'rubble', longX = laid || (w >= h && w >= d), longY = !longX && h >= d; // masonry keeps its courses level
     for (let c = 0; c < 8; c++) {
       const sx = c & 1 ? 1 : -1, sy = c & 2 ? 1 : -1, sz = c & 4 ? 1 : -1;
       const jx = j ? (this.rng.next() - 0.5) * j : 0, jy = j ? (this.rng.next() - 0.5) * j : 0, jz = j ? (this.rng.next() - 0.5) * j : 0;

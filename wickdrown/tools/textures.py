@@ -35,7 +35,7 @@ def lin(a): return (a/255.)**2.2
 def enc(a): return (np.clip(a,0,1)**(1/2.2)*255).astype(np.uint8)
 import os,shutil
 S=sys.argv[1].rstrip('/')+'/'; os.makedirs(S,exist_ok=True)
-for n in ['tiles_c','tiles_n','marble_c','marble_n','stone_c','stone_n']:
+for n in ['tiles_c','tiles_n','marble_c','marble_n','stone_c','stone_n','rock_c','crag_c']:
     if not os.path.exists(S+n+'.webp'): shutil.copy(T+n+'.webp',S+n+'.webp')
 L=lambda n:np.asarray(Image.open(S+n+'.webp').convert('RGB')).astype(float)
 c=lin(L('tiles_c')); lum=c.mean(-1,keepdims=True); c=lum+(c-lum)*.55; dirt=fbm(1024,11,7,5)[...,None]; c=(.05+c*.8)*(.45+1.1*dirt); Image.fromarray(enc(c)).save(T+'tiles_c.webp',quality=80)
@@ -78,3 +78,8 @@ v=(.62+tone+wave*.05+streak*.08)*(.22+.78*gap)*(1-.35*dirt); col=np.stack([v*(.5
 save('parquet',np.clip(col,0,1)**(1/2.2)*1.0,gap*1.1+wave*.05+streak*.10,np.clip(.42+.35*dirt+.25*(1-gap)+(g2-.5)*.4,0,1),1.8)
 # Leather and cloth: neutral, coloured by the vertex tint.
 a=fbm(512,51,5,48,.75); b2=fbm(512,52,5,4); v=np.clip(.5+(a-.5)*.7+(b2-.5)*.5,0,1); save('leather',np.repeat(v[...,None],3,2)**(1/1.6),a*1.6,np.clip(.55+(b2-.5)*.6,0,1),1.5)
+
+# Coast: both rock photos are nearly black; lift them, keep their veins, add salt and rust.
+for name,seed,warm in (('rock',61,(.95,.98,1.06)),('crag',62,(1.05,.99,.93))):
+    c=lin(L(name+'_c')); W=c.shape[0]; lum=c.mean(-1,keepdims=True); c=lum+(c-lum)*.45; c=c/c.mean()*.105; salt=np.clip((fbm(W,seed,7,5)-.5)*2.4,0,1)[...,None]; tone=fbm(W,seed+5,6,3)[...,None]
+    c=(.018+c*.86)*(.55+.9*tone)*np.array(warm)+salt*.05; Image.fromarray(enc(c)).save(T+name+'_c.webp',quality=80)

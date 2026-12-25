@@ -20,7 +20,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   tidewright: { hp: 1500, speed: 3.4, radius: 1.3, height: 6.4, dmg: 24, windup: 1, range: 9, embers: 0, threat: 0, heavy: 99, turn: 1.4, score: 1000, rise: 3, parts: [{ x: 0, y: 5, z: 0, r: 1.25 }, { x: 0, y: 5.6, z: 1.6, r: 0.6 }, { x: 0, y: 6.4, z: 2.9, r: 0.62, weak: 2.4 }] },
   cantor: { hp: 1900, speed: 2.4, radius: 1.6, height: 6.5, fly: 0, dmg: 22, windup: 1.1, range: 30, embers: 0, threat: 0, heavy: 99, turn: 1.2, score: 1400, rise: 3, parts: [{ x: 0, y: 3.2, z: 0, r: 1.7 }, { x: 0, y: 5.4, z: 0.4, r: 0.9, weak: 1.8 }] },
   index: { hp: 2100, speed: 5.4, radius: 1.3, height: 4, dmg: 22, windup: 1, range: 12, embers: 0, threat: 0, heavy: 99, turn: 2.6, score: 1800, rise: 3, parts: [{ x: 0, y: 2.1, z: 0, r: 1.25 }, { x: 0, y: 2.6, z: 1.2, r: 0.62, weak: 2 }] },
-  quench: { hp: 3200, speed: 0, radius: 3, height: 20, dmg: 28, windup: 1.3, range: 60, embers: 0, threat: 0, heavy: 99, turn: 0.6, score: 3000, rise: 4, parts: [{ x: 0, y: 6.8, z: 1.2, r: 1.7, weak: 1 }] },
+  quench: { hp: 3200, speed: 0, radius: 4.5, height: 31, dmg: 28, windup: 1.3, range: 60, embers: 0, threat: 0, heavy: 99, turn: 0.6, score: 3000, rise: 4, parts: [{ x: 0, y: 10.5, z: 1.9, r: 2.5, weak: 1 }] },
 };
 export const BOSSES: readonly EnemyType[] = ['tidewright', 'cantor', 'index', 'quench'];
 
