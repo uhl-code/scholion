@@ -14,9 +14,10 @@
   "observability": { "enabled": false },
   "assets": {
     "directory": "./dist",
-    // A missing file is a 404. Cloudflare's single-page fallback would answer a missing hashed
-    // script with index.html under the immutable cache rule of /assets/* (seen on the beta in
-    // M00-15); how in-app paths reach index.html is decided with the router (M00-05c).
-    "not_found_handling": "none",
+    // A missing file is a 404, with the app's own page once the build has a 404.html (M00-05d).
+    // Cloudflare's single-page fallback would answer a missing hashed script with index.html and 200
+    // under the immutable cache rule of /assets/* (seen on the beta in M00-15). The addresses inside
+    // the app reach index.html through dist/_redirects instead (M00-05c).
+    "not_found_handling": "404-page",
   },
 }

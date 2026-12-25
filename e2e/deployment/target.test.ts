@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appAddresses,
   deploymentOrigin,
   expectedOnDeployment,
   firstScript,
@@ -111,5 +112,15 @@ describe('comparing the deployment with its local model', () => {
     expect(firstScript('<p>no script</p>')).toBeUndefined();
     // A line break would let the name start a workflow command in the CI log.
     expect(firstScript('<script src="/assets/x\n::error::forged\n.js"></script>')).toBeUndefined();
+  });
+
+  it('M00-05c takes one address below each path the build hands to the app', () => {
+    expect(appAddresses('')).toEqual([]);
+    expect(appAddresses('# the app\n/project/* / 200\n/dev/gallery/*  /  200\n')).toEqual([
+      '/project/deployment-test/deeper',
+      '/dev/gallery/deployment-test/deeper',
+    ]);
+    // As above: nothing but plain names reaches the log.
+    expect(appAddresses('/::error::/* / 200\n/old /new 301\n/a%0Ab/* / 200')).toEqual([]);
   });
 });
