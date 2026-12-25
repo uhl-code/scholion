@@ -10,7 +10,16 @@ import {
   policyDirectives,
   policyHeaders,
   reportGroups,
+  stopCommands,
 } from './target.ts';
+
+describe('the log of the deployment test', () => {
+  it('M00-05c in CI a pull request’s text in the log starts no command', () => {
+    const token = '0f5e1c3a-2b4d-4c6e-8f70-1a2b3c4d5e6f';
+    expect(stopCommands({ GITHUB_ACTIONS: 'true' }, token)).toBe(`::stop-commands::${token}`);
+    expect(stopCommands({}, token)).toBeUndefined();
+  });
+});
 
 describe('the deployment under test', () => {
   it('M00-15c takes only the https origin of a deployment', () => {

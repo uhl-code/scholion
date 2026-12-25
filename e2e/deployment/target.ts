@@ -37,6 +37,17 @@ export function deploymentOrigin(value: string | undefined): string {
 }
 
 /**
+ * The line that makes GitHub's runner read no commands from the log of a step until it sees the
+ * token, which must be unguessable; none outside GitHub, where the line would only be noise.
+ */
+export function stopCommands(
+  env: Readonly<Record<string, string | undefined>>,
+  token: string,
+): string | undefined {
+  return env['GITHUB_ACTIONS'] === 'true' ? `::stop-commands::${token}` : undefined;
+}
+
+/**
  * Headers each server sets by itself for transport and caching validators; `_headers` sets none of
  * them, and Node's server and Cloudflare's differ in all of them.
  */
