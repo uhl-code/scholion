@@ -1,14 +1,17 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { formattingLocale, localeName, type UiLocale } from '@scholion/i18n';
 import { Check, ChevronDown, TriangleAlert } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button, ListBox, ListBoxItem, Popover, Select } from 'react-aria-components';
+import { flushSync } from 'react-dom';
+import type { AppRouter } from './routes.ts';
 import { chooseLanguage } from './ui-language.ts';
 
 /** The language a screen reader reads the name in: the language itself, for pseudo-locales English. */
 const spokenIn = (locale: UiLocale): string => formattingLocale(locale, []);
 
 interface LanguageChoiceProps {
+  readonly router: AppRouter;
   readonly available: readonly UiLocale[];
   /** The ID of the message that a language did not load, while it is on the page. */
   readonly problem: string | undefined;
@@ -20,9 +23,21 @@ interface LanguageChoiceProps {
  * docs/ux/components.md ("Buttons", "Popover and menu"). In forced colours the backgrounds are
  * gone, so borders and outlines carry the states.
  */
-export function LanguageChoice({ available, problem, onFailed }: LanguageChoiceProps) {
+export function LanguageChoice({ router, available, problem, onFailed }: LanguageChoiceProps) {
   const { i18n } = useLingui();
   const [chosen, setChosen] = useState<UiLocale>();
+  const [open, setOpen] = useState(false);
+  // While the list is open the page behind it is inert, so only the browser's own back and forward
+  // change the view. The list closes before the new view appears (`flushSync`): its heading could not
+  // take the focus from behind the list, and the button would get it back.
+  useEffect(() => {
+    if (!open) return;
+    return router.subscribe('onBeforeNavigate', () => {
+      flushSync(() => {
+        setOpen(false);
+      });
+    });
+  }, [open, router]);
   const [label, value, listLabel] = [useId(), useId(), useId()];
   const current = available.find((locale) => locale === i18n.locale);
 
@@ -45,6 +60,8 @@ export function LanguageChoice({ available, problem, onFailed }: LanguageChoiceP
     <div className="flex min-w-0 flex-col items-end">
       <Select
         aria-labelledby={label}
+        isOpen={open}
+        onOpenChange={setOpen}
         value={i18n.locale}
         onChange={(key) => {
           const locale = available.find((candidate) => candidate === key);

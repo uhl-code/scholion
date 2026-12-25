@@ -58,6 +58,20 @@ describe('the view at an address', () => {
     for (const spy of complaints) expect(spy).not.toHaveBeenCalled();
   });
 
+  it('M00-05d the query of an address stays text, whatever it holds', async () => {
+    const nested = '['.repeat(20_000) + ']'.repeat(20_000);
+    const { state } = await open(`/?a=${nested}&b=1&c=%7B%22d%22%3Atrue%7D&__proto__=x`);
+    expect(state.location.search).toEqual(
+      Object.fromEntries([
+        ['a', nested],
+        ['b', '1'],
+        ['c', '{"d":true}'],
+        ['__proto__', 'x'],
+      ]),
+    );
+    expect(heading().textContent).toBe(QUESTION);
+  });
+
   it('M00-05d the first frame already has the view', async () => {
     const router = createAppRouter(createMemoryHistory({ initialEntries: ['/project/p-1'] }));
     await router.load();
