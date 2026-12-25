@@ -13,11 +13,24 @@
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component"
   },
   "dependencies": {
+    "@lingui/core": "catalog:",
+    "@lingui/react": "catalog:",
     "@scholion/core": "workspace:*",
-    "@scholion/ui": "workspace:*"
+    "@scholion/i18n": "workspace:*",
+    "@scholion/ui": "workspace:*",
+    "react": "catalog:",
+    "react-aria-components": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@lingui/cli": "catalog:",
+    "@lingui/conf": "catalog:",
+    "@lingui/vite-plugin": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "eslint": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

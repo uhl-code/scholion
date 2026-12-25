@@ -7,16 +7,28 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./catalogs": "./src/catalogs.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
     "test:prop": "vitest run --config ../../scripts/src/vitest/config.ts --project prop",
-    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser",
+    "extract": "JITI_FS_CACHE=false lingui extract --clean --workers 1",
+    "check": "JITI_FS_CACHE=false lingui check sync --clean --workers 1 && JITI_FS_CACHE=false lingui check missing --mode catalog"
+  },
+  "dependencies": {
+    "@lingui/core": "catalog:"
   },
   "devDependencies": {
+    "@lingui/cli": "catalog:",
+    "@lingui/conf": "catalog:",
+    "@lingui/format-po": "catalog:",
+    "@lingui/message-utils": "catalog:",
+    "@lingui/native-tools": "catalog:",
+    "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "eslint": "catalog:",
     "fast-check": "catalog:",

@@ -14,6 +14,24 @@ import { scholionPlugin } from './import-extension.ts';
 
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'];
 
+/** Files of apps and packages whose strings no user ever reads. */
+const DEVELOPER_FILES = [
+  '**/src/testing/**',
+  'apps/*/config/**',
+  '**/*.config.ts',
+  '**/*.d.ts',
+  'packages/test-utils/**',
+  // Its strings name algorithms and say to developers what went wrong; the app words its results.
+  'packages/crypto/**',
+];
+
+/** What languages are called and how they abbreviate: the same in every language of the interface. */
+const LANGUAGE_DATA = [
+  'packages/i18n/src/locales.ts',
+  'packages/i18n/src/pseudo.ts',
+  'packages/i18n/src/segmentation/**',
+];
+
 /**
  * Playwright exports that start tests, browsers or request contexts without the guards of
  * e2e/support/test.ts (docs/tech/quality.md#end-to-end-tests); only that file may import them.
@@ -84,6 +102,20 @@ const CRYPTO_SYNTAX = [
   { selector: 'ImportExpression[source.value=/^hash-wasm/]', message: ONLY_ARGON2ID },
   { selector: "ImportExpression[source.type!='Literal']", message: ONLY_ARGON2ID },
 ];
+
+/**
+ * Text that a person could read, outside Lingui's macros (I18N-01). A string counts as text when it
+ * starts with a capital letter or contains a space; keys, IDs, paths and class names do not.
+ */
+const UNLOCALIZED_STRINGS = {
+  // The rule compiles this without the `u` flag, so no \p{…}; the source language is English.
+  ignore: [String.raw`^(?![A-Z])\S+$`],
+  // Exceptions are bugs, seen by developers; what users read is a typed result with a message.
+  ignoreFunctions: ['*Error', 'console.*'],
+  ignoreNames: ['APP_NAME', 'className', 'd', 'viewBox'],
+  // A value from a closed list in its type, such as `type: 'Backspace'`, is no text.
+  useTsTypes: true,
+};
 
 const FOCUSED = '`.only`, `.skip` and `.fixme` never reach a commit (.claude/rules/tests.md).';
 
@@ -186,6 +218,13 @@ export function createLintConfig(root: string): Linter.Config[] {
       // apps/mcp speaks MCP over stdout, where a stray console.log corrupts the protocol.
       files: ['apps/**', 'packages/**'],
       rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
+    },
+    {
+      // Every string users see goes through a macro (docs/tech/i18n.md). Spikes never ship, and
+      // tests, their helpers and build configuration are for developers.
+      files: ['apps/**', 'packages/**'],
+      ignores: [...TEST_FILES, ...DEVELOPER_FILES, ...LANGUAGE_DATA],
+      rules: { 'lingui/no-unlocalized-strings': ['error', UNLOCALIZED_STRINGS] },
     },
     // Flat config replaces a rule's options instead of merging them, so the tests of
     // packages/core get both lists in a block of their own.

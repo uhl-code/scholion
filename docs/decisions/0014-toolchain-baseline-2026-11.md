@@ -1,6 +1,6 @@
 # ADR-0014: Toolchain baseline of November 2026
 
-- **Status:** Accepted (Lighthouse CI superseded by [ADR-0016](0016-lighthouse-without-lighthouse-ci.md): the `lighthouse` package)
+- **Status:** Accepted (Lighthouse CI superseded by [ADR-0016](0016-lighthouse-without-lighthouse-ci.md): the `lighthouse` package; the Babel route for Lingui's macros superseded by [ADR-0017](0017-lingui-native-macros.md))
 - **Date:** 2026-11-29
 - **Related:** [ADR-0002](0002-web-stack.md), [ADR-0005](0005-platform-shells.md), [ADR-0009](0009-i18n-lingui.md), [ADR-0011](0011-hosting-and-repository.md), [architecture.md](../tech/architecture.md#technology-stack), [i18n.md](../tech/i18n.md#ui-translation), [platforms-release.md](../tech/platforms-release.md#web-app-pwa), M00-02
 

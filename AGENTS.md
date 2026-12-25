@@ -40,7 +40,7 @@ fixtures/samples  e2e  scripts  spikes (M00 only)  docs  .claude
 
 ## Commands
 
-All root scripts exist since M00-04. Those whose tool arrives later — `i18n:extract` and `i18n:compile` (M00-08) — say so and exit successfully until then; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
+All root scripts exist since M00-04; the desktop command arrives with the desktop app (M08-01). A test in `scripts/` keeps this table and the root scripts in step.
 
 | Command | Purpose |
 |---|---|
@@ -60,8 +60,8 @@ All root scripts exist since M00-04. Those whose tool arrives later — `i18n:ex
 | `pnpm crypto:reference` | The reference decryptor in Python (`packages/crypto/reference/`) against the fixed vectors and a project that `packages/crypto` has just encrypted; needs Python 3.12 or newer and once per package version PyPI, then cached; CI runs it (encryption.md, "Tests") |
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check (root guides, `docs/`, `fixtures/` and `.claude/` are excluded) |
 | `pnpm verify:fast` | Typecheck, lint, unit tests of affected packages (< 60 s; the Stop hook runs it) |
-| `pnpm verify` | Types, lint, unit, property and browser tests, build, dependency rules, licences, budgets, formatting — the commit gate |
-| `pnpm i18n:extract` / `pnpm i18n:compile` | Update and compile message catalogs |
+| `pnpm verify` | Types, lint, unit, property and browser tests, build, message catalogs, dependency rules, licences, budgets, formatting — the commit gate |
+| `pnpm i18n:extract` / `pnpm i18n:compile` | Message catalogs: write the messages of the code into them / check that they match the code and that no translation is missing (the build compiles them) |
 | `pnpm --filter @scholion/desktop tauri dev` | Desktop app |
 | `pnpm --filter @scholion/lab dev` | Spike lab on http://localhost:5174 (M00 only; phone and tablet open its deployment, which offers HTTPS, from M00-15e) |
 

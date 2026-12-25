@@ -22,7 +22,7 @@
 - [ ] **M07-12 Fixtures.** Recorded answers from several chat AIs for every role on the samples (including malformed ones); parser/merge tests.
 - [ ] **M07-12a AI packs from encrypted projects (ENC-06).** Notice once per session and project before a pack leaves the encrypted project; the AI log records it.
 - [ ] **M07-12b Design polish before the beta.** Every screen against its [reference screen](../ux/reference/index.html) and the craft checklist of [design-system.md](../ux/design-system.md#craft-checklist) on phone, tablet and desktop, light and dark; `ux-reviewer` and `a11y-auditor` subagents; fix all blockers and "should" findings.
-- [ ] **M07-13 Beta readiness.** Usability test round 1; privacy policy and website basics; name decision D-01 and the final domain on Cloudflare before any user stores data (D-04); beta announcement text; feedback channel (issues/e-mail).
+- [ ] **M07-13 Beta readiness.** Usability test round 1; privacy policy (what the app keeps on the device included, [security-privacy-legal.md](../tech/security-privacy-legal.md)) and website basics; name decision D-01 and the final domain on Cloudflare before any user stores data (D-04); the public build does not offer the pseudo-locales (`SCHOLION_PSEUDO_LOCALES=off`, [i18n.md](../tech/i18n.md#pseudo-localisation)); beta announcement text; feedback channel (issues/e-mail).
 
 ## Demo script
 

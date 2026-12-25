@@ -13,6 +13,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "catalog:",
     "@eslint/compat": "catalog:",
     "@eslint/js": "catalog:",
+    "@lingui/vite-plugin": "catalog:",
     "@scholion/crypto": "workspace:*",
     "@scholion/test-utils": "workspace:*",
     "@types/node": "catalog:",

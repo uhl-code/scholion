@@ -3,3 +3,9 @@ declare module '*?raw' {
   const content: string;
   export default content;
 }
+
+/** A catalog of messages, compiled by Lingui's Vite plugin. */
+declare module '*.po' {
+  import type { Messages } from '@lingui/core';
+  export const messages: Messages;
+}

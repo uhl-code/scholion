@@ -66,7 +66,7 @@ LoroDoc
 └── attachments     LoroMap   sha256 → { path, mime, size, addedAt }
 ```
 
-**Device-local state** never enters the document and is never synced: interface preferences (theme, text size, density, shortcuts), workspace memory per project (view, panes, scroll and caret, collapsed sections, inspector tab), navigation history, recent projects and the personal snippet library (snippets the user made available in all projects; exportable as a file). It lives in IndexedDB of the origin or the desktop app's settings file and can be reset in settings.
+**Device-local state** never enters the document and is never synced: interface preferences (theme, text size, density, shortcuts), workspace memory per project (view, panes, scroll and caret, collapsed sections, inspector tab), navigation history, recent projects and the personal snippet library (snippets the user made available in all projects; exportable as a file). It lives in IndexedDB of the origin or the desktop app's settings file and can be reset in settings. One exception: the chosen language of the interface lives in `localStorage`, because it must be known before the first text appears ([i18n.md](i18n.md#ui-translation)).
 
 Rich text that users edit inside structured objects (debate theses, derivation steps, excerpts) is stored as `LoroText` with marks; longer structured text (notes, sketch, prose) uses ProseMirror documents bound through `loro-prosemirror`.
 
