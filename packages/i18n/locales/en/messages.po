@@ -7,6 +7,11 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#. Title of the browser tab: the heading of the view, then the name of the app. Only the order and the sign between them can change
+#: apps/web/src/shell/page-title.ts
+msgid "{heading} – {APP_NAME}"
+msgstr "{heading} – {APP_NAME}"
+
 #. Button on a page that has nothing to show; it leads to the first page of the app
 #: apps/web/src/shell/dead-ends.tsx
 msgid "Go to the start page"

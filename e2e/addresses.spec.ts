@@ -12,18 +12,27 @@ const QUESTION = 'What question should this work answer?';
 const heading = (page: Page) => page.getByRole('main').getByRole('heading', { level: 1 });
 const toStart = (page: Page) => page.getByRole('main').getByRole('link');
 
-test('M00-05d the address of a project opens directly and after a reload', async ({
-  page,
-  browserName,
-}) => {
+/** Safari's Tab skips links and buttons unless its settings say otherwise; Alt+Tab reaches them. */
+const nextControl = (page: Page) =>
+  page.keyboard.press(
+    page.context().browser()?.browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab',
+  );
+
+test('M00-05d the address of a project opens directly', async ({ page }) => {
   const response = await page.goto(PROJECT_ADDRESS);
   expect(response?.status()).toBe(200);
   await expect(heading(page)).toHaveText(NOT_HERE);
   await expect(page).toHaveTitle(`${NOT_HERE} – ${APP_NAME}`);
+});
 
-  // Playwright's WebKit warns about every second document of a tab (docs/tech/quality.md).
+// Playwright's WebKit warns about every second document of a tab (docs/tech/quality.md).
+test('M00-05d a reload stays at the address, outside WebKit', async ({ page, browserName }) => {
+  await page.goto(PROJECT_ADDRESS);
+  await expect(heading(page)).toHaveText(NOT_HERE);
   if (browserName === 'webkit') return;
-  await page.reload();
+  // 304: the page is checked with the server and has not changed.
+  const response = await page.reload();
+  expect([200, 304]).toContain(response?.status());
   await expect(heading(page)).toHaveText(NOT_HERE);
   await expect(page).toHaveURL(PROJECT_ADDRESS);
 });
@@ -45,7 +54,10 @@ test('M00-05d, A11Y-02 the way to the start and back needs only the keyboard and
   await page.goto(PROJECT_ADDRESS);
   await expect(heading(page)).toHaveText(NOT_HERE);
 
-  await toStart(page).focus();
+  // Past the choice of the language in the bar.
+  await nextControl(page);
+  await nextControl(page);
+  await expect(toStart(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(heading(page)).toHaveText(QUESTION);
   await expect(heading(page)).toBeFocused();
@@ -56,11 +68,33 @@ test('M00-05d, A11Y-02 the way to the start and back needs only the keyboard and
   await expect(heading(page)).toHaveText(NOT_HERE);
   await expect(heading(page)).toBeFocused();
   await expect(page).toHaveURL(PROJECT_ADDRESS);
+  // Tab goes on from the heading, not from the top of the page.
+  await nextControl(page);
+  await expect(toStart(page)).toBeFocused();
 
   await page.goForward();
   await expect(heading(page)).toHaveText(QUESTION);
   await expect(heading(page)).toBeFocused();
   expect(documents).toHaveLength(1);
+});
+
+test('M00-05d, A11Y-02 going back with the list of languages open closes it', async ({ page }) => {
+  await page.goto(PROJECT_ADDRESS);
+  await toStart(page).click();
+  await expect(heading(page)).toHaveText(QUESTION);
+  const list = page.getByRole('listbox');
+
+  for (const [step, title] of [
+    [() => page.goBack(), NOT_HERE],
+    [() => page.goForward(), QUESTION],
+  ] as const) {
+    await page.getByRole('banner').getByRole('button').click();
+    await expect(list).toBeVisible();
+    await step();
+    await expect(list).toBeHidden();
+    await expect(heading(page)).toHaveText(title);
+    await expect(heading(page)).toBeFocused();
+  }
 });
 
 test('M00-05d the way to the start works by touch or mouse', async ({ page, hasTouch }) => {
@@ -75,6 +109,7 @@ for (const width of [320, 600, 1440]) {
     await page.setViewportSize({ width, height: 720 });
     await page.goto(PROJECT_ADDRESS);
     await expectLanguage(page, 'en', 'ltr');
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
 
     for (const language of ['Deutsch', 'Test: longer text', 'Test: right to left']) {
       await chooseLanguage(page, language);
@@ -97,9 +132,8 @@ for (const width of [320, 600, 1440]) {
           expect(box?.x, label).toBeGreaterThanOrEqual(0);
           expect((box?.x ?? 0) + (box?.width ?? Infinity), label).toBeLessThanOrEqual(client);
         }
-        // Large enough for a finger wherever one may come.
         const target = await toStart(page).boundingBox();
-        expect(target?.height, label).toBeGreaterThanOrEqual(36);
+        expect(target?.height, label).toBeGreaterThanOrEqual(touch ? 44 : 36);
       }
     }
   });

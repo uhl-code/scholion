@@ -51,6 +51,7 @@ function Shell({ router, languages, languageMissing }: AppProps) {
           bar={
             <AppBar>
               <LanguageChoice
+                router={router}
                 available={languages}
                 problem={languageFailed ? problem : undefined}
                 onFailed={setLanguageFailed}

@@ -18,7 +18,7 @@ export function ButtonLink({ href, children }: ButtonLinkProps) {
   return (
     <Link
       href={href}
-      className="inline-flex min-h-9 items-center rounded-button bg-lapis px-4 py-1 text-ui-body font-medium text-on-lapis data-hovered:bg-linear-[var(--color-hover),var(--color-hover)] data-pressed:translate-y-px data-pressed:bg-linear-[var(--color-pressed),var(--color-pressed)] pointer-coarse:min-h-11 forced-colors:forced-color-adjust-none forced-colors:bg-none! forced-colors:data-hovered:underline forced-colors:data-pressed:underline"
+      className="inline-flex min-h-9 items-center rounded-button bg-lapis px-4 py-1 text-ui-body font-medium text-on-lapis transition-transform duration-press ease-move motion-reduce:transition-none data-hovered:bg-linear-[var(--color-hover),var(--color-hover)] data-pressed:translate-y-px data-pressed:bg-linear-[var(--color-pressed),var(--color-pressed)] pointer-coarse:min-h-11 forced-colors:forced-color-adjust-none forced-colors:bg-none! forced-colors:data-hovered:underline forced-colors:data-pressed:underline"
     >
       {children}
     </Link>
