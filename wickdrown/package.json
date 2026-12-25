@@ -1,0 +1,29 @@
+{
+  "name": "wickdrown",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/ensure-data.mjs && vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bake": "node tools/run.mjs tools/bake-creatures.ts && node tools/run.mjs tools/bake-levels.ts",
+    "build": "node tools/ensure-data.mjs && tsc --noEmit && vite build",
+    "build:qa": "node tools/ensure-data.mjs && vite build --mode qa",
+    "preview": "vite preview --host",
+    "bot": "node tools/run.mjs tools/bot-campaign.ts",
+    "e2e": "node tests/e2e/run.mjs",
+    "package": "npm run build && node tools/package.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

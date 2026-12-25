@@ -21,3 +21,5 @@ pnpm-lock.yaml
 coverage/
 playwright-report/
 test-results/
+# The game on this branch is a separate project with its own tools (wickdrown/README.md).
+wickdrown/
