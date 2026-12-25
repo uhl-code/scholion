@@ -43,6 +43,7 @@ export function deploymentOrigin(value: string | undefined): string {
 const SERVER_HEADERS = new Set([
   'accept-ranges',
   'connection',
+  'content-encoding',
   'content-length',
   'content-type',
   'date',
