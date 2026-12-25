@@ -3,6 +3,8 @@
 // a missing file, and the files Cloudflare keeps to itself. The answers were compared with
 // Cloudflare's own asset worker, which wrangler carries (M00-05c). Only what this app's build uses is
 // understood; anything else is refused, so that the tests never see another site than the visitors.
+// The messages quote what they refuse as JSON: in CI the files are a pull request's, and a line break
+// in them could start a workflow command in the log.
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -24,7 +26,7 @@ export function parseAssetsIgnore(text: string): string[] {
   for (const name of names) {
     // gitignore's slashes, wildcards and negation are not needed yet, so they are refused.
     if (!/^[\w.-]+$/.test(name) || name === '.' || name === '..') {
-      throw new Error(`.assetsignore: only plain names are supported, not "${name}"`);
+      throw new Error(`.assetsignore: only plain names are supported, not ${JSON.stringify(name)}`);
     }
   }
   return names;
@@ -34,20 +36,31 @@ export function parseAssetsIgnore(text: string): string[] {
 const DEPLOYMENT_FILES = ['_headers', '_redirects', '.assetsignore'];
 
 /**
- * The path a request names, as a file server reads it and Cloudflare matches it: without the query,
- * decoded, with `.`, `..` and repeated slashes resolved; undefined for a target that is not a path
- * (such as `http://host/…`) or does not decode.
+ * The address a request names, as Cloudflare reads it: `.` and `..` resolved, everything else still
+ * encoded; undefined for a target that is not a path (such as `http://host/…`).
  */
-export function requestPath(url: string): string | undefined {
-  // No browser sends a raw `#`; Vite's file server ends the path there as well.
-  const raw = url.split(/[?#]/, 1)[0] ?? '';
-  if (raw !== '' && !raw.startsWith('/')) return undefined;
-  try {
-    return path.posix.normalize(`/${decodeURIComponent(raw)}`);
-  } catch {
-    return undefined;
-  }
+export function requestAddress(target: string): URL | undefined {
+  // Not as a relative address, or `//name` would be a host.
+  return target.startsWith('/') ? (URL.parse(`http://localhost${target}`) ?? undefined) : undefined;
 }
+
+/** A path decoded name by name, without repeated slashes; what does not decode stays as it is. */
+function decodePath(pathname: string): string {
+  return pathname
+    .split('/')
+    .map((name) => {
+      try {
+        return decodeURIComponent(name);
+      } catch {
+        return name;
+      }
+    })
+    .join('/')
+    .replace(/\/+/g, '/');
+}
+
+const encodePath = (pathname: string): string =>
+  pathname.split('/').map(encodeURIComponent).join('/');
 
 /**
  * Whether Cloudflare keeps a file or folder of the build to itself: a deployment file, or ignored;
@@ -75,7 +88,9 @@ export function parseRedirects(text: string): string[] {
       const pattern = /^((?:\/[\w-]+)+\/\*)\s+\/\s+200$/.exec(line)?.[1];
       // Redirects and other targets are not needed yet, so they are refused.
       if (pattern === undefined) {
-        throw new Error(`_redirects: only rules like "/name/* / 200" are supported, not "${line}"`);
+        throw new Error(
+          `_redirects: only rules like "/name/* / 200" are supported, not ${JSON.stringify(line)}`,
+        );
       }
       // Cloudflare follows a rule even where a file has the address: no script would load any more.
       if (pattern.startsWith('/assets/'))
@@ -89,11 +104,11 @@ export function parseRedirects(text: string): string[] {
 /** The page of the app, and the one Cloudflare sends with status 404 (`404-page` in wrangler.jsonc). */
 const PAGE = '/index.html';
 const NOT_FOUND_PAGE = '/404.html';
-/** Where Cloudflare serves the two, and the other spellings, which it redirects there. */
+/** Where Cloudflare serves the two, and where it redirects their other spellings. */
 const PAGES = [
-  { file: PAGE, address: '/', spellings: [PAGE, '/index'] },
-  { file: NOT_FOUND_PAGE, address: '/404', spellings: [NOT_FOUND_PAGE, '/404/'] },
-] as const;
+  { file: PAGE, address: '/', others: { [PAGE]: '/', '/index': '/', '/index/': '/index' } },
+  { file: NOT_FOUND_PAGE, address: '/404', others: { [NOT_FOUND_PAGE]: '/404', '/404/': '/404' } },
+];
 
 /** The files of a build that Cloudflare gets, as absolute paths. */
 export function deployedFiles(outDir: string, ignored: readonly string[]): Set<string> {
@@ -110,7 +125,7 @@ export function deployedFiles(outDir: string, ignored: readonly string[]): Set<s
   for (const file of files) {
     // Cloudflare serves every page without its ending, and `index.html` at its folder.
     if (file.endsWith('.html') && file !== PAGE && file !== NOT_FOUND_PAGE) {
-      throw new Error(`${file}: the addresses of further pages are not supported yet`);
+      throw new Error(`the addresses of further pages are not supported: ${JSON.stringify(file)}`);
     }
   }
   return files;
@@ -122,23 +137,28 @@ export type Answer =
   /** With the page for missing files, if the build has one. */
   | { readonly status: 404; readonly file: string | undefined };
 
-/** What Cloudflare answers for a path (from `requestPath`). */
+/** What Cloudflare answers for the path of an address (from `requestAddress`). */
 export function answerFor(
-  pathname: string | undefined,
+  pathname: string,
   rewrites: readonly string[],
   files: ReadonlySet<string>,
 ): Answer {
-  if (pathname !== undefined) {
-    // Before the files, as on Cloudflare.
-    if (rewrites.some((pattern) => matches(pattern, pathname))) return { status: 200, file: PAGE };
-    for (const { file, address, spellings } of PAGES) {
-      if (!files.has(file)) continue;
-      if (pathname === address) return { status: 200, file };
-      if (spellings.some((spelling) => spelling === pathname)) {
-        return { status: 307, location: address };
-      }
-    }
-    if (files.has(pathname)) return { status: 200, file: pathname };
+  // Before the files, as on Cloudflare, and for the path as it was sent.
+  if (rewrites.some((pattern) => matches(pattern, pathname))) return { status: 200, file: PAGE };
+  const decoded = decodePath(pathname);
+  const pages = PAGES.filter(({ file }) => files.has(file));
+  const others = new Map(pages.flatMap((page) => Object.entries(page.others)));
+  const location = others.get(decoded);
+  if (location !== undefined) return { status: 307, location };
+
+  const found =
+    pages.find(({ address }) => address === decoded)?.file ??
+    (files.has(decoded) ? decoded : undefined);
+  const missing = files.has(NOT_FOUND_PAGE) ? NOT_FOUND_PAGE : undefined;
+  // Every file has one spelling, and so has the address of a missing one if a page answers there.
+  const canonical = encodePath(decoded);
+  if ((found ?? missing) !== undefined && canonical !== pathname) {
+    return { status: 307, location: canonical };
   }
-  return { status: 404, file: files.has(NOT_FOUND_PAGE) ? NOT_FOUND_PAGE : undefined };
+  return found === undefined ? { status: 404, file: missing } : { status: 200, file: found };
 }

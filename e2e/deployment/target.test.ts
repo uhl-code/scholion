@@ -116,7 +116,7 @@ describe('comparing the deployment with its local model', () => {
 
   it('M00-05c takes one address below each path the build hands to the app', () => {
     expect(appAddresses('')).toEqual([]);
-    expect(appAddresses('# the app\n/project/* / 200\n/dev/gallery/*  /  200\n')).toEqual([
+    expect(appAddresses('# the app\n/project/* / 200\n  /dev/gallery/*  /  200 \n')).toEqual([
       '/project/deployment-test/deeper',
       '/dev/gallery/deployment-test/deeper',
     ]);

@@ -13,7 +13,7 @@ import {
   matches,
   parseAssetsIgnore,
   parseRedirects,
-  requestPath,
+  requestAddress,
 } from './addresses.ts';
 
 /** Header rules by path pattern, in file order; header names in lower case. */
@@ -31,20 +31,22 @@ export function parseHeaders(text: string): HeaderRules {
     if (!/^\s/.test(raw)) {
       // Cloudflare also knows host rules and `:placeholder` segments; this app uses neither.
       if (!line.startsWith('/') || line.includes(':')) {
-        throw new Error(`_headers: only path patterns with * are supported, not "${line}"`);
+        throw new Error(
+          `_headers: only path patterns with * are supported, not ${JSON.stringify(line)}`,
+        );
       }
-      if (rules.has(line)) throw new Error(`_headers names ${line} twice`);
+      if (rules.has(line)) throw new Error(`_headers names ${JSON.stringify(line)} twice`);
       current = new Map();
       rules.set(line, current);
       continue;
     }
     // Cloudflare's `! Name` removes a header of an earlier rule; nothing here needs it yet.
     if (line.startsWith('!'))
-      throw new Error(`_headers: removing a header is not supported: "${line}"`);
+      throw new Error(`_headers: removing a header is not supported: ${JSON.stringify(line)}`);
     const colon = line.indexOf(':');
     const name = line.slice(0, Math.max(colon, 0)).trim();
     if (current === undefined || !HEADER_NAME.test(name)) {
-      throw new Error(`_headers: unexpected line "${line}"`);
+      throw new Error(`_headers: unexpected line ${JSON.stringify(line)}`);
     }
     // Cloudflare joins repeated headers with a comma; a rule here names each header once.
     if (current.has(name.toLowerCase())) throw new Error(`_headers sets ${name} twice in one rule`);
@@ -108,21 +110,25 @@ export interface Site {
  */
 export function deploymentMiddleware(site: Site): Connect.NextHandleFunction {
   return (request, response: ServerResponse, next) => {
-    const url = request.url ?? '/';
-    const pathname = requestPath(url);
-    const headers = headersFor(site.rules, pathname ?? '/');
+    const address = requestAddress(request.url ?? '/');
+    const headers = headersFor(site.rules, address?.pathname ?? '/');
     for (const [name, value] of headers) response.setHeader(name, value);
+    if (address === undefined) {
+      response.statusCode = 404;
+      response.end();
+      return;
+    }
     // Vite answers the other methods with 404; the app sends none.
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       next();
       return;
     }
     // Read for each request, because a new build may have replaced the files.
-    const answer = answerFor(pathname, site.rewrites, deployedFiles(site.outDir, site.ignored));
-    const query = /\?[^#]*/.exec(url)?.[0] ?? '';
+    const files = deployedFiles(site.outDir, site.ignored);
+    const answer = answerFor(address.pathname, site.rewrites, files);
     if (answer.status === 307) {
       response.statusCode = 307;
-      response.setHeader('location', answer.location + query);
+      response.setHeader('location', answer.location + address.search);
       response.end();
       return;
     }
@@ -130,7 +136,7 @@ export function deploymentMiddleware(site: Site): Connect.NextHandleFunction {
       response.setHeader('cache-control', DEFAULT_CACHE);
     }
     if (answer.status === 200) {
-      request.url = answer.file.split('/').map(encodeURIComponent).join('/') + query;
+      request.url = encodeURI(answer.file) + address.search;
       next();
       return;
     }

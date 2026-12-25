@@ -70,7 +70,7 @@ export function headerMap(headers: readonly Header[]): Map<string, string> {
   return map;
 }
 
-/** The headers of the local model that come from `_headers`: all but the server's own. */
+/** The headers of the local model that a deployment must send as well: all but the server's own. */
 export function policyHeaders(local: readonly Header[]): Map<string, string> {
   return new Map([...headerMap(local)].filter(([name]) => !SERVER_HEADERS.has(name)));
 }
@@ -167,7 +167,7 @@ export const MISSING = ['/assets/deployment-test-missing.js', '/deployment-test-
  * messages of a CI log, like the script above.
  */
 export function appAddresses(redirects: string): string[] {
-  return [...redirects.matchAll(/^((?:\/[\w-]+)+\/)\*\s+\/\s+200$/gm)].map(
+  return [...redirects.matchAll(/^[ \t]*((?:\/[\w-]+)+\/)\*[ \t]+\/[ \t]+200[ \t\r]*$/gm)].map(
     ([, folder = '/']) => `${folder}deployment-test/deeper`,
   );
 }
