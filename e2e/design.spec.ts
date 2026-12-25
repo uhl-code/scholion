@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
+import { expectLanguage } from './support/language.ts';
 import { expect, test } from './support/test.ts';
 
 const here = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -153,9 +154,16 @@ test('M00-05b the app serves its own typefaces, and only the script a page needs
     expect(response.status(), file).toBe(200);
   });
   await page.goto('/');
+  await expectLanguage(page, 'en', 'ltr');
 
-  expect(await typefaces(page)).toEqual({ loaded: ['Source Serif 4 normal'], failed: [] });
-  expect(files).toEqual(['source-serif-4-latin-opsz-normal']);
+  expect(await typefaces(page)).toEqual({
+    loaded: ['Atkinson Hyperlegible Next normal', 'Source Serif 4 normal'],
+    failed: [],
+  });
+  expect(files.sort()).toEqual([
+    'atkinson-hyperlegible-next-latin-wght-normal',
+    'source-serif-4-latin-opsz-normal',
+  ]);
 });
 
 test('M00-05b the licences of the typefaces lie next to the app', async ({ request }) => {

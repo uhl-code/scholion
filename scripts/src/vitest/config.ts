@@ -3,6 +3,7 @@
 // — so that Vitest's root is the package, and no package needs a configuration file of its own
 // (which would need Node types next to code such as packages/core that must not see them).
 import { fileURLToPath } from 'node:url';
+import { lingui } from '@lingui/vite-plugin';
 import { enginesHere } from '@scholion/test-utils/engines';
 import {
   failRunOnLateRequests,
@@ -51,13 +52,23 @@ const browserGuard = await startBrowserNetworkGuard(engines);
 const profiles = browserProfiles(engines, process.cwd());
 process.once('exit', profiles.remove);
 
+// As in apps/web/config/messages.ts: no code from the shared /tmp/jiti.
+process.env['JITI_FS_CACHE'] ??= 'false';
+
 export default defineConfig({
-  // What no test could report fails the run, once Vitest has closed the browser pages.
   plugins: [
+    // What no test could report fails the run, once Vitest has closed the browser pages.
     failRunOnLateRequests([
       { when: "in Vitest's main process", take: mainGuard.takeOutsideTests },
       { when: 'after the last test of a browser', take: browserGuard.close },
     ]),
+    // Message macros and catalogs, as in the build (apps/web/config/messages.ts).
+    lingui({
+      configPath: fileURLToPath(
+        new URL('../../../packages/i18n/lingui.config.ts', import.meta.url),
+      ),
+      macroTransform: true,
+    }),
   ],
   test: {
     // After-hooks run in reverse order of registration (Vitest's default, pinned): the network

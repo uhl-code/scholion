@@ -102,7 +102,9 @@ describe('the test projects', () => {
       .map((plugin) =>
         typeof plugin === 'object' && plugin !== null && 'name' in plugin ? plugin.name : undefined,
       );
-    expect(names).toEqual(['scholion:network-guard-after-run']);
+    expect(names.filter((name) => name?.startsWith('vite-plugin-lingui-') !== true)).toEqual([
+      'scholion:network-guard-after-run',
+    ]);
   });
 
   it('M00-13e every browser instance runs behind a trap of its own, its test files one after another', async () => {

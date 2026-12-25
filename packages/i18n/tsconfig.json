@@ -1,4 +1,6 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  // Solution file: the sources and Lingui's configuration, which Node runs, need different settings.
+  // Editors and typescript-eslint's project service find a file's project through these references.
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
 }

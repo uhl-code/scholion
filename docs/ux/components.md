@@ -106,6 +106,12 @@ All interactive components are built on React Aria Components and styled only wi
 - Phone sheets: from the bottom, 16 px top radius, grab handle 36 × 4 px, snap points 50 % and 92 %; swipe down closes; content scrolls inside.
 - Only for export, change review, settings, irreversible confirmations and onboarding choices.
 
+### Select
+
+- A quiet button that holds label, value and a chevron ("Language: Deutsch") where the choice stands beside other actions; in a form a field with the measures of "Inputs". Its list is a popover (below) with a tick and `selected` on the current entry, never colour alone; the list opens on the current entry.
+- **Its name for screen readers stands inside the popover** as hidden text: the open list makes the rest of the page inert, and Chromium takes no name from there (M00-08a). Playwright and axe do not notice, so the test reads the browser's own accessibility tree.
+- A choice that needs loading: the focus is back on the button before the value changes, so a `status` says the new value; a failure is an `alert` under the button, linked with `aria-describedby`.
+
 ### Popover and menu
 
 - 8 px radius, `vellum-raised`, padding 4 px; items 32 / 44 px with 8 px horizontal padding and `hover` / `selected` states; separators 1 px `line` with 4 px space.

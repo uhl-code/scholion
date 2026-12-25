@@ -1,0 +1,11 @@
+{
+  // Lingui's configuration runs in Node, not in the browser.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": ["node"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["lingui.config.ts"]
+}

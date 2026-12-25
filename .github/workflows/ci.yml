@@ -42,6 +42,9 @@ jobs:
       - name: Types
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm typecheck
+      - name: Message catalogs
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: pnpm i18n:compile
       - name: Dependency rules
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm depcruise

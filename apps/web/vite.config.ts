@@ -1,14 +1,21 @@
 import { fileURLToPath } from 'node:url';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { appName } from './config/app-name.ts';
 import { deploymentHeaders } from './config/headers.ts';
+import { messages } from './config/messages.ts';
 import { notices } from './config/notices.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
 export default defineConfig({
   // deploymentHeaders: `vite preview`, which the end-to-end tests use, serves what Cloudflare serves.
-  plugins: [appName(), deploymentHeaders(), notices()],
+  plugins: [appName(), messages(), react(), deploymentHeaders(), notices()],
+  define: {
+    // The pseudo-locales help whoever checks a screen, on the beta and in previews too. A build for
+    // the public leaves them out with SCHOLION_PSEUDO_LOCALES=off (docs/tech/i18n.md).
+    __PSEUDO_LOCALES__: JSON.stringify(process.env['SCHOLION_PSEUDO_LOCALES'] !== 'off'),
+  },
   build: {
     // dist/.vite/manifest.json tells `pnpm budgets:check` which chunks load with the first page.
     manifest: true,

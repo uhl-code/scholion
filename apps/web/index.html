@@ -9,9 +9,18 @@
     <title>%APP_NAME%</title>
   </head>
   <body>
-    <main>
-      <h1>%APP_NAME%</h1>
-    </main>
+    <!-- The first paint, before the app has loaded and put its own page in place of this one. -->
+    <div id="root">
+      <header></header>
+      <main>
+        <h1>%APP_NAME%</h1>
+        <!-- Shown by src/index.ts when no language could be loaded, and with it no text of the app. -->
+        <div id="not-loaded" role="alert" hidden>
+          <p>The page could not be loaded. Check the connection, then reload it.</p>
+          <p lang="de">Die Seite ließ sich nicht laden. Verbindung prüfen, dann neu laden.</p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/index.ts"></script>
   </body>
 </html>

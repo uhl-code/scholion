@@ -56,6 +56,14 @@ ignoredOptionalDependencies:
 # ws >= 8.23.0.
 overrides:
   miniflare>ws: 8.23.4
+  # @lingui/core and @lingui/react list the Babel form of their macros as a production dependency, and
+  # with it Babel, browserslist and caniuse-lite (CC-BY-4.0, which the dependency policy keeps out of
+  # the app). @lingui/native-tools compiles our macros instead (ADR-0017); as a development tool the
+  # Babel form still comes with @lingui/cli.
+  '@lingui/core>@lingui/babel-plugin-lingui-macro': '-'
+  '@lingui/react>@lingui/babel-plugin-lingui-macro': '-'
+  # The version that finds the messages is the one that compiles them, or the two could disagree on IDs.
+  '@lingui/native-tools': 'catalog:'
 
 # Scripts use `VAR=value command`, which the built-in shell runs on every OS.
 shellEmulator: true
@@ -71,6 +79,17 @@ catalog:
   '@fontsource-variable/atkinson-hyperlegible-next': 5.3.1
   '@fontsource-variable/source-serif-4': 5.3.2
   '@fontsource/ibm-plex-mono': 5.3.2
+  # Messages, catalogs and their tools (M00-08, ADR-0009, ADR-0017): core and react in the app, the
+  # others at build time. native-tools finds the messages and compiles the macros, one implementation
+  # for both, so that the IDs in the catalogs are those in the code.
+  '@lingui/cli': 6.13.0
+  '@lingui/conf': 6.13.0
+  '@lingui/core': 6.13.0
+  '@lingui/format-po': 6.13.0
+  '@lingui/message-utils': 6.13.0
+  '@lingui/native-tools': 0.2.1
+  '@lingui/react': 6.13.0
+  '@lingui/vite-plugin': 6.13.0
   # Four Argon2id builds to compare in the spike lab (M00-09a, ADR-0012): @noble/hashes in pure
   # JavaScript as the baseline, the other three in WebAssembly. hash-wasm was chosen for
   # packages/crypto (M00-09f); the others go with the lab (M00-16).
@@ -86,6 +105,7 @@ catalog:
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.3.1
   '@vitest/browser-playwright': 5.1.2
   argon2id: 1.0.1
   # Starts Playwright's Chromium for the Lighthouse run (M00-15d).
@@ -110,6 +130,8 @@ catalog:
   # only — its commands do not fit the sketch schema.
   prosemirror-flat-list: 0.7.8
   react: 19.3.1
+  # Accessible primitives of every control (ADR-0002), first used by the language choice (M00-08a).
+  react-aria-components: 1.23.0
   react-dom: 19.3.1
   turbo: 2.11.17
   typescript: 6.0.3

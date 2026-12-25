@@ -89,6 +89,7 @@ NEL: {"max_age":0}
 - External requests only after opt-in per service; each request is logged locally (APP-11).
 - Error reports are user-initiated: "Report a problem" composes a local text (versions, settings, error message — no content) to copy; nothing is sent automatically.
 - The static host necessarily sees IP addresses when the app is loaded; this is disclosed in the privacy policy.
+- What the app keeps on the device outside projects is listed in [data-model.md](data-model.md) ("Device-local state"), such as the chosen language in `localStorage`; it is never sent anywhere, and the privacy policy names it.
 - Student data in title-page templates (name, matriculation number) stays in the project and is only written into exports.
 
 ## Legal checklist (to be verified by the maintainer; this is not legal advice)

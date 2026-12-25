@@ -131,6 +131,7 @@ describe('the checks the workflows must run', () => {
         'pnpm format:check',
         'pnpm lint',
         'pnpm typecheck',
+        'pnpm i18n:compile',
         'pnpm depcruise',
         'pnpm licenses:check',
         'pnpm audit',

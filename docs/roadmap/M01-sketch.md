@@ -21,7 +21,7 @@
 - [ ] **M01-11 Paste into sketch.** Lists from Word/Docs/Markdown/plain text become nested blocks; identifiers trigger "Add as source" placeholder (wired in M03).
 - [ ] **M01-12 Parking lot and inbox.** Mod+J capture overlay that keeps focus; sidebar list; drag into sections.
 - [ ] **M01-13 Command palette and quick open.** Mod+K and Mod+P with fuzzy search, context actions, shortcuts shown; `>`, `#`, `?` prefixes.
-- [ ] **M01-14 Projects.** List, create, rename, duplicate, archive, delete to trash (30 days), last opened first; "Where was I?" card (FOC-02).
+- [ ] **M01-14 Projects.** First the component that shows user content inside a translated message ([i18n.md](../tech/i18n.md#ui-translation)), with a test for a title such as `<1>Open</1>` and a lint rule if one can tell. List, create, rename, duplicate, archive, delete to trash (30 days), last opened first; "Where was I?" card (FOC-02).
 - [ ] **M01-15 Mobile ergonomics.** Keyboard accessory bar, swipe indent/outdent, long-press context menu, bottom navigation, safe areas, viewport resizing with the on-screen keyboard. Starts from the defects found on the devices in M00-11d ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11d-outliner-by-touch-on-the-devices)): the bar jitters or hides while scrolling, the page jumps back to the caret, a tap after a swipe is lost, a zoomed page cannot be panned.
 - [ ] **M01-16 Data safety.** Data-safety indicator and panel (location, persistence, last backup), Safari-tab notice and "Move my project" (STO-04), private-window notice.
 - [ ] **M01-17 Archive export/import.** `.scholion` archive with protections; import as new or copy; mirror generator for sketch and brief included in archives.

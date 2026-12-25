@@ -102,6 +102,34 @@ const FIXTURES: Readonly<Record<string, string>> = {
     'declare function t(strings: TemplateStringsArray): string;',
     'export const greeting = t`Hello`;',
   ].join('\n'),
+  'apps/web/src/text.tsx': [
+    "type Tone = 'Quiet' | 'Loud';",
+    'declare function Trans(props: { children: string }): null;',
+    'declare function Card(props: { tone: Tone; title: string }): null;',
+    'export const Page = () => (',
+    '  <main className="Page Wide" id="page">',
+    '    <h1>Projects</h1>',
+    '    <p><Trans>Nothing here yet</Trans></p>',
+    '    <img src="logo.svg" alt="Our logo" />',
+    '    <Card tone="Quiet" title="New project" />',
+    "    {'12 %'}",
+    '  </main>',
+    ');',
+  ].join('\n'),
+  'packages/ui/src/text.ts': [
+    "export const label = 'Save';",
+    "export const hint = 'press a key';",
+    "export const key = 'save-as';",
+    'export function check(count: number): void {',
+    "  if (count < 0) throw new RangeError('The count is negative');",
+    '}',
+  ].join('\n'),
+  'packages/ui/src/testing/text.ts': "export const label = 'Save the file';",
+  'packages/ui/src/text.test.ts': "export const label = 'Save the file';",
+  'packages/crypto/src/text.ts': "export const algorithm = 'AES-GCM';",
+  'packages/i18n/src/locales.ts': "export const name = 'Deutsch';",
+  'apps/web/config/text.ts': "export const label = 'Save the file';",
+  'spikes/lab/src/text.tsx': 'export const Title = () => <h1>Spike lab</h1>;',
   'apps/web/src/focus.test.ts': [
     'declare const describe: { skip: (name: string, run: () => void) => void };',
     'declare const test: {',
@@ -233,6 +261,32 @@ describe('the guards of packages/core', () => {
 
   it('M00-03a allows the clock and randomness outside core', () => {
     expect(reported('packages/vault/src/clock.ts')).toEqual([]);
+  });
+});
+
+describe('the guard against unlocalized strings', () => {
+  const RULE = 'lingui/no-unlocalized-strings';
+
+  it('I18N-01 rejects text in elements, attributes and constants that no macro marks', () => {
+    expect(reported('apps/web/src/text.tsx', RULE)).toEqual([
+      `6:${RULE}`,
+      `8:${RULE}`,
+      `9:${RULE}`,
+    ]);
+    expect(reported('packages/ui/src/text.ts')).toEqual([`1:${RULE}`, `2:${RULE}`]);
+  });
+
+  it('I18N-01 leaves out what no user reads: spikes, tests, build files, crypto, language data', () => {
+    for (const file of [
+      'spikes/lab/src/text.tsx',
+      'packages/ui/src/testing/text.ts',
+      'packages/ui/src/text.test.ts',
+      'apps/web/config/text.ts',
+      'packages/crypto/src/text.ts',
+      'packages/i18n/src/locales.ts',
+    ]) {
+      expect(reported(file, RULE), file).toEqual([]);
+    }
   });
 });
 

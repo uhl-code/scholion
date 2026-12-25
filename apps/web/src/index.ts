@@ -1,3 +1,20 @@
-// Entry of the web app. Until the app shell arrives (M00-05a), index.html is a static placeholder
-// that shows only the product name, so there is no text to localize yet.
-export {};
+// Entry of the web app: the language first, so that no text ever appears in the wrong one.
+import { availableLocales } from '@scholion/i18n';
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app.tsx';
+import { startLanguage } from './ui-language.ts';
+
+const languages = availableLocales(__PSEUDO_LOCALES__);
+const root = document.getElementById('root');
+if (root !== null) {
+  const start = await startLanguage(languages);
+  if (start === 'failed') {
+    // Without messages the app has no text, so the page says so in words of its own.
+    document.getElementById('not-loaded')?.removeAttribute('hidden');
+  } else {
+    createRoot(root).render(
+      createElement(App, { languages, languageMissing: start === 'english-instead' }),
+    );
+  }
+}

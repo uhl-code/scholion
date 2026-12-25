@@ -1,0 +1,23 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-24 23:58+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de\n"
+
+#. In front of the current language of the interface, on the button that opens the list of languages: “Language: Deutsch”; also the name of that list for screen readers
+#: apps/web/src/language-choice.tsx
+msgid "Language:"
+msgstr "Sprache:"
+
+#. Quiet line on the first page; “this device” is the visitor’s own computer or phone
+#: apps/web/src/app.tsx
+msgid "No account. Everything stays on this device."
+msgstr "Ohne Konto. Alles bleibt auf diesem Gerät."
+
+#. Under the button of the languages, when the texts of a language did not arrive. The page keeps its language, at the start of a visit English.
+#: apps/web/src/language-choice.tsx
+msgid "The language could not be loaded. Check the connection, reload the page and choose the language again."
+msgstr "Die Sprache ließ sich nicht laden. Verbindung prüfen, Seite neu laden und die Sprache noch einmal wählen."

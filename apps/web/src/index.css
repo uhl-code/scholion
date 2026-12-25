@@ -1,4 +1,5 @@
-/* The placeholder page until the app shell arrives (M00-05a): the real colours and typefaces. */
+/* The placeholder page until the app shell arrives (M00-05a): the real colours and typefaces, and
+   the language choice in the measures of docs/ux/components.md ("Popover and menu", "Buttons"). */
 @import '@scholion/ui/tokens.css';
 @import '@scholion/ui/fonts.css';
 
@@ -9,6 +10,14 @@ body {
   font-family: var(--font-ui);
   font-size: var(--text-ui-body);
   line-height: var(--text-ui-body--line-height);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: 48px;
+  padding-inline: calc(var(--spacing) * 4);
 }
 
 main {
@@ -23,4 +32,157 @@ h1 {
   font-weight: var(--text-write-question--font-weight);
   line-height: var(--text-write-question--line-height);
   text-wrap: balance;
+}
+
+main p {
+  margin-block: calc(var(--spacing) * 3) 0;
+  color: var(--color-ink-muted);
+}
+
+svg {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.875;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* It may shrink, so that large text wraps instead of leaving the page at its start edge. */
+.language {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-inline-size: 0;
+}
+
+.language .problem {
+  display: flex;
+  gap: calc(var(--spacing) * 2);
+  max-inline-size: 360px;
+  margin-block: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  color: var(--color-rubric);
+  font-size: var(--text-ui-small);
+  line-height: var(--text-ui-small--line-height);
+}
+
+/* A quiet button; its padding reaches into the margin of the page, so that the arrow ends on the
+   same line as the text below. */
+.language .react-aria-Button {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  min-block-size: 32px;
+  margin-inline-end: -12px;
+  padding-block: calc(var(--spacing) * 1);
+  padding-inline: 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-ink-muted);
+  font: 500 var(--text-ui-small) / var(--text-ui-small--line-height) var(--font-ui);
+  text-align: end;
+}
+
+.language .react-aria-Button[data-hovered],
+.react-aria-ListBoxItem[data-hovered] {
+  background: var(--color-hover);
+}
+
+.language .react-aria-Button[data-pressed] {
+  background: var(--color-pressed);
+  translate: 0 1px;
+}
+
+.language .react-aria-Button[data-focus-visible] {
+  outline: 2px solid var(--color-lapis);
+  outline-offset: 2px;
+}
+
+.popover {
+  box-sizing: border-box;
+  min-inline-size: var(--trigger-width);
+  padding: calc(var(--spacing) * 1);
+  overflow: auto;
+  border: var(--border-width-default) solid var(--color-raised-border);
+  border-radius: var(--radius-popover);
+  background: var(--color-vellum-raised);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-ink);
+}
+
+.react-aria-ListBox {
+  outline: none;
+}
+
+.react-aria-ListBoxItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 4);
+  min-block-size: 32px;
+  padding-inline: calc(var(--spacing) * 2);
+  border-radius: var(--radius-chip);
+  outline: none;
+}
+
+.react-aria-ListBoxItem[data-selected] {
+  background: var(--color-selected);
+}
+
+.react-aria-ListBoxItem[data-pressed] {
+  background: var(--color-pressed);
+}
+
+.react-aria-ListBoxItem:not([data-selected]) svg {
+  visibility: hidden;
+}
+
+.react-aria-ListBoxItem[data-focus-visible] {
+  outline: 2px solid var(--color-lapis);
+  outline-offset: -2px;
+}
+
+@media (width >= 600px) {
+  header,
+  main {
+    padding-inline: calc(var(--spacing) * 8);
+  }
+}
+
+/* Backgrounds are gone here, so borders and outlines carry the states. */
+@media (forced-colors: active) {
+  .language .react-aria-Button {
+    outline: 1px solid ButtonBorder;
+    outline-offset: -1px;
+  }
+
+  .react-aria-ListBoxItem[data-hovered],
+  .react-aria-ListBoxItem[data-pressed] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+@media (pointer: coarse) {
+  header {
+    min-block-size: 52px;
+  }
+
+  .language .react-aria-Button,
+  .react-aria-ListBoxItem {
+    min-block-size: 44px;
+  }
 }
