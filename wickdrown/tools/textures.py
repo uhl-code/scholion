@@ -16,6 +16,9 @@ def save(name,c,h,rough,strength):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*strength; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*strength; l=1/np.sqrt(gx**2+gy**2+1)
     n=np.stack([(-gx*l*.5+.5),(gy*l*.5+.5),rough],-1)
     Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save(T+name+'_c.webp',quality=80); Image.fromarray((np.clip(n,0,1)*255).astype(np.uint8)).save(T+name+'_n.webp',quality=82)
+    if name in ('ashlar','parquet','books'): height(name,h)
+def height(name,h):
+    lo,hi=np.percentile(h,.5),np.percentile(h,99.5); q=np.clip((h-lo)/(hi-lo),0,1); Image.fromarray((q*255).astype(np.uint8)).resize((512,512),Image.LANCZOS).filter(ImageFilter.GaussianBlur(.6)).save(T+name+'_h.webp',quality=70)
 # Dressed masonry: eight courses of blocks with worn edges.
 Y,X=np.mgrid[0:N,0:N]; rows=8; H=N//rows; d=np.full((N,N),1e3); tone=np.zeros((N,N)); tilt=np.zeros((N,N)); warm=np.zeros((N,N)); wob=(fbm(N,1,5,16)-.5)*9
 for r in range(rows):

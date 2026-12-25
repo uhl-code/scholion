@@ -44,11 +44,11 @@ export class Game implements Host {
     this.cues.caption = (k, x, z) => { this.hud.caption(k, x, z, this.sim); };
   }
   // ---- Host
-  data(): Store['data'] { return this.store.data; } run(): RunState | null { return this.current; } muted(): boolean { return this.sdk.muted; } sound(n: string): void { this.audio.play(n, { gain: 0.8, wet: 0.2 }); }
+  data(): Store['data'] { return this.store.data; } run(): RunState | null { return this.current; } muted(): boolean { return this.sdk.muted; } power(): Preset { return this.preset; } sound(n: string): void { this.audio.play(n, { gain: 0.8, wet: 0.2 }); }
 
   async start(): Promise<void> {
     const S = this.sdk; this.screens.boot(); S.loadingStart(); this.listen(); const p = this.boot(); const sdk = S.start(3500); void loadLayout(); await sdk; this.store.load(); this.applyAll(); this.resize(); await p;
-    const d = this.store.data; S.onLate(() => { if (this.store.late()) { this.applyAll(); if (this.state === 'title') void this.toTitle(); } }); this.touch = S.device() !== 'desktop'; document.body.classList.toggle('is-touch', this.touch); this.input.touch = this.touch; this.resize();
+    const d = this.store.data; S.onLate(() => { if (this.store.late()) { this.applyAll(); this.resize(); if (this.state === 'title') void this.toTitle(); } }); this.touch = S.device() !== 'desktop'; document.body.classList.toggle('is-touch', this.touch); this.input.touch = this.touch; this.resize();
     this.current = d.run; if (!d.run) this.current = newRun('campaign', (Date.now() ^ 0x9e3779b9) >>> 0, d.settings.difficulty, levelOf(d.xp)); await this.prepareRun(0.35); await this.pickQuality(); await this.stage.prepare(this.sim); this.screens.progress(1); S.loadingStop(); this.lastT = performance.now(); requestAnimationFrame(this.tick); this.showTitle(); void this.audio.load().then(() => this.ahead());
   }
   private async boot(): Promise<void> { await Promise.all([this.stage.init(), this.stage.loadGiant(), document.fonts.load("600 20px 'Grenze Gotisch'").catch(() => undefined), document.fonts.load("500 20px 'Grenze'").catch(() => undefined), document.fonts.load("700 20px 'Grenze'").catch(() => undefined)]); this.screens.progress(0.35); }
@@ -67,11 +67,11 @@ export class Game implements Host {
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight); this.w = w; this.h = h; this.stage.resize(w, h); const r = this.safe.getBoundingClientRect(); this.ins = { l: Math.max(0, r.left), t: Math.max(0, r.top), r: Math.max(0, w - r.right), b: Math.max(0, h - r.bottom) }; this.hud.insets = this.ins; this.touchUi.layout(w, h, this.ins); this.gov.reset();
   }
   // ---- settings
-  changed(k: keyof Settings): void { this.apply(k); if (k === 'quality') void this.requality(); this.store.soon(); }
-  private applyAll(): void { for (const k of ['lang', 'master', 'shake', 'subs', 'brightness', 'difficulty', 'buttons'] as (keyof Settings)[]) this.apply(k); }
+  changed(k: keyof Settings): void { this.apply(k); if (k === 'quality') void this.requality(); if (k === 'res') { this.stage.resize(this.w, this.h); this.gov.reset(); } this.store.soon(); }
+  private applyAll(): void { for (const k of ['lang', 'master', 'shake', 'subs', 'brightness', 'difficulty', 'buttons', 'res'] as (keyof Settings)[]) this.apply(k); }
   private apply(k: keyof Settings): void {
     const s = this.store.data.settings; if (k === 'lang') setLang(s.lang === 'auto' ? langOf(this.sdk.locale() ?? navigator.language) : s.lang); if (k === 'master' || k === 'music' || k === 'sfx') { this.audio.setVolume(s.master, s.music, s.sfx); this.audio.setMuted(this.sdk.muted); }
-    if (k === 'shake' || k === 'bob' || k === 'flashes' || k === 'fov') { const o = this.stage.opt; o.shake = s.shake; o.bob = s.bob; o.flashes = !s.flashes; o.fov = s.fov; } if (k === 'subs') this.hud.captions = s.subs; if (k === 'brightness' && this.stage.level) this.stage.gfx.grade.uExp.value = this.stage.level.look.exposure * s.brightness; if (k === 'buttons') this.touchUi.layout(this.w, this.h, this.ins); if (k === 'difficulty' && this.current && this.current.mode !== 'daily') { this.current.difficulty = s.difficulty; if (this.sim) this.sim.difficulty = s.difficulty; } if (k === 'keys') this.hud.reset();
+    if (k === 'shake' || k === 'bob' || k === 'flashes' || k === 'fov') { const o = this.stage.opt; o.shake = s.shake; o.bob = s.bob; o.flashes = !s.flashes; o.fov = s.fov; } if (k === 'subs') this.hud.captions = s.subs; if (k === 'res') this.stage.gfx.res = s.res; if (k === 'brightness' && this.stage.level) this.stage.gfx.grade.uExp.value = this.stage.level.look.exposure * s.brightness; if (k === 'buttons') this.touchUi.layout(this.w, this.h, this.ins); if (k === 'difficulty' && this.current && this.current.mode !== 'daily') { this.current.difficulty = s.difficulty; if (this.sim) this.sim.difficulty = s.difficulty; } if (k === 'keys') this.hud.reset();
   }
   private async requality(): Promise<void> { const s = this.store.data.settings, p = s.quality === 'auto' ? this.store.data.tier || 'medium' : s.quality; if (p === this.preset) return; this.preset = p; this.stage.gfx.dyn = 1; this.gov.starved = 0; if (this.stage.setPreset(p)) await this.openStage(); else this.stage.resize(this.w, this.h); this.gov.reset(); }
 
@@ -85,7 +85,7 @@ export class Game implements Host {
   /** Fetches the next arena's files while the player is busy. */
   private ahead(): void { const r = this.current; if (!r) return; const e = encounterAt({ ...r, step: r.step + 1 }, this.store.data.regions); if (!e) return; void this.bake(e.def.arena); void this.stage.creatures.load(typesOf(e.def)).catch(() => undefined); }
   private async travel(): Promise<void> {
-    if (this.busy) return; this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); await wait(320); this.screens.clear(); try { await this.prepareRun(); if (this.gov.starved > 6 && this.store.data.settings.quality === 'auto' && this.preset !== 'low') { this.preset = BELOW[this.preset]; this.store.data.tier = this.preset; this.gov.starved = 0; this.stage.gfx.dyn = 1; this.stage.setPreset(this.preset); await this.openStage(); } await this.stage.prepare(this.sim); await raf(); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; }
+    if (this.busy) return; this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); await wait(320); this.screens.clear(); try { await this.prepareRun(); if (this.gov.starved > 6 && this.store.data.settings.quality === 'auto' && this.preset !== 'lowest') { this.preset = BELOW[this.preset]; this.store.data.tier = this.preset; this.gov.starved = 0; this.stage.gfx.dyn = 1; this.stage.setPreset(this.preset); await this.openStage(); } await this.stage.prepare(this.sim); await raf(); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; }
     this.busy = false; this.lastT = performance.now(); this.gov.reset(); this.screens.fade(false); this.begin(false); this.ahead();
   }
 
@@ -153,7 +153,10 @@ export class Game implements Host {
   private died(): void { const r = this.current as RunState; this.input.live = false; this.input.unlock(); this.touchUi.show(false); this.hud.show(false); this.sdk.gameplay(false); this.state = 'dead'; if (r.mode === 'campaign') this.screens.dead(this.tip(this.cause)); else this.screens.over(r, this.record(r), this.tip(this.cause), false); }
 
   // ---- the loop
-  private tick = (now: number): void => { requestAnimationFrame(this.tick); const ms = now - this.lastT; this.lastT = now; if (this.stage.gfx.lost || this.state === 'load' || this.state === 'error' || document.visibilityState === 'hidden') return; this.advance(Math.min(0.1, Math.max(0, ms / 1000)), ms); };
+  private tick = (now: number): void => { requestAnimationFrame(this.tick); const cap = this.store.data.settings.cap; if (cap) { if (now < this.due - 1) return; this.due = Math.max(this.due + 1000 / cap, now - 1000 / cap); } this.gov.budget = 1000 / (cap || 60); const ms = now - this.lastT; this.count(now); this.lastT = now; if (this.stage.gfx.lost || this.state === 'load' || this.state === 'error' || document.visibilityState === 'hidden') return; this.advance(Math.min(0.1, Math.max(0, ms / 1000)), ms); };
+  private due = 0; private shownAt = 0; private pictures = 0; private meter: HTMLElement | null = null;
+  /** Optional counter in the corner, so that the effect of the graphics control can be seen. */
+  private count(now: number): void { const on = this.store.data.settings.fps; if (!on) { this.meter?.remove(); this.meter = null; return; } this.pictures++; if (now - this.shownAt < 500) return; if (!this.meter) { this.meter = document.createElement('div'); this.meter.id = 'fps'; document.body.append(this.meter); } this.meter.textContent = `${Math.round((this.pictures * 1000) / (now - this.shownAt))} fps`; this.pictures = 0; this.shownAt = now; }
   /** One picture: as many fixed simulation steps as time has passed, then an interpolated view. */
   advance(dt: number, ms = dt * 1000): void {
     const s = this.sim, play = this.state === 'play'; this.frames++; let view = dt;

@@ -21,6 +21,13 @@ describe('simulation', () => {
 });
 describe('encounters', () => { it.each(ready.map((d) => [d.id, d] as const))('%s can be finished', (_id, d) => { const s = make(d), b = new Bot(SKILLS.good, 4); s.player.maxHp = s.player.hp = 900; for (let k = 0; k < 60 * 420 && !s.encounter.done && !s.player.dead; k++) { s.step(b.think(s, DT)); s.eventCount = 0; } expect(s.player.dead).toBe(false); expect(s.encounter.done).toBe(true); expect(Number.isFinite(s.score)).toBe(true); }); });
 describe('fairness', () => {
+  it('a false lantern left alone on another island comes back, but stays put while others still fight', () => {
+    for (const company of [false, true]) {
+      const s = make(CAMPAIGN.find((d) => d.id === 'l3') as EncounterDef), i = emptyInput(), far = s.level.spawns.find((q) => q.tag === 'i2') ?? s.level.spawns.at(-1); if (!far) throw new Error('no spawn'); const e = s.spawn('falselantern', far.x, far.y, far.z); if (!e) throw new Error('no lantern'); e.st = 1; e.t = 0;
+      for (let k = 0; k < 60 * 25; k++) { s.player.hp = 100; for (const f of s.foes) if (f.alive && f !== e && !(company && f.type === 'husk')) f.alive = false; i.yaw = Math.atan2(far.x - s.player.p.x, far.z - s.player.p.z); s.step(i); s.eventCount = 0; }
+      expect(e.alive).toBe(true); expect(Math.hypot(e.x - far.x, e.z - far.z) > 3).toBe(!company);
+    }
+  });
   it('enemies find a player who hides in a corner of the first bridge island', () => { const s = make(CAMPAIGN.find((d) => d.id === 'a1') as EncounterDef), i = emptyInput(); for (let k = 0; k < 240; k++) { s.player.p.set(-8.8, 0, 33.3); s.player.hp = 100; s.step(i); s.eventCount = 0; } const e = s.foes.filter((f) => f.alive && !f.def.fly); expect(e.length).toBeGreaterThan(0); for (const f of e) expect(s.flowP[s.nav.nearest(f.x, f.z)]).not.toBe(65535); });
   it('enemies on the square find a player at the edge of the pier', () => { const s = make(first), i = emptyInput(); for (let k = 0; k < 40; k++) { s.player.p.set(1.4, 0.12, 34); s.player.hp = 100; s.step(i); s.eventCount = 0; } expect(s.flowP[s.nav.nearest(0, 5)]).toBeLessThan(400); });
   it('flying enemies stay near the ground over an abyss', () => { const s = make(CAMPAIGN.find((d) => d.id === 'a1') as EncounterDef), i = emptyInput(), m = s.spawn('moth', 0.6, 0, 12.4); for (let k = 0; k < 1800; k++) { s.player.hp = 100; s.player.p.set(0.6, -2, 12.4); s.step(i); s.eventCount = 0; } expect(m?.y ?? 0).toBeLessThan(9); });

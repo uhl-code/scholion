@@ -18,3 +18,8 @@
 - **Playing time stays below the target.** The brief asks for 2 to 4 minutes per encounter and 60 to 90 minutes in all; simulated players need 1 to 3 minutes and 35 to 50 minutes of fighting. Longer fights would only have meant more of the same enemies, and the brief puts variety before amount. If real players finish too fast, `count` and `time` in `src/sim/data.ts` are the two numbers to raise.
 - **A safety net against being locked in.** Standing for two seconds where no way leads on brings the player back to the last safe place, without harm.
 - **Input is tested with real events only.** The bot goes past keyboard, mouse and touch; a broken touch layer stayed unnoticed because of that.
+- **Five graphics levels instead of three.** Medium and Low stay inside the old limits of draw calls and triangles; what costs a lot (stones with real depth, contact shading, sun rays, water that mirrors the scene) exists only on High and Ultra. Automatic never picks Ultra.
+- **Cost of a picture is compared with the version before.** Draw calls did not show that a new kind of texture lookup had tripled the cost of Low. Pictures are now timed against the older build; the figures are in `QA_REPORT.md`.
+- **The whole game stays below 20 MB**, not only the first download, so that it fits the limit for the mobile homepage under any reading.
+- **A disguised False Lantern comes along when it is the last enemy.** It could stay behind on an island nobody returns to and hold up the encounter.
+- **The trailer is separate from the submission videos.** It is 30 seconds long and has sound; the platform asks for silent videos of 15 to 20 seconds. Music and sounds are computed by the game's own code.

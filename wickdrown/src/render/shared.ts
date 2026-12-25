@@ -1,4 +1,7 @@
-import { Color, Vector2, Vector3, Vector4 } from 'three';
+import { Color, DataTexture, Matrix4, Vector2, Vector3, Vector4 } from 'three';
+import type { Texture } from 'three';
+
+export const flat: Texture = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
 
 /** Uniforms shared by every material of the scene. */
 export const U = {
@@ -6,6 +9,8 @@ export const U = {
   /** Lantern position and reach. */
   uLan: { value: new Vector4(0, 0, 0, 12) }, uLanCol: { value: new Color(1, 0.62, 0.28) }, uAmb: { value: new Color(0.05, 0.06, 0.08) }, uBake: { value: 1 }, uGlow: { value: 1 }, uWet: { value: 0.3 },
   uGlowDir: { value: new Vector3(0, 0, -1) }, uWind: { value: new Vector2(0.3, 0.1) }, uBeam: { value: new Vector4(0, 0, 0, 0) },
+  /** Close-up grain, the mirror image of the water with its matrix, and how much of both the quality level allows. */
+  uGrain: { value: flat as Texture }, uRefl: { value: flat as Texture }, uReflM: { value: new Matrix4() }, uReflK: { value: 0 }, uReflY: { value: 0 }, uFine: { value: 0 },
 };
 export const NOISE = /* glsl */ `
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}

@@ -30,7 +30,13 @@ Checks the types, builds `dist/` and packs `submission/game.zip`. To look at the
 npm run preview
 ```
 
-Cover images and videos are drawn from the game: `npm run covers`, `npm run videos` (needs ffmpeg; slow without a graphics card).
+Cover images, videos and the trailer are drawn from the game: `npm run covers`, `npm run videos`, `npm run trailer` (needs ffmpeg; slow without a graphics card).
+
+The trailer (`submission/trailer/`, 30 seconds with sound) is for your own page, social media or a press kit. It does not belong into the video field of the CrazyGames form, which wants silent videos of 15 to 20 seconds; those are in `submission/videos/`.
+
+## Graphics levels
+
+Settings, "Picture", "Graphics": five steps with − and +, or Automatic (the default), which measures the device and never picks the highest step. Resolution and pictures per second can be limited separately. The steps are defined in `PRESETS` in `src/render/gfx.ts`.
 
 ## On a phone in the same Wi-Fi
 
@@ -56,11 +62,12 @@ npm test
 npm run e2e
 ```
 
-`npm test` runs the simulation in Node, `npm run e2e` runs the browser checks (about six minutes; needs Playwright, which is not in `package.json`: `npm install --no-save playwright`, then `npx playwright install chromium`). `npm run e2e -- flow sdk` runs single ones.
+`npm test` runs the simulation in Node, `npm run e2e` runs the browser checks (about ten minutes; needs Playwright, which is not in `package.json`: `npm install --no-save playwright`, then `npx playwright install chromium`). `npm run e2e -- flow sdk` runs single ones.
 
 | Check | What it covers |
 |---|---|
 | `production` | size, number of files, relative paths, no debug access, no console output, no foreign requests |
+| `power` | the graphics control: all five steps, resolution, frame cap, counter, Automatic, what is saved |
 | `flow` | first click, keys, pointer lock lost and refused, tab switch, lost graphics context, death and restart, rebinding, daily challenge, long frames |
 | `keys`, `touch` | every action with real keys, mouse and fingers |
 | `sdk` | order of the SDK calls, missing or late SDK, muted audio, saves |
@@ -81,7 +88,7 @@ npm run e2e
 | `src/app` | game states, input, touch, SDK, saves, languages |
 | `src/ui` | HUD and menus |
 | `src/qa` | bot and debug access, not part of the production build |
-| `tools` | baking, covers, videos, packing |
+| `tools` | textures, baking, covers, videos, trailer, packing |
 
 Content is data: weapons, enemies, upgrades and encounters are in `src/sim/data.ts`.
 

@@ -3,11 +3,11 @@ import { Rng } from '../core/rng.ts';
 import { noise2, noise3 } from '../core/math.ts';
 
 export type Mat = 'planks' | 'boards' | 'parquet' | 'plaster' | 'roof' | 'cobble' | 'rubble' | 'ashlar' | 'stone' | 'rock' | 'crag' | 'tiles' | 'marble'
-  | 'mud' | 'iron' | 'brass' | 'rust' | 'leather' | 'books' | 'bark' | 'paper' | 'glow' | 'glass';
+  | 'mud' | 'iron' | 'brass' | 'rust' | 'leather' | 'cloth' | 'books' | 'bark' | 'paper' | 'glow' | 'glass';
 /** Texture repeats per metre. */
 export const UV_SCALE: Record<Mat, number> = {
   planks: 0.4, boards: 0.45, parquet: 0.5, plaster: 0.35, roof: 0.5, cobble: 0.36, rubble: 0.4, ashlar: 0.3, stone: 0.3, rock: 0.16, crag: 0.18, tiles: 0.28, marble: 0.3,
-  mud: 0.22, iron: 0.6, brass: 0.8, rust: 0.6, leather: 1, books: 0.6944, bark: 0.5, paper: 1, glow: 1, glass: 1,
+  mud: 0.22, iron: 0.6, brass: 0.8, rust: 0.6, leather: 1, cloth: 0.9, books: 0.6944, bark: 0.5, paper: 1, glow: 1, glass: 1,
 };
 export interface Bucket { mat: Mat; pos: number[]; nrm: number[]; uv: number[]; tint: number[]; idx: number[]; cx: number; cz: number }
 export interface V3 { x: number; y: number; z: number }

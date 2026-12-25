@@ -75,3 +75,22 @@ Drawing the preview videos picture by picture showed faults that pass too quickl
 - Burning ground from the Flarepot hung in the air as a bright line when the pot burst on a body → it lies on the floor now.
 - First cover: head of the colossus cut off, enemies pale, title over the lantern → camera further back, enemies as dark figures, title below. The colossus with the sun in its chest is the one focal point.
 - Portrait video: hands half outside the picture → wider lens for the hands in this format.
+
+## Round 11: finer graphics
+
+Aim: more detail close up, without making the lower levels slower or the game too big. Looked at in all four regions, on all five levels, and at phone size.
+
+| Seen | Done |
+|---|---|
+| Stones, wood and walls look flat close up | height maps with real depth in the joints, a fine grain near the eye, moss, cracks and stains |
+| Bare, waxy hands | leather gloves with seams, strap and buckle, coat sleeve with buttons |
+| Weapons of a few smooth bodies | rounded edges, screws, rivets, engraved bands, worn iron and brass |
+| Empty floors | grass, pebbles, leaves, bones, candle stubs, pages and books, as one single draw call |
+| Water and puddles shine but show nothing | they mirror the scene (High and Ultra) |
+| The colossus stands before the sun without any rays | rays around its outline (High and Ultra). First try: rings and a raster in the sky, then a violet veil over everything; both gone |
+| Carpet looks like cracked mud | a woven cloth with a pattern, also for banners and altar |
+| Dark bars on the high walls of books | nearly all shelves are filled |
+| A pale rectangle with hard edges above the Cantor | a light shaft with wrong edges, fixed |
+| Dark smudges on far houses | contact shading ends before the fog begins |
+| Stair steps on edges on a phone | smoothing in the last pass on Low and Very low |
+| Pattern on the colossus repeats like fabric | bark at more than twice the size |

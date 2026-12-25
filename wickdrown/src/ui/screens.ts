@@ -1,3 +1,5 @@
+import { LEVELS } from '../render/levels.ts';
+import type { Preset } from '../render/levels.ts';
 import { UPGRADES } from '../sim/data.ts';
 import type { Difficulty, WeaponId } from '../sim/data.ts';
 import { getLang, num, t, tk } from '../app/i18n.ts';
@@ -17,7 +19,7 @@ export const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math
 /** Values that differ per rank are worked into the text. */
 export function upText(id: string, rank: number): string { const n = id === 'emberhalo' ? 1 + rank : id === 'stormwick' ? (rank > 1 ? 4 : 6) : id === 'tamemoth' ? (rank > 1 ? 2 : 3) : ''; return tk(`up.${id}.d`, n); }
 
-export interface Host { act(a: string, v: string): void; data(): SaveData; run(): RunState | null; touch: boolean; muted(): boolean; sound(n: string): void; changed(k: keyof Settings): void }
+export interface Host { act(a: string, v: string): void; data(): SaveData; run(): RunState | null; touch: boolean; muted(): boolean; sound(n: string): void; changed(k: keyof Settings): void; /** The graphics level in use, also when it was chosen automatically. */ power(): Preset }
 type View = { name: string; draw: () => HTMLElement };
 export class Screens {
   private at: HTMLElement; private host: Host; private stack: View | null = null; private node: HTMLElement | null = null; private tab = 'play'; private note = ''; capture: { a: Action; i: 0 | 1 } | null = null; private toastBox: HTMLElement; private black: HTMLElement;
@@ -41,7 +43,7 @@ export class Screens {
   private handle(a: string, v: string): void {
     const s = this.host.data().settings;
     if (a === 'tab') { this.tab = v; this.note = ''; this.redraw(); return; }
-    if (a === 'set') { const [k, x] = v.split('=') as [keyof Settings, string]; (s as unknown as Record<string, unknown>)[k] = x === 'true' ? true : x === 'false' ? false : x; this.host.changed(k); this.redraw(); return; }
+    if (a === 'set') { const [k, x] = v.split('=') as [keyof Settings, string]; (s as unknown as Record<string, unknown>)[k] = x === 'true' ? true : x === 'false' ? false : k === 'cap' ? Number(x) : x; this.host.changed(k); this.redraw(); return; }
     if (a === 'bind') { const [q, i] = v.split(':') as [Action, string]; this.capture = { a: q, i: Number(i) as 0 | 1 }; this.note = t('set.press'); this.redraw(); this.host.act('capture', v); return; }
     if (a === 'resetkeys') { s.keys = structuredClone(DEFAULT_KEYS); this.note = ''; this.host.changed('keys'); this.redraw(); return; } if (a === 'resetbuttons') { s.buttons = structuredClone(DEFAULT_BUTTONS); this.host.changed('buttons'); return; }
     this.host.act(a, v);
@@ -81,12 +83,17 @@ export class Screens {
     this.put('done', () => el(`<div class="veil"><div class="mid"><h2 class="head" style="font-size:${final ? 4.6 : 3.4}em">${final ? t('done.final') : t('done.region', tk(`region.${region}`))}</h2>${final ? `<p class="lead">${t('done.finalText')}</p>` : ''}<div class="stats">${st.map(([k, v]) => `<span>${t(k)}</span><b>${v}</b>`).join('')}</div>${final ? btn('menu', 'home', t('done.menu'), { main: true }) : btn('next', 'flame', t('done.next', tk(`region.${region + 1}`)), { main: true })}</div></div>`));
   }
   deeds(): void { this.put('deeds', () => { const d = this.host.data(); return el(`<div class="veil all"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 class="head">${t('title.deeds')} <span style="font:500 .5em 'Grenze'">${t('ach.count', DEEDS.filter((q) => d.deeds[q]).length, DEEDS.length)}</span></h2>${btn('title', 'back', t('set.back'))}</div><div class="scroll deeds">${DEEDS.map((q: Deed) => `<div class="deed${d.deeds[q] ? ' got' : ''}">${icon(d.deeds[q] ? 'deeds' : 'lock')}<span><b>${tk(`ach.${q}`)}</b>${tk(`ach.${q}.d`)}</span></div>`).join('')}</div></div>`); }); }
+  /** Graphics control: one step down, five bars, one step up, and the automatic choice. */
+  private power(): string {
+    const s = this.host.data().settings, now = this.host.power(), i = LEVELS.indexOf(now), auto = s.quality === 'auto', step = (d: -1 | 1, n: Key): string => { const q = LEVELS[i + d]; return `<button data-a="set" data-v="quality=${q ?? now}" aria-label="${t(n)}"${q ? '' : ' aria-disabled="true"'}>${d < 0 ? '\u2212' : '+'}</button>`; };
+    return `<div class="opt"><span>${t('set.quality')}</span><div class="power" role="group" aria-label="${t('set.quality')}">${step(-1, 'set.less')}<span class="bars${auto ? ' auto' : ''}">${LEVELS.map((q, k) => `<button data-a="set" data-v="quality=${q}" class="${k <= i ? 'on' : ''}" aria-pressed="${!auto && q === now}" aria-label="${t(`set.${q}` as Key)}"><i style="height:${30 + k * 17.5}%"></i></button>`).join('')}</span>${step(1, 'set.more')}<button class="aut" data-a="set" data-v="quality=auto" aria-pressed="${auto}">${t('set.auto')}</button></div></div><p class="note ok"><b>${t(`set.${now}` as Key)}.</b> ${t(`set.${now}.d` as Key)}</p>`;
+  }
   settings(back: string): void {
     this.put('settings', () => {
       const s = this.host.data().settings, D = defaultSettings(); void D; const opt = (n: string, c: string): string => `<div class="opt"><span>${n}</span>${c}</div>`, seg = (k: keyof Settings, l: [string, string][]): string => `<div class="seg" role="group">${l.map(([v, n]) => `<button data-a="set" data-v="${k}=${v}" aria-pressed="${String(s[k]) === v}">${n}</button>`).join('')}</div>`, rng = (k: keyof Settings, a: number, b: number, st: number, n: string): string => `<div class="rng"><input type="range" aria-label="${n}" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${String(s[k])}"><b>${this.fmt(k, Number(s[k]))}</b></div>`, on = (k: keyof Settings): string => seg(k, [['true', t('set.on')], ['false', t('set.off')]]);
       const slider = (n: Key, k: keyof Settings, a: number, b: number, st: number): string => opt(t(n), rng(k, a, b, st, t(n))); const daily = this.host.run()?.mode === 'daily'; let body = '';
       if (this.tab === 'play') body = `${daily ? '' : opt(t('set.difficulty'), seg('difficulty', (['ember', 'flame', 'ash'] as Difficulty[]).map((q) => [q, t(`diff.${q}` as Key)]))) + `<p class="note ok">${t(`diff.${s.difficulty}.d` as Key)}</p>`}${opt(t('set.lang'), seg('lang', [['en', 'English'], ['de', 'Deutsch']]).replace(`data-v="lang=${getLang()}" aria-pressed="false"`, `data-v="lang=${getLang()}" aria-pressed="true"`))}${this.host.touch ? '' : slider('set.sens', 'sens', 0.1, 3, 0.05)}${opt(t('set.invert'), on('invert'))}`;
-      else if (this.tab === 'view') body = `${opt(t('set.quality'), seg('quality', [['auto', t('set.auto')], ['low', t('set.low')], ['medium', t('set.medium')], ['high', t('set.high')]]))}${slider('set.brightness', 'brightness', 0.6, 1.6, 0.05)}${slider('set.fov', 'fov', 60, 110, 1)}${slider('set.shake', 'shake', 0, 1.5, 0.05)}${slider('set.bob', 'bob', 0, 1.5, 0.05)}${opt(t('set.flashes'), on('flashes'))}`;
+      else if (this.tab === 'view') body = `${this.power()}${slider('set.res', 'res', 0.5, 1, 0.05)}${opt(t('set.cap'), seg('cap', [['30', '30'], ['60', '60'], ['0', t('set.capOff')]]))}${opt(t('set.fps'), on('fps'))}${slider('set.brightness', 'brightness', 0.6, 1.6, 0.05)}${slider('set.fov', 'fov', 60, 110, 1)}${slider('set.shake', 'shake', 0, 1.5, 0.05)}${slider('set.bob', 'bob', 0, 1.5, 0.05)}${opt(t('set.flashes'), on('flashes'))}`;
       else if (this.tab === 'sound') body = `${this.host.muted() ? `<p class="note">${t('set.muted')}</p>` : ''}${slider('set.master', 'master', 0, 1, 0.02)}${slider('set.music', 'music', 0, 1, 0.02)}${slider('set.sfx', 'sfx', 0, 1, 0.02)}${opt(t('set.subs'), on('subs'))}`;
       else if (this.tab === 'touch') body = `${slider('set.sens', 'touchSens', 0.2, 3, 0.05)}${opt(t('set.autofire'), on('autofire'))}${slider('set.assist', 'assist', 0, 1, 0.05)}${btn('editbuttons', 'move', t('set.move'))}`;
       else body = `<div class="keys">${ACTIONS.map((a) => `<div class="keyrow"><span>${t(`act.${a}` as Key)}</span>${([0, 1] as const).map((i) => { const w = this.capture?.a === a && this.capture.i === i; return `<button data-a="bind" data-v="${a}:${i}" class="${w ? 'wait' : ''}">${w ? '\u2026' : s.keys[a][i] ? esc(label(s.keys[a][i])) : '\u2013'}</button>`; }).join('')}</div>`).join('')}</div><p class="note${this.capture && this.note === t('set.press') ? ' ok' : ''}">${this.note}</p>${btn('resetkeys', 'restart', t('set.reset'))}`;

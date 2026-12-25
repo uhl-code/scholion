@@ -49,10 +49,10 @@ export class Encounter {
     if (s.dark && this.t > 8 && d.region === 0) this.hint('dark'); if (s.bright && this.t > 22 && d.region === 0) this.hint('bright');
     this.boxes(dt); this[d.type](dt); this.spawner(dt); if (s.tick % 30 === 0) this.free();
   }
-  /** A walker that has been caught somewhere out of sight for a while comes from another side: no fight may hang on it. */
+  /** A walker that has been caught somewhere out of sight for a while comes from another side: no fight may hang on it, not even on a false lantern that waits in disguise on an island long left. */
   private free(): void {
-    const s = this.s, p = s.player.p; for (const e of s.foes) {
-      if (!e.alive || e.def.fly || e.def.heavy >= 99 || e.st !== St.Move || e.type === 'lurker' || e.type === 'stiller' || (e.type === 'falselantern' && e.mode === 0) || Math.hypot(e.x - e.wx, e.z - e.wz) > 0.8 || (Math.hypot(e.x - p.x, e.z - p.z) < 5 && Math.abs(e.y - p.y) < 1.5)) { e.wx = e.x; e.wz = e.z; e.wt = 0; continue; }
+    const s = this.s, p = s.player.p, last = s.foes.filter((e) => e.alive).length === 1; for (const e of s.foes) {
+      if (!e.alive || e.def.fly || e.def.heavy >= 99 || e.st !== St.Move || e.type === 'lurker' || e.type === 'stiller' || (e.type === 'falselantern' && e.mode === 0 && !last) || Math.hypot(e.x - e.wx, e.z - e.wz) > 0.8 || (Math.hypot(e.x - p.x, e.z - p.z) < 5 && Math.abs(e.y - p.y) < 1.5)) { e.wx = e.x; e.wz = e.z; e.wt = 0; continue; }
       const pit = Math.abs(e.y - p.y) >= 1.5 && Math.hypot(e.x - p.x, e.z - p.z) < 5; /* fallen off the pier, right below the player */ e.wt += 0.5; if (pit ? e.wt < 4 : e.wt < 8 || inView(s, e.x, e.y + 1, e.z, 0.9)) continue; const q = this.place(s.def.type === 'cross' ? `i${this.step}` : ''); e.wt = 4; if (q) { s.emit('vanish', e.x, e.y, e.z, 1, 0, e.type); e.x = e.px = e.wx = q.x; e.y = e.py = q.y; e.z = e.pz = e.wz = q.z; e.vx = e.vz = 0; e.wt = 0; e.st = St.Rise; e.t = 0; e.dur = e.def.rise; s.emit('spawn', e.x, e.y, e.z, e.def.rise, e.id, e.type); }
     }
   }

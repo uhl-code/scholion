@@ -15,7 +15,8 @@
     "e2e": "node tests/e2e/run.mjs",
     "package": "npm run build && node tools/package.mjs",
     "covers": "npm run build:qa && node tools/covers.mjs",
-    "videos": "npm run build:qa && node tools/video.mjs all"
+    "videos": "npm run build:qa && node tools/video.mjs all",
+    "trailer": "npm run build:qa && node tools/trailer.mjs all"
   },
   "dependencies": {
     "three": "^0.188.0",

@@ -41,7 +41,9 @@ From [ambientCG](https://ambientcg.com), all CC0 1.0 (public domain), scaled and
 | rock (colours changed) | Rock035 |
 | crag (colours changed) | Rock031 |
 
-Own work, drawn by `tools/textures.py`: ashlar, stone, parquet, leather, books.
+Own work, drawn by `tools/textures.py` and `tools/surfaces.py`: ashlar, stone, parquet, leather, cloth, books, the shared close-up grain.
+
+`tools/surfaces.py` also adds scratches, dents, moss, cracks and stains of our own to brass, iron, rust, bark, roof and plaster, and takes the height maps from the same CC0 materials.
 
 ## Platform
 
