@@ -94,17 +94,16 @@ test('M00-05a the app takes over the first paint without a jump', async ({ page,
         shifts.push((entry as unknown as { value: number }).value);
     }).observe({ type: 'layout-shift', buffered: true });
   });
-  // The script waits until the first paint has been measured.
-  let release = (): void => undefined;
-  const measured = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route('**/assets/index-*.js', async (route) => {
-    await measured;
-    await route.continue();
-  });
+  // The app waits until the first paint has been measured, on a page that has loaded: Firefox warns
+  // when Playwright's trace measures one before its stylesheet has arrived.
+  await page.route('**/assets/index-*.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: "addEventListener('start-app', () => import(`${import.meta.url}?late`));",
+    }),
+  );
 
-  await page.goto('/', { waitUntil: 'commit' });
+  await page.goto('/');
   const places = () =>
     page.evaluate(() =>
       ['header', 'header svg', 'header svg + span', 'main'].map((selector) => {
@@ -113,12 +112,11 @@ test('M00-05a the app takes over the first paint without a jump', async ({ page,
       }),
     );
   await expect(page.getByRole('banner').getByText(APP_NAME, { exact: true })).toBeVisible();
-  // `document.fonts.ready` waits for the script too, so this names the typeface of the bar.
-  await page.evaluate(() => document.fonts.load("500 15px 'Atkinson Hyperlegible Next'"));
+  await page.evaluate(() => document.fonts.ready);
   const painted = await places();
   expect(painted.flat()).not.toContain(undefined);
 
-  release();
+  await page.evaluate(() => dispatchEvent(new Event('start-app')));
   await expectLanguage(page, 'de', 'ltr');
   await page.evaluate(() => document.fonts.ready);
   expect(await places()).toEqual(painted);
@@ -153,18 +151,22 @@ test('M00-05a a language that does not load leaves the bar and the page in their
   await expectReload(page, page.getByRole('button', { name: 'Reload the page' }));
 });
 
-for (const cause of ['no language arrives', 'its script does not arrive'] as const) {
+for (const cause of ['no language arrives', 'the app does not start'] as const) {
   test(`M00-05a the page says so when ${cause}`, async ({ page }) => {
     if (cause === 'no language arrives') await breakLanguages(page);
-    // Never answered: a request that is still open when the connection has long gone.
-    else await page.route('**/assets/index-*.js', () => undefined);
-    await page.goto('/', { waitUntil: 'commit' });
+    // For the page the same as a script that never arrives. An open request would also keep the
+    // page from loading, and Playwright's WebKit then draws no frame of it
+    // (docs/roadmap/M00-foundation.md, M00-07).
+    else
+      await page.route('**/assets/index-*.js', (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: '' }),
+      );
+    await page.goto('/');
     const message = page.getByRole('alert');
-    if (cause === 'its script does not arrive') {
+    if (cause === 'the app does not start') {
       await expect(page.getByRole('banner')).toBeVisible();
       await expect(message).toBeHidden();
-      // Ten seconds later. Playwright's WebKit draws no frame before the script has arrived, so
-      // nobody would see it there (docs/roadmap/M00-foundation.md, M00-07).
+      // Ten seconds later.
       await page.evaluate(() => {
         for (const animation of document.getAnimations()) animation.finish();
       });
@@ -180,8 +182,6 @@ for (const cause of ['no language arrives', 'its script does not arrive'] as con
     expect(text?.width).toBeGreaterThan(Math.min(280, width));
     await expectNoAxeViolations(page);
 
-    // Firefox warns about the open request that a click would end, and the link is the same.
-    if (cause === 'its script does not arrive') return;
     await expectReload(page, message.getByRole('link', { name: 'neu laden' }));
   });
 }
