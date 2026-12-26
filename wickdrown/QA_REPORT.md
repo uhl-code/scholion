@@ -1,6 +1,6 @@
 # QA report
 
-State of 2026-12-25. "Pass" means that an automated check or a measurement backs it; the check is named. Everything ran in Chromium in a container without a graphics card. What that cannot show is under "Not verified".
+State of 2026-12-26. "Pass" means that an automated check or a measurement backs it; the check is named. Everything ran in Chromium in a container without a graphics card. What that cannot show is under "Not verified".
 
 Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 
@@ -15,7 +15,7 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | Relative paths | pass | runs under a sub path (`production`) |
 | Works in Chrome and Edge | Chrome's engine: pass, Edge: not run | all browser checks; Edge uses the same engine |
 | Works in Safari | not verified | nothing Chromium-only is required, but it was never opened there |
-| 4 GB Chromebook runs smoothly | not verified | Low level: at most 118 draw calls and 304k triangles, and Very low is cheaper still; memory about 60 MB of script heap |
+| 4 GB Chromebook runs smoothly | not verified | Low level: at most 118 draw calls and 303k triangles, and Very low is cheaper still; memory about 60 MB of script heap |
 | No other requests, no analytics, no CDN | pass | only the CrazyGames SDK is requested (`production`) |
 | No debug access, no console output | pass | `production` |
 
@@ -53,13 +53,13 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | Requirement | Result | Evidence |
 |---|---|---|
 | 1920x1080, 800x1200, 800x800 PNG, title only, no border | pass | drawn by `tools/covers.mjs`, looked at in full and small size |
-| 15 to 20 s, ≤ 50 MB, silent, no cursor, no bars, cover first | pass | 1920x1080 and 1080x1620, 17.95 s, 60 fps, 31.7 and 30.1 MB, no audio track |
+| 15 to 20 s, ≤ 50 MB, silent, no cursor, no bars, cover first | pass | 1920x1080 and 1080x1620, 17.95 s, 60 fps, 43.9 and 44.1 MB, no audio track |
 
 ## Demands of the brief
 
 | Demand | Result | Evidence |
 |---|---|---|
-| Medium: < 150 draw calls, < 400k triangles | pass | at most 120 calls and 326k triangles in all 20 arenas (`performance-medium`) |
+| Medium: < 150 draw calls, < 400k triangles | pass | at most 120 calls and 322k triangles in all 20 arenas (`performance-medium`) |
 | Graphics can be turned up and down | pass | five levels, resolution, frame cap, counter, Automatic (`power`, `tests/unit/power.test.ts`) |
 | Same game at 30, 60 and 144 fps | pass | `endless` |
 | 30 minutes of endless without memory growth | pass | `endless`, simulated time |
@@ -77,13 +77,13 @@ Time per picture in software drawing, median of four arenas, in milliseconds. Th
 
 | Level | Before | Now |
 |---|---|---|
-| Very low | – | 60 to 78 |
-| Low | 51 to 77 | 67 to 105 |
-| Medium | 115 to 204 | 123 to 240 |
-| High | 127 to 227 | 203 to 343 |
-| Ultra (never chosen by itself) | – | 280 to 627 |
+| Very low | – | 53 to 76 |
+| Low | 52 to 77 | 67 to 102 |
+| Medium | 106 to 205 | 115 to 234 |
+| High | 127 to 226 | 201 to 346 |
+| Ultra (never chosen by itself) | – | 277 to 627 |
 
-The finer graphics make Low about a third and Medium about 15 percent more expensive. Very low costs about what Low did before, and Automatic steps down to it when needed.
+The finer graphics make Low about 30 percent, Medium about 15 percent and High about 50 percent more expensive. Very low costs about what Low did before, and Automatic steps down to it when needed.
 
 ## Trailer
 
