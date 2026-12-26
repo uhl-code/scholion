@@ -96,3 +96,19 @@ Aim: more detail close up, without making the lower levels slower or the game to
 | Pattern on the colossus repeats like fabric | bark at more than twice the size |
 | Cover seen large: grass and splinters float in the sky | they lay on the invisible walls around the arena; each small thing now rests on a floor that can be seen, or is left out (`tests/unit/litter.test.ts`) |
 | Tip of an antler cut off from the colossus | thicker twigs |
+
+## Round 12: hands and story
+
+Looked at in a separate picture from five sides, in the game with several weapons, and at 960x540, 390x844, 844x390 and 768x1024.
+
+| Seen | Done |
+|---|---|
+| Left hand looks deformed | new: real bone lengths, knuckles in an arc, fingers of different length closed round the handle of the lantern |
+| Right hand is a left hand | new: thumb on the inner side, index finger on the trigger, three fingers round the grip |
+| Gloves look like bare skin | darker leather, worn knuckles, strap with buckle, folds at the cuff |
+| Held upright, a phone shows almost nothing of the hands | wider view for hands and weapon there |
+| Nobody learns what happened to the sun | opening scene, a sentence for each fight, a paragraph for each region, daylight at the end |
+| First version of the daylight: everything white | darker sky, less fog, weaker rays |
+| A strip of cloth hangs in front of the heart of the colossus far away | the heart lies in front of it |
+| Upright phone: name of the goal lies over the bars | it stands below them |
+| Upright phone: explanations on "How to play" lie on top of each other | rows grow with their text; `screens` now looks for it |

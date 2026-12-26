@@ -4,11 +4,11 @@
 // It is no submission video: CrazyGames wants those silent and 15 to 20 seconds long (tools/video.mjs).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { bare, enter, plan, shoot, skipTo, start } from './film.mjs';
+import { bare, enter, plan, shoot, skipTo, start, tale } from './film.mjs';
 const DIR = 'test-output/trailer', W = 1920, H = 1080, BEAT = (60 * 60) / 84; mkdirSync(DIR, { recursive: true });
-/** One row per cut; `b`: length in beats (84 a minute, 42 make 30 seconds). `cam` is a free camera from one place to another. */
+/** One row per cut; `b`: length in beats (84 a minute, 42 make 30 seconds). `cam` is a free camera from one place to another, `tale` a part of the opening scene in seconds. */
 const CUTS = [
-  { b: 6, k: 0, cam: [[-0.6, 1.5, 21, -0.33, 0.2, -0.92, 54], [0.4, 1.0, 16.5, -0.36, 0.25, -0.9, 47]] },
+  { b: 6, k: 0, tale: [3.7, 9.5] },
   { b: 6, k: 0, hands: true, cam: [[0, 1.85, 32, -0.12, 0.03, -0.99, 74], [-0.2, 1.8, 26.5, -0.26, 0.1, -0.96, 74]] },
   { b: 2, k: 0, slots: ['snapwick', 'scattercoal'], from: 22, to: 60 },
   { b: 2, k: 3, slots: ['tinderfork', 'snapwick'], from: 10, to: 60 },
@@ -32,10 +32,11 @@ const WORDS = [
   { logo: true, from: 37.5, to: 42, y: 0.42 }, { text: 'Keep the light alive.', from: 38.8, to: 42, y: 0.66, small: true },
 ];
 const [cmd, a] = process.argv.slice(2), dir = (i) => `${DIR}/${String(i).padStart(2, '0')}`;
-if (cmd === 'plan') { const c = CUTS[+a]; if (!c.cam) { const { page, done } = await start(320, 180), best = await plan(page, { ...c, seeds: [5, 9, 16, 23, 31] }); writeFileSync(`${dir(a)}.plan.json`, JSON.stringify(best)); console.log(a, best); await done(); } }
+if (cmd === 'plan') { const c = CUTS[+a]; if (!c.cam && !c.tale) { const { page, done } = await start(320, 180), best = await plan(page, { ...c, seeds: [5, 9, 16, 23, 31] }); writeFileSync(`${dir(a)}.plan.json`, JSON.stringify(best)); console.log(a, best); await done(); } }
 if (cmd === 'shoot') {
   const c = CUTS[+a], t = Date.now(), { page, done, errs } = await start(W, H), step = Number(process.env.STEP ?? 1); let heard;
-  if (c.cam) { await enter(page, { ...c, slots: ['snapwick'] }, 5); await page.evaluate(() => { const W = window.wd; W.idle(); W.skip(1.5); W.g.state = 'load'; }); await bare(page); await shoot(page, dir(a), c.n, { cam: c.cam, hands: !!c.hands, step }); heard = []; }
+  if (c.tale) { await enter(page, { ...c, slots: ['snapwick'] }, 5); heard = await tale(page, dir(a), c.n, c.tale, step); }
+  else if (c.cam) { await enter(page, { ...c, slots: ['snapwick'] }, 5); await page.evaluate(() => { const W = window.wd; W.idle(); W.skip(1.5); W.g.state = 'load'; }); await bare(page); await shoot(page, dir(a), c.n, { cam: c.cam, hands: !!c.hands, step }); heard = []; }
   else { const p = JSON.parse(readFileSync(`${dir(a)}.plan.json`, 'utf8')); await enter(page, c, p.seed); await skipTo(page, p.at); heard = await shoot(page, dir(a), c.n, { step }); }
   writeFileSync(`${dir(a)}.heard.json`, JSON.stringify(heard)); console.log(a, `${c.n} pictures in ${((Date.now() - t) / 1000).toFixed(0)} s, ${heard.length} sounds`, errs.length ? errs : 'ok'); await done();
 }

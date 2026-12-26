@@ -1,6 +1,6 @@
 # Wickdrown
 
-A first-person shooter for the browser. The sun has been drunk. You carry the last lantern, and its light is ammunition, armour and bait at once: with much light you see far and everything sees you, in the dark you hit harder and are hit first.
+A first-person shooter for the browser. The sun has been drunk. You carry the last lantern, and its light is ammunition, armour and bait at once: with much light you see far and everything sees you, in the dark you hit harder but see little.
 
 20 encounters in four regions, four bosses, ten kinds of enemy, six weapons, 34 upgrades, an endless mode and a daily challenge. Desktop and mobile, English and German.
 
@@ -68,6 +68,8 @@ npm run e2e
 |---|---|
 | `production` | size, number of files, relative paths, no debug access, no console output, no foreign requests |
 | `power` | the graphics control: all five steps, resolution, frame cap, counter, Automatic, what is saved |
+| `story` | the opening: once, to be left at any time, no gameplay for the platform; sentences of the fights, daylight at the end |
+| `help` | the page on how to play and the hints: own keys, thumbs on a phone, way there and back |
 | `flow` | first click, keys, pointer lock lost and refused, tab switch, lost graphics context, death and restart, rebinding, daily challenge, long frames |
 | `keys`, `touch` | every action with real keys, mouse and fingers |
 | `sdk` | order of the SDK calls, missing or late SDK, muted audio, saves |

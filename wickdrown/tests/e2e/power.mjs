@@ -1,11 +1,11 @@
 // The graphics control: every step works without an error, is remembered, and resolution and frame cap do what they say.
-import { browser, open, Report, serve } from './lib.mjs';
+import { begin, browser, open, Report, serve } from './lib.mjs';
 const R = new Report('power'), s = await serve('dist-qa'), b = await browser(), LEVELS = ['lowest', 'low', 'medium', 'high', 'ultra'];
 const { page, errs } = await open(b, s.url, { ctx: { viewport: { width: 480, height: 270 } }, save: JSON.stringify({ v: 2, stamp: 1, tier: 'medium', settings: { lang: 'en' } }) });
 const show = () => page.evaluate(() => { window.wd.g.screens.settings('title'); document.querySelector('[data-a=tab][data-v=view]').click(); });
 const now = () => page.evaluate(() => { const g = window.wd.g; return { p: g.power(), q: g.store.data.settings.quality, bars: document.querySelectorAll('.bars .on, .bars [class~=on]').length, w: g.stage.gfx.r.domElement.width, rw: g.stage.gfx.rw, text: document.querySelector('.power')?.parentElement?.textContent ?? '' }; });
 const press = (n) => page.evaluate((n) => { const l = [...document.querySelectorAll('.power button')]; (n < 0 ? l[0] : n > 0 ? l[l.length - 2] : l[l.length - 1]).click(); }, n);
-await page.click('[data-a=start]'); await page.evaluate(() => { const S = window.wd.g.stage; window.__n = 0; const f = S.frame.bind(S); S.frame = (...a) => { window.__n++; if (window.__real) f(...a); }; }); await show();
+await begin(page); await page.evaluate(() => { const S = window.wd.g.stage; window.__n = 0; const f = S.frame.bind(S); S.frame = (...a) => { window.__n++; if (window.__real) f(...a); }; }); await show();
 R.ok((await now()).q === 'auto', 'starts on Automatic');
 for (let i = 0; i < 4; i++) await press(-1); let a = await now(); R.ok(a.p === 'lowest' && a.q === 'lowest', `minus leads down to the lowest step (${a.p})`); const seen = [], sizes = [];
 for (let i = 0; i < LEVELS.length; i++) { await page.evaluate(async () => { window.__real = true; await new Promise((r) => setTimeout(r, 60)); window.wd.g.advance(1 / 60); window.__real = false; }); a = await now(); seen.push(a.p); sizes.push(a.rw); await press(1); }

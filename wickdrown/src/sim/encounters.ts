@@ -99,7 +99,7 @@ export class Encounter {
         return L.start; };
       if (this.step === 0) { if (this.openT > 0.4) this.hint('move'); if (this.openT > 1.6) { this.step = 1; const e = this.add('husk', front(10, 0)); if (e) e.seen = true; this.openT = 0; } }
       else if (this.step === 1) { if (this.openT > 0.8) this.hint('fire'); if (this.killed >= 1) { this.hint('embers'); this.step = 2; this.openT = 0; } }
-      else if (this.step === 2) { if (this.openT > 2.2 && this.openT - dt <= 2.2) { this.add('husk', front(11, 3)); this.add('husk', front(11, -3)); this.hint('dash'); } if (this.openT > 3 && this.killed >= 3) { this.step = 3; this.openT = 0; this.hint('beacon'); s.gain(25); } }
+      else if (this.step === 2) { if (this.openT > 2.2 && this.openT - dt <= 2.2) { this.add('husk', front(11, 3)); this.add('husk', front(11, -3)); this.hint('dash'); } if (this.openT > 3 && this.killed >= 3) { this.step = 3; this.openT = 0; this.key = 'great'; this.hint('beacon'); s.gain(25); } }
       else if (this.step === 3 && b) { this.mark(0, b.x, b.y + 1.4, b.z, 'beacon', b.fuel / b.need); this.goal.set(b.x, b.y, b.z); if (b.lit) { this.step = 4; this.next = 3.2; s.emit('reveal', b.x, b.y, b.z); this.killed = 0; this.key = 'waves'; this.hint('reveal'); } else if (this.openT > 9 && s.count() < 2) { this.add('husk'); this.openT = 4; } }
       this.have = 0; return;
     }
@@ -112,11 +112,12 @@ export class Encounter {
   kindle(dt: number): void {
     const s = this.s, p = s.player.p; let lit = 0, near: Beacon | null = null, nd = 1e9;
     s.beacons.forEach((b, i) => { if (b.lit) { lit++; return; } const l = Math.hypot(b.x - p.x, b.z - p.z), wet = s.water > b.y + 0.2; this.mark(i, b.x, b.y + 1.4, b.z, 'beacon', b.fuel / b.need); if (l < nd && !wet) { nd = l; near = b; } if (b.fuel >= b.need) { if (l < 15) b.catching += dt; if (b.catching > 17) this.light(b); } });
-    this.need = s.beacons.length; this.have = lit; const f = s.beacons.reduce((a, b) => a + (b.lit ? 1 : 0.35 * sat(b.fuel / b.need) + 0.6 * sat(b.catching / 17)), 0); this.progress = f / Math.max(1, this.need); const g = near as Beacon | null; if (g) this.goal.set(g.x, g.y, g.z);
+    this.need = s.beacons.length; this.have = lit; const f = s.beacons.reduce((a, b) => a + (b.lit ? 1 : 0.35 * sat(b.fuel / b.need) + 0.6 * sat(b.catching / 17)), 0); this.progress = f / Math.max(1, this.need); const g = near as Beacon | null; if (g) this.goal.set(g.x, g.y, g.z); if (this.t > 1.6) this.hint('kindle'); this.key = g && g.fuel >= g.need && nd < 15 ? 'catch' : 'kindle';
     if (s.def.region === 2) { this.shuf += dt; if (this.shuf > 21) { this.shuf = 0; this.shuffle(); } } if (lit >= this.need) this.finish();
   }
   private light(b: Beacon): void { const s = this.s; b.lit = true; s.emit('beaconlit', b.x, b.y, b.z); for (let i = 0; i < 6; i++) s.ember(b.x, b.y + 1.6, b.z, 5); s.burst(b.x, b.y, b.z, 7, 30, 1.2, 'beacon'); }
   hold(dt: number): void {
+    if (this.t > 1.6) this.hint('hold');
     const s = this.s, p = s.player.p, b = s.beacons[Math.min(this.step, s.beacons.length - 1)]; if (!b) { this.finish(); return; } const T = s.def.time ?? 60, l = Math.hypot(b.x - p.x, b.z - p.z); this.need = Math.min(s.def.count, s.beacons.length); this.have = this.step; this.mark(0, b.x, b.y + 1.4, b.z, 'beacon', this.progress); this.goal.set(b.x, b.y, b.z);
     let foes = 0; for (const e of s.foes) if (e.alive && e.st !== St.Rise && !e.def.fly && Math.hypot(e.x - b.x, e.z - b.z) < 3) foes++; b.active = l < 7.5 && Math.abs(p.y - b.y) < 4;
     if (b.active) b.fuel += (dt / T) * (foes ? 0.35 : 1); /* enemies in the circle slow it, but never stop it: no stalemate */ else if (!b.active) b.fuel = Math.max(Math.floor(b.fuel * 4 + 1e-6) / 4, b.fuel - (dt / T) * 0.25); /* quarters stay */ this.progress = sat(b.fuel); if (b.active && s.tick % 60 === 0 && s.player.light < 60) s.gain(4); // its circle keeps the lantern alive
@@ -147,7 +148,7 @@ export class Encounter {
   escort(dt: number): void {
     const s = this.s, w = s.wisp, p = s.player.p, l = Math.hypot(w.x - p.x, w.z - p.z); w.px = w.x; w.py = w.y; w.pz = w.z; this.mark(0, w.x, w.y + 0.9, w.z, 'wisp', w.glow / 100); this.goal.set(w.x, p.y, w.z);
     let foes = 0; for (const e of s.foes) if (e.alive && e.st !== St.Rise && Math.hypot(e.x - w.x, e.z - w.z) < 2.3) foes++; const stops = [0.28, 0.56, 0.82], stop = stops[this.station]; this.need = 0;
-    if (w.glow <= 0) { this.key = 'wispout'; } else { this.key = 'escort'; w.glow = Math.min(100, w.glow + dt * (foes ? 0 : 3));
+    if (this.t > 1.6) this.hint('escort'); if (w.glow <= 0) { this.key = 'wispout'; this.hint('wispout'); } else { this.key = 'escort'; w.glow = Math.min(100, w.glow + dt * (foes ? 0 : 3));
       if (this.wait > 0) { if (l < 14) this.wait -= dt; } else if (l < 10.5 && !foes) { w.s += dt * (l < 5 ? 2.1 : 1.7); if (stop !== undefined && w.s > this.pathLen * stop) { this.station++; this.wait = 13; s.emit('stage', w.x, w.y, w.z, this.station, 0, 'station'); } } }
     const a = this.at(w.s); w.x = a.x; w.z = a.z; w.y = a.y + 1.35 + Math.sin(this.t * 1.7) * 0.16; this.progress = sat(w.s / (this.pathLen - 1)); if (s.tick % 24 === 0) s.nav.flow(s.flowG, w.x, w.z); if (w.glow > 0 && l < 5 && s.tick % 60 === 0) s.gain(2); if (w.s >= this.pathLen - 1) this.finish();
   }
@@ -160,7 +161,7 @@ export class Encounter {
     const s = this.s, p = s.player.p, q = this.quota(), island = s.level.path[this.step + 1]; this.have = Math.min(q, this.killed); this.need = q; this.progress = (this.step + sat(this.killed / Math.max(1, q)) * 0.7) / 3; void dt;
     if (this.killed < q) { this.key = 'cross'; const c = s.level.path[this.step]; let n: Enemy | null = null; for (const e of s.foes) if (e.alive) n = e; if (n) this.goal.set(n.x, n.y, n.z); else if (c) this.goal.set(c.x, c.y, c.z); return; }
     // The way is free. In the archive a lamp must be lit first, then the bridge stands for a while.
-    this.key = 'bridge'; const lamp = s.beacons[this.step]; if (s.level.region === 2 && lamp) { if (lamp.hold <= 0 && !this.bridge.includes(this.step)) { this.mark(1, lamp.x, lamp.y + 1.2, lamp.z, 'beacon', lamp.fuel / lamp.need); this.goal.set(lamp.x, lamp.y, lamp.z); this.hint('bridge'); } } else if (!this.bridge.includes(this.step)) this.raise(this.step);
+    this.key = 'bridge'; const lamp = s.beacons[this.step]; if (s.level.region === 2 && lamp) { if (lamp.hold <= 0 && !this.bridge.includes(this.step)) { this.mark(1, lamp.x, lamp.y + 1.2, lamp.z, 'beacon', lamp.fuel / lamp.need); this.goal.set(lamp.x, lamp.y, lamp.z); this.key = 'crosslamp'; this.hint('bridge'); } } else if (!this.bridge.includes(this.step)) this.raise(this.step);
     if (island) { if (this.bridge.includes(this.step)) { this.mark(0, island.x, island.y + 1.6, island.z, 'goal'); this.goal.set(island.x, island.y, island.z); } const from = s.level.path[this.step], l = Math.hypot(island.x - p.x, island.z - p.z);
       // Anywhere on the next island counts, so that nobody stands there while the way back dissolves.
       if ((l < 6.5 || (l < 10.8 && from && Math.abs(island.y - p.y) < 1.2 && Math.hypot(from.x - p.x, from.z - p.z) > l + 5)) && Math.abs(island.y - p.y) < 3) { this.raise(this.step); this.step++; this.killed = 0; this.next = 1; /* the way back stays, so that nobody is cut off */ if (this.step >= 3) { this.finish(); return; } s.emit('stage', p.x, p.y, p.z, this.step); } }
@@ -204,11 +205,11 @@ export class Encounter {
   onBoxShot(b: MovingBox): void { if (b.def.kind === 'crate' && b.on) { b.on = false; b.solid = false; this.s.navDirty = true; this.s.emit('crate', b.x, b.y, b.z); this.s.ember(b.x, b.y, b.z, 6); this.s.ember(b.x, b.y, b.z, 6); } }
   private rewisp(): void { const w = this.s.wisp; w.glow = 45; this.s.emit('beaconlit', w.x, w.y - 1, w.z); }
   private feed(b: Beacon, dmg: number): void {
-    const s = this.s, t = s.def.type; if (!b.active || b.lit || s.water > b.y + 0.4) return;
+    const s = this.s, t = s.def.type; if (s.water > b.y + 0.4 && !b.lit) this.hint('wet'); if (!b.active || b.lit || s.water > b.y + 0.4) return;
     if (t === 'cross' || (t === 'boss' && s.def.boss === 'index')) { if (b.hold > 0) return; b.fuel += Math.max(4, dmg * 0.7); s.emit('feed', b.x, b.y + 1.2, b.z, b.fuel / b.need); if (b.fuel >= b.need) { b.fuel = 0; b.hold = t === 'cross' ? 15 : 10; s.emit('beaconlit', b.x, b.y, b.z, 1); if (t === 'cross') { const i = s.beacons.indexOf(b); if (i === this.step && this.killed >= this.quota()) this.raise(i); else b.hold = 0; } } return; }
     if (t !== 'kindle' && !(t === 'boss' && this.giant?.phase === 3) && !s.def.opening) return;
     if (s.def.opening && this.step < 3) return; if (b.fuel >= b.need) return;
-    b.fuel = Math.min(b.need, b.fuel + Math.max(2, dmg * 0.3)); s.emit('feed', b.x, b.y + 1.2, b.z, b.fuel / b.need); if (b.fuel >= b.need) { if (t === 'kindle') { s.emit('catch', b.x, b.y, b.z); this.next = 0.2; } else this.light(b); }
+    b.fuel = Math.min(b.need, b.fuel + Math.max(2, dmg * 0.3)); s.emit('feed', b.x, b.y + 1.2, b.z, b.fuel / b.need); if (b.fuel >= b.need) { if (t === 'kindle') { s.emit('catch', b.x, b.y, b.z); this.hint('catch'); this.next = 0.2; } else this.light(b); }
   }
   /** Shots that miss enemies may hit bells, beacons, the wisp. Returns true when something took the shot. */
   onShot(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number, dmg: number): boolean {

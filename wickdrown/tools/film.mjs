@@ -16,7 +16,7 @@ export async function start(w, h, begin = true) {
   if (begin) await page.click('[data-a=start]'); return { page, errs, done: async () => { await b.close(); s.close(); } };
 }
 export const bare = (page) => page.evaluate(() => { document.querySelectorAll('#hud,.screen,#title,#touch,#black').forEach((q) => { q.style.display = 'none'; }); });
-export const enter = async (page, c, seed) => { await page.evaluate(async ([c, seed]) => { const W = window.wd; await W.goto(c.k, { slots: c.slots, seed, up: { longwick: 1 } }); W.bot('average', seed); W.god(true); window.__view.y = null; W.g.state = 'play'; const V = W.g.stage.vm.cam; if (innerHeight > innerWidth) { V.fov = 76; V.updateProjectionMatrix(); } }, [c, seed]); await bare(page); };
+export const enter = async (page, c, seed) => { await page.evaluate(async ([c, seed]) => { const W = window.wd; await W.goto(c.k, { slots: c.slots, seed, up: { longwick: 1 } }); W.bot('average', seed); W.god(true); window.__view.y = null; W.g.state = 'play'; }, [c, seed]); await bare(page); };
 /** Finds the best `sec` seconds of a shot over several seeds: enemies in view, kills, the boss. */
 export async function plan(page, c) {
   let best = null;
@@ -36,6 +36,15 @@ export async function shoot(page, out, N, { cam = null, step = 1, from = 0, hand
       return draw ? S.gfx.canvas.toDataURL('image/jpeg', 0.95) : '';
     }, [i, N, draw, cam, hands]);
     if (draw && i >= from) writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(u.slice(u.indexOf(',') + 1), 'base64'));
+  } return page.evaluate(() => { const h = window.__heard; window.__heard = []; window.__at = -1; return h; });
+}
+/** Draws a part of the opening scene, from one second of it to another, in N pictures. */
+export async function tale(page, out, N, [from, to], step = 1) {
+  rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
+  await page.evaluate((from) => { const g = window.wd.g, S = g.stage; g.pilot = null; g.lead = true; g.told = 0; S.day = 1; S.rise = { up: 0, drink: 0 }; g.screens.story(); g.state = 'story'; window.__draw = false; for (let t = 0; t < from; t += 1 / 60) g.advance(1 / 60); g.told = from; g.state = 'load'; window.__heard = []; }, from); await bare(page);
+  for (let i = 0; i < N; i++) {
+    const draw = i % step === 0, u = await page.evaluate(([i, d, draw]) => { const g = window.wd.g; window.__at = i; window.__draw = draw; g.state = 'story'; g.advance(d); if (g.state === 'story') g.state = 'load'; return draw ? g.stage.gfx.canvas.toDataURL('image/jpeg', 0.95) : ''; }, [i, (to - from) / N, draw]);
+    if (draw) writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(u.slice(u.indexOf(',') + 1), 'base64'));
   } return page.evaluate(() => { const h = window.__heard; window.__heard = []; window.__at = -1; return h; });
 }
 export const skipTo = (page, n) => page.evaluate((n) => { const g = window.wd.g; for (let i = 0; i < n; i++) g.advance(1 / 60); g.state = 'load'; }, n);

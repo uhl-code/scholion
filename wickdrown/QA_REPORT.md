@@ -11,11 +11,11 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | Requirement | Result | Evidence |
 |---|---|---|
 | Initial download ≤ 50 MB, ≤ 20 MB for the mobile homepage | pass | about 4 MB until the title (`production`); the whole game stays below 20 MB, so it fits under any reading |
-| Total ≤ 250 MB, ≤ 1500 files | pass | 17.5 MB, 100 files; `game.zip` 12.2 MB |
+| Total ≤ 250 MB, ≤ 1500 files | pass | 18.8 MB, 101 files; `game.zip` 12.9 MB |
 | Relative paths | pass | runs under a sub path (`production`) |
 | Works in Chrome and Edge | Chrome's engine: pass, Edge: not run | all browser checks; Edge uses the same engine |
 | Works in Safari | not verified | nothing Chromium-only is required, but it was never opened there |
-| 4 GB Chromebook runs smoothly | not verified | Low level: at most 118 draw calls and 303k triangles, and Very low is cheaper still; memory about 60 MB of script heap |
+| 4 GB Chromebook runs smoothly | not verified | Low level: at most 119 draw calls and 313k triangles, and Very low is cheaper still; memory about 60 MB of script heap |
 | No other requests, no analytics, no CDN | pass | only the CrazyGames SDK is requested (`production`) |
 | No debug access, no console output | pass | `production` |
 
@@ -23,7 +23,7 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 
 | Requirement | Result | Evidence |
 |---|---|---|
-| At most one click to play | pass | `flow`, `touch` |
+| At most one click to play | pass, with a scene in between | the first click starts an opening of 19 s which any key, click or tap ends; from the second time on the click leads straight into play (`story`, `touch`) |
 | Legible in all iframe sizes, from 800x450 to 1920x1080 | pass | `screens`: every screen, English and German, no text below 12 px, nothing cut off |
 | Mouse, keyboard and touch are complete | pass | `keys`: every key, mouse button and wheel with real events. `touch`: three fingers at once, all buttons, interrupted touch |
 | Touch by device type of the platform, not by detection | pass | `sdk`: a laptop with a touch screen keeps mouse and keyboard |
@@ -59,10 +59,12 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 
 | Demand | Result | Evidence |
 |---|---|---|
-| Medium: < 150 draw calls, < 400k triangles | pass | at most 120 calls and 322k triangles in all 20 arenas (`performance-medium`) |
+| Medium: < 150 draw calls, < 400k triangles | pass | at most 121 calls and 333k triangles in all 20 arenas (`performance-medium`) |
 | Graphics can be turned up and down | pass | five levels, resolution, frame cap, counter, Automatic (`power`, `tests/unit/power.test.ts`) |
+| Everything a player needs is explained | pass | page "How to play" and hints, with the player's own keys (`help`, `tests/unit/help.test.ts`) |
+| The story is told in the game | pass | opening, a sentence for each fight, a paragraph for each region, daylight at the end, English and German (`story`, `tests/unit/story.test.ts`) |
 | Same game at 30, 60 and 144 fps | pass | `endless` |
-| 30 minutes of endless without memory growth | pass | `endless`, simulated time |
+| 30 minutes of endless without memory growth | pass | `endless`, simulated time: 56.2 MB after 8 minutes, 50.6 after 30, and 121 then 124 shapes on the graphics card. One run of 60 minutes: 56.4 to 58.4 MB, no growth after minute 15 |
 | Lost pointer lock, refused lock, tab switch, lost WebGL context | pass | `flow` |
 | Restart after death within 2 s | pass | 1.15 s fade and about 0.1 s of work |
 | Sound does not clip, loudness even | pass by measurement | -13.6 to -15.3 dB, peak 0.72, no clipped samples (`sound`) |
@@ -116,7 +118,7 @@ Found in the same pass: pressing pause twice quickly led back into the pause, an
 
 ### Laptop (5 minutes)
 
-1. Start as described in `README.md`. Click the button: are you in the game at once?
+1. Start as described in `README.md` (a private window counts as a first visit). Click the button: is the opening clear, and does any key end it?
 2. Walk, look, shoot, dash with Shift, flare with the right button. Does the mouse feel direct?
 3. Play the first encounter. Is it bright enough? Does it stay smooth?
 4. **Listen**: do shots, steps and music fit together? Is anything shrill or too loud?

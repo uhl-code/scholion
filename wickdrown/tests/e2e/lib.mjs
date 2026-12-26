@@ -16,6 +16,11 @@ export async function open(b, url, o = {}) {
   page.on('request', (q) => { const u = q.url(); if (!u.startsWith(url) && !u.startsWith('blob:') && !u.startsWith('data:')) outside.push(u); }); page.on('console', (m) => { const s = m.text(); if (o.anyConsole ? !quiet(s) : (m.type() === 'error' || m.type() === 'warning') && !quiet(s)) errs.push(`[${m.type()}] ${s.slice(0, 400)}`); }); page.on('pageerror', (e) => errs.push(`[pageerror] ${e.message} ${(e.stack ?? '').slice(0, 300)}`));
   if (o.init) await page.addInitScript(o.init); if (o.save) await page.addInitScript((s) => { if (!localStorage.getItem('wickdrown')) localStorage.setItem('wickdrown', s); }, o.save); await page.goto(url + (o.query ?? '')); if (!o.raw) await page.waitForFunction(() => window.wd && window.wd.state === 'title', null, { timeout: 90000 }); return { ctx, page, errs, outside };
 }
+/** From the title into play: the first time the opening scene comes in between, and any key or a tap ends it. */
+export async function begin(page, tap = false) {
+  await (tap ? page.tap('[data-a=start]') : page.click('[data-a=start]')); await page.waitForFunction(() => ['story', 'play', 'reward', 'wake'].includes(window.wd.state), null, { timeout: 60000 }); if ((await page.evaluate(() => window.wd.state)) !== 'story') return;
+  await page.waitForFunction(() => window.wd.state !== 'story' || window.wd.g.told > 0.8, null, { timeout: 60000 }); if ((await page.evaluate(() => window.wd.state)) === 'story') await (tap ? page.touchscreen.tap(60, 60) : page.keyboard.press('KeyX')); await page.waitForFunction(() => window.wd.state !== 'story');
+}
 export const SIZES = [[800, 450], [821, 462], [907, 510], [1077, 606], [1216, 684], [1280, 720], [1366, 768], [1536, 864], [1920, 1080], [1080, 607]];
 /** Collects results of one check file and ends the process with them. */
 export class Report {

@@ -40,7 +40,7 @@ Fight through a drowned village, a silent cathedral, a burning archive and the l
 | Q or wheel | change weapon |
 | P or Tab | pause |
 
-All keys can be changed in the settings.
+All keys can be changed in the settings. The game explains itself while playing; everything is also written on the page "How to play" (title and pause).
 
 **Controls, mobile (landscape)**
 

@@ -1,10 +1,12 @@
 /** Creature sculpts: bones, soft volumes that melt together, rags and hard parts. Meshed offline by tools/bake-creatures.ts. */
+import { CARRY, glove, SHOOT } from './hands.ts';
+
 export type N3 = readonly [number, number, number];
 export interface Bone { name: string; parent: number; p: N3 }
-export interface Blob { bone: number; a: N3; b: N3; ra: number; rb: number; k: number; cut: boolean; sq: N3 }
+export interface Blob { bone: number; a: N3; b: N3; ra: number; rb: number; k: number; cut: boolean; sq: N3; /** Blobs of one group melt together first; groups only touch each other. */ g?: number }
 export interface Rag { bones: number[]; from: N3; dir: N3; len: number; w: number; side: N3; tint: N3 }
 export interface Hard { bone: number; kind: 'box' | 'lathe' | 'ball'; p: N3; size: N3; rot: N3; prof?: (readonly [number, number])[]; tint: N3; emit: number; metal: number; seg?: number }
-export interface Sculpt { bones: Bone[]; blobs: Blob[]; rags: Rag[]; hard: Hard[]; cell: number; rough: number; tint: N3; tint2: N3; scale: number; /** Fine relief added to the surface, and colours by place; both only at baking time. */ dent?: (x: number, y: number, z: number) => number; paint?: (x: number, y: number, z: number, c: N3) => N3 }
+export interface Sculpt { /** Group of blobs meshed on its own with a wider grid. */ coarse?: { g: number; k: number }; bones: Bone[]; blobs: Blob[]; rags: Rag[]; hard: Hard[]; cell: number; rough: number; tint: N3; tint2: N3; scale: number; /** Fine relief added to the surface, and colours by place; both only at baking time. */ dent?: (x: number, y: number, z: number) => number; paint?: (x: number, y: number, z: number, c: N3) => N3 }
 
 class Sc {
   s: Sculpt; private map = new Map<string, number>(); private rs = 7;
@@ -135,23 +137,7 @@ export const SCULPTS: Record<string, () => Sculpt> = {
   hand() { // The fist of the Quench, posed on its own.
     const c = new Sc(0.15, 0.09, [0.15, 0.15, 0.18], [0.3, 0.25, 0.24]); c.bone('root', null, 0, 0, 0).bone('palm', 'root', 0, 1.2, 0); for (let i = 0; i < 5; i++) c.bone('f' + i, 'palm', (i - 2) * 0.75, 1.2, 0.9).bone('g' + i, 'f' + i, (i - 2) * 0.95, 1.0, 2.1); c.cap('palm', [-0.9, 1.25, 0], [0.9, 1.25, 0], 0.85, 0.85, 0.4).cap('palm', [0, 1.5, -0.6], [0, 4.5, -4.5], 0.95, 0.8, 0.5).cap('palm', [0, 4.5, -4.5], [0, 9, -9], 0.8, 1, 0.5); for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.75, l = i === 0 || i === 4 ? 0.8 : 1; c.cap('f' + i, [x, 1.25, 0.6], [x * 1.27, 1.05, 2.1 * l], 0.4, 0.29, 0.2).cap('g' + i, [x * 1.27, 1.05, 2.1 * l], [x * 1.4, 0.15, 3.2 * l], 0.3, 0.08, 0.12); } c.rags(['palm'], [0, 1.9, -1], 0.9, 12, 2, 0.45, 0, 6.283, [0.18, 0.17, 0.19]); return c.s;
   },
-  glove() { // The lamplighter's left hand around the lantern ring: worn leather glove, strap, turned-up coat sleeve. Metres, about life size.
-    const c = new Sc(0.0037, 0.0004, [0.17, 0.08, 0.036], [0.235, 0.118, 0.055]), bump = (v: number, m: number, w: number): number => Math.exp(-(((v - m) / w) ** 2)), step = (a: number, b: number, v: number): number => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-    c.bone('root', null, 0, 0, 0);
-    // Back of the hand, heel, wrist, flared cuff of the glove.
-    c.cap('root', [0.002, 0.004, 0.018], [0.004, 0.003, -0.036], 0.031, 0.032, 0.014, [0.74, 1.22, 1]).cap('root', [-0.006, -0.012, 0.022], [-0.002, -0.02, 0.055], 0.027, 0.028, 0.018).cap('root', [0, -0.02, 0.05], [0, -0.031, 0.09], 0.0295, 0.036, 0.012).cap('root', [0, -0.031, 0.09], [0, -0.038, 0.126], 0.036, 0.0445, 0.006);
-    // Coat sleeve and its turned-up end.
-    c.cap('root', [0, -0.043, 0.15], [0, -0.073, 0.3], 0.05, 0.062, 0.01).cap('root', [0, -0.039, 0.134], [0, -0.0455, 0.168], 0.0535, 0.0555, 0.0035);
-    for (let i = 0; i < 4; i++) {
-      const y = 0.0375 - i * 0.0225, r = [0.0118, 0.0125, 0.0121, 0.0104][i] as number, z = [0.002, 0, 0.002, 0.007][i] as number, K: N3 = [0.017, y, -0.043 + z], P: N3 = [0.0225, y - 0.001, -0.076 + z], Q: N3 = [-0.007, y - 0.003, -0.0925 + z], T: N3 = [-0.029, y - 0.004, -0.0735 + z];
-      c.cap('root', K, P, r * 0.98, r * 0.95, 0.005).cap('root', P, Q, r * 0.95, r * 0.88, 0.003).cap('root', Q, T, r * 0.88, r * 0.76, 0.003).ball('root', K, r * 1.13, 0.006).ball('root', P, r * 1.07, 0.003).ball('root', Q, r * 0.99, 0.003);
-    }
-    c.cap('root', [-0.012, 0.022, 0.012], [-0.028, 0.042, -0.018], 0.0165, 0.0142, 0.012).cap('root', [-0.028, 0.042, -0.018], [-0.033, 0.05, -0.05], 0.0138, 0.0122, 0.004).cap('root', [-0.033, 0.05, -0.05], [-0.021, 0.0475, -0.078], 0.0122, 0.0096, 0.003).ball('root', [-0.033, 0.05, -0.05], 0.0132, 0.003);
-    // Strap with buckle, two buttons on the sleeve.
-    c.cap('root', [0.0, -0.0225, 0.063], [0, -0.0255, 0.074], 0.0335, 0.0345, 0.0015); c.box('root', [0.0345, -0.019, 0.0675], [0.005, 0.02, 0.017], [0.27, 0, 0], [0.62, 0.42, 0.18], 1).box('root', [0.0375, -0.019, 0.0675], [0.003, 0.011, 0.009], [0.27, 0, 0], [0.12, 0.07, 0.04], 0); for (const q of [-0.026, 0.002]) c.lathe('root', [0.0525, -0.04 + q, 0.152], [[0.0001, 0.0042], [0.003, 0.0036], [0.0052, 0.0044], [0.0062, 0.0028], [0.0062, -0.003]], [0, 0, -1.571], [0.66, 0.45, 0.2], 1, 0, 12);
-    const seams = [0.0262, 0.0037, -0.0188];
-    c.s.dent = (x, y, z) => { let d = 0; if (z < 0.13) { if (x > 0) for (const q of seams) d += 0.0015 * bump(y + z * 0.12, q, 0.0019) * step(-0.034, -0.026, z) * step(0.042, 0.03, z); d += 0.0011 * Math.sin(z * 620 + Math.sin(y * 90) * 1.6 + x * 60) * step(0.026, 0.04, z) * step(0.06, 0.052, z); d += 0.0009 * Math.sin(z * 330 + y * 70) * step(0.08, 0.095, z); d -= 0.0016 * bump(z, 0.119, 0.0016); d += 0.0007 * Math.sin((x - z) * 900) * step(-0.066, -0.074, z) * step(0.005, 0.014, x); } else if (z > 0.171) { d += 0.0042 * Math.sin(z * 118 + Math.sin(y * 38 + x * 21) * 1.7) * step(0.171, 0.2, z) + 0.0016 * Math.sin(z * 260 - y * 90); } else { d -= 0.0014 * bump(z, 0.1405, 0.0016) + 0.0014 * bump(z, 0.1625, 0.0016); } return -d; };
-    c.s.paint = (x, y, z, t) => { const m = (k: number, q: N3 = t): N3 => [q[0] * k, q[1] * k, q[2] * k]; if (z > 0.1715) return m(0.85 + 0.25 * Math.sin(z * 118 + Math.sin(y * 38 + x * 21) * 1.7), [0.062, 0.074, 0.092]); if (z > 0.1305) return Math.abs(z - 0.1405) < 0.0018 || Math.abs(z - 0.1625) < 0.0018 ? [0.05, 0.035, 0.025] : [0.155, 0.1, 0.062]; if (z > 0.061 && z < 0.0765 && Math.hypot(x, y + 0.0235) > 0.031) return [0.075, 0.042, 0.026]; let k = 1; if (x > 0 && z < 0.036 && z > -0.03) for (const q of seams) k *= 1 - 0.55 * (bump(y + z * 0.12, q - 0.0042, 0.0014) + bump(y + z * 0.12, q + 0.0042, 0.0014)); const worn = Math.max(bump(z, -0.046, 0.011) * step(0.012, 0.024, x), bump(z, -0.082, 0.012) * step(0.012, 0.026, x)) * 0.75; if (Math.abs(z - 0.119) < 0.002) k *= 0.5; return [t[0] * k * (1 + worn), t[1] * k * (1 + worn * 1.15), t[2] * k * (1 + worn * 1.25)]; };
-    return c.s;
-  },
+/** The player's hands, see hands.ts. */
+  gloveL: () => glove(CARRY),
+  gloveR: () => glove(SHOOT),
 };
