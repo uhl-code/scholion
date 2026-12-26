@@ -41,10 +41,12 @@ export class Sdk {
   completed(p: number): void { const v = Math.max(0, Math.min(100, Math.round(p))); if (v <= this.pct) return; this.pct = v; this.safe((s) => { s.game.reportGameCompletedPercentage?.(v); }, undefined); }
   context(c: Record<string, string | number> | null): void { const k = JSON.stringify(c); if (k === this.ctx) return; this.ctx = k; this.safe((s) => { s.game.setGameContext?.(c); }, undefined); }
   locale(): string | null { return this.safe((s) => s.user.systemInfo?.locale ?? null, null); }
+  /** On CrazyGames itself. The local test mode of the SDK only guesses the device from the browser's name and takes an iPad for a computer. */
+  get official(): boolean { return this.safe((s) => s.environment === 'crazygames', false); }
   device(): Device {
-    const d = this.safe((s) => s.user.systemInfo?.device?.type, undefined); if (d === 'desktop' || d === 'mobile' || d === 'tablet') return d;
-    // Without the platform: a device whose main pointer is a finger.
-    if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) return Math.min(screen.width, screen.height) > 700 ? 'tablet' : 'mobile'; return 'desktop';
+    const d = this.official ? this.safe((s) => s.user.systemInfo?.device?.type, undefined) : undefined; if (d === 'desktop' || d === 'mobile' || d === 'tablet') return d;
+    // Without the platform: a device whose main pointer is a finger. Many phones report a fine pointer as well (a pen, or a mistake of the maker), so that says nothing.
+    if ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints > 0 && /Mobi|iPhone|iPad/.test(navigator.userAgent))) return Math.min(screen.width, screen.height) > 700 ? 'tablet' : 'mobile'; return 'desktop';
   }
   getItem(k: string): string | null { if (this.raw) { try { return this.raw.data.getItem(k); } catch { /* the Data Module can be switched off; use the browser's storage then */ } } try { return localStorage.getItem(k); } catch { return null; } }
   setItem(k: string, v: string): void { if (this.raw) { try { this.raw.data.setItem(k, v); return; } catch { /* as above */ } } try { localStorage.setItem(k, v); } catch { /* private window without storage: progress lasts for this visit */ } }

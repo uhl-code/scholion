@@ -50,7 +50,7 @@ The command prints a "Network" address such as `http://192.168.1.20:4173`. Open 
 http://192.168.1.20:4173/?useLocalSdk=true
 ```
 
-Without the ending the CrazyGames SDK switches itself off outside of localhost. The game then still runs, and saves in the browser.
+Without the ending the CrazyGames SDK switches itself off outside of localhost. The game then still runs, saves in the browser and finds out by itself that it is on a phone. Should it still show keys, tap once: from the first touch on it plays by touch.
 
 ## Tests
 
@@ -69,6 +69,7 @@ npm run e2e
 | `production` | size, number of files, relative paths, no debug access, no console output, no foreign requests |
 | `power` | the graphics control: all five steps, resolution, frame cap, counter, Automatic, what is saved |
 | `story` | the opening: once, to be left at any time, no gameplay for the platform; sentences of the fights, daylight at the end |
+| `device` | touch or keys: phones that also report a fine pointer, an iPad, the first tap, a platform that answers late, a laptop with a touch screen |
 | `help` | the page on how to play and the hints: own keys, thumbs on a phone, way there and back |
 | `flow` | first click, keys, pointer lock lost and refused, tab switch, lost graphics context, death and restart, rebinding, daily challenge, long frames |
 | `keys`, `touch` | every action with real keys, mouse and fingers |

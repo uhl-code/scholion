@@ -26,7 +26,8 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | At most one click to play | pass, with a scene in between | the first click starts an opening of 19 s which any key, click or tap ends; from the second time on the click leads straight into play (`story`, `touch`) |
 | Legible in all iframe sizes, from 800x450 to 1920x1080 | pass | `screens`: every screen, English and German, no text below 12 px, nothing cut off |
 | Mouse, keyboard and touch are complete | pass | `keys`: every key, mouse button and wheel with real events. `touch`: three fingers at once, all buttons, interrupted touch |
-| Touch by device type of the platform, not by detection | pass | `sdk`: a laptop with a touch screen keeps mouse and keyboard |
+| Touch by device type of the platform, not by detection | pass | `sdk`, `device`: a laptop with a touch screen keeps mouse and keyboard; also when the platform answers late |
+| Away from the platform (own server) the game finds out by itself | pass | `device`: phones that also report a fine pointer, an iPad, the first tap; checked with the real SDK script over the network address |
 | Escape, Ctrl, Alt, Meta and function keys free | pass | read in the code: fixed list `RESERVED` in `src/app/input.ts`, also used when rebinding |
 | No scrolling, no zoom, no text selection, no context menu | pass | `flow` (scrolling), `keys` (context menu), `touch` (scrolling, zoom); text selection is switched off in `style.css` |
 | No fullscreen button, no links, no cross-promotion | pass | none in the interface |
