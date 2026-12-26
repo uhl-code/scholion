@@ -2,7 +2,7 @@
 import { begin, browser, open, Report, serve } from './lib.mjs';
 const R = new Report('touch'), s = await serve('dist-qa'), b = await browser();
 const SDK = `window.CrazyGames={SDK:{environment:'crazygames',init:()=>Promise.resolve(),game:{settings:{},loadingStart(){},loadingStop(){},gameplayStart(){},gameplayStop(){},happytime(){},addSettingsChangeListener(){},reportGameCompletedPercentage(){},setGameContext(){}},user:{systemInfo:{locale:'en-US',device:{type:'mobile'}}},data:{_:{},getItem(k){return this._[k]??null},setItem(k,v){this._[k]=v},removeItem(k){delete this._[k]}},ad:{requestAd(){}}}};`;
-const { page, errs, ctx } = await open(b, s.url, { ctx: { viewport: { width: 667, height: 300 }, hasTouch: true, isMobile: true }, sdk: SDK }); await page.evaluate(() => { window.wd.g.store.data.settings.quality = 'low'; });
+const { page, errs, ctx } = await open(b, s.url, { ctx: { viewport: { width: 667, height: 300 }, hasTouch: true, isMobile: true }, sdk: SDK }); await page.evaluate(() => { const g = window.wd.g, q = g.store.data.settings; q.quality = 'low'; q.res = 0.5; g.changed('quality'); g.changed('res'); }); /* a chosen level keeps its resolution, and this machine has no graphics card */
 const cdp = await ctx.newCDPSession(page), fingers = new Map(), points = () => [...fingers].map(([id, [x, y]]) => ({ id, x, y }));
 const down = async (id, x, y) => { fingers.set(id, [x, y]); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points() }); };
 const move = async (id, x, y) => { fingers.set(id, [x, y]); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points() }); };

@@ -19,7 +19,7 @@ import { Coach } from './coach.ts';
 import { langOf, onLang, setLang, t, tk } from './i18n.ts';
 import { Input, loadLayout } from './input.ts';
 import { book, levelOf, unlockAt } from './meta.ts';
-import { BELOW, Governor, measure } from './quality.ts';
+import { above, BELOW, Governor, measure, pace, rigOf, START } from './quality.ts';
 import { addTally, dayOf, encounterAt, hashText, newRun, offerUpgrades, offerWeapons, progress, takeUpgrade, takeWeapon, wonEncounter } from './run.ts';
 import type { Mode, RunState } from './run.ts';
 import type { Action, Settings } from './save.ts';
@@ -38,7 +38,7 @@ const raf = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() =
 export class Game implements Host {
   readonly sdk = new Sdk(); readonly store = new Store(this.sdk); readonly audio = new AudioEngine(); readonly stage: Stage; readonly input: Input; readonly touchUi: Touch; readonly hud: Hud; readonly screens: Screens; private cues = new Cues(this.audio); private aim = new Aim(); private coach = new Coach(); readonly gov = new Governor();
   state: State = 'boot'; sim!: Sim; def!: EncounterDef; current: RunState | null = null; touch = false; private level: LevelData | null = null; private arena = ''; private light: Uint8Array | null = null; private lights = new Map<string, Promise<Uint8Array | null>>(); private levels = new Map<string, LevelData>();
-  private acc = 0; private lastT = 0; private freeze = 0; private frameIn: InputFrame = emptyInput(); private endT = 0; private glide = 9; private busy = false; private safe!: HTMLElement; private ins = { l: 0, t: 0, r: 0, b: 0 }; private preset: Preset = 'medium'; private booked = false; private back = 'title'; private idle = 0; private w = 1; private h = 1; private lockT = 0; steps = 0; frames = 0;
+  private acc = 0; private lastT = 0; private freeze = 0; private frameIn: InputFrame = emptyInput(); private endT = 0; private glide = 9; private busy = false; private safe!: HTMLElement; private ins = { l: 0, t: 0, r: 0, b: 0 }; private preset: Preset = START; private pace = 0; private rig = ''; private booked = false; private back = 'title'; private idle = 0; private w = 1; private h = 1; private lockT = 0; steps = 0; frames = 0;
   /** Replaces the player's input in automatic tests. */
   pilot: ((s: Sim) => InputFrame) | null = null; speed = 1;
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
@@ -57,7 +57,19 @@ export class Game implements Host {
   /** Fingers or mouse and keys. Works at any time; an open screen keeps its words until it is drawn again, so that the tap that caused this still finds its button. */
   private setTouch(on: boolean): void { if (on === this.touch) return; this.touch = this.input.touch = on; document.body.classList.toggle('is-touch', on); if (on) this.input.unlock(); if (this.state === 'play') this.touchUi.show(on); this.resize(); }
   private async boot(): Promise<void> { await Promise.all([this.stage.init(), this.stage.loadGiant(), document.fonts.load("600 20px 'Grenze Gotisch'").catch(() => undefined), document.fonts.load("500 20px 'Grenze'").catch(() => undefined), document.fonts.load("700 20px 'Grenze'").catch(() => undefined)]); this.screens.progress(0.35); }
-  private async pickQuality(): Promise<void> { const s = this.store.data.settings; if (s.quality !== 'auto') { this.preset = s.quality; this.stage.setPreset(this.preset); return; } const d = this.store.data; if (d.tier) this.preset = d.tier; else { await this.stage.prepare(this.sim); this.preset = await measure(() => { this.stage.frame(this.sim, 1, 0.001); }, this.stage.gfx.r.getContext(), this.touch); d.tier = this.preset; this.store.soon(); } if (this.stage.setPreset(this.preset)) await this.openStage(); }
+  /** Starts on the player's own level, or else on Medium or on what Automatic has found out on this very device. */
+  private wanted(): Preset {
+    const d = this.store.data, s = d.settings; this.rig = rigOf([this.sdk.device(), navigator.hardwareConcurrency || 0, Math.max(screen.width, screen.height), Math.min(screen.width, screen.height)]); if (d.rig !== this.rig) { d.rig = this.rig; d.tier = d.top = ''; }
+    return s.quality === 'auto' ? d.tier || START : s.quality;
+  }
+  private async pickQuality(): Promise<void> { this.preset = this.wanted(); if (this.stage.setPreset(this.preset)) await this.openStage(); this.pace = await pace(); }
+  /** Automatic goes one level down at once, in the middle of a fight if need be: what costs most goes immediately, finer surfaces go with the next arena. */
+  private lower(): void { const d = this.store.data, p = BELOW[this.preset]; if (p === this.preset) return; d.tier = d.top = this.preset = p; this.stage.setPreset(p); this.gov.fresh(this.stage.gfx); this.stage.resize(this.w, this.h); this.store.soon(); }
+  /** Between two fights, behind the black picture: a device with room to spare gets the next level. */
+  private async raise(): Promise<void> {
+    const d = this.store.data; if (d.settings.quality !== 'auto' || this.gov.calm < 20 || (this.touch && this.preset === START)) return; const ms = await measure(() => { this.stage.frame(this.sim, 1, 0.001); }, this.stage.gfx.r.getContext()), p = above(this.preset, ms, this.touch, navigator.hardwareConcurrency || 4, d.top); this.gov.fresh(this.stage.gfx); if (!p) return;
+    d.tier = this.preset = p; if (this.stage.setPreset(p)) await this.openStage(); else this.stage.resize(this.w, this.h); await this.stage.prepare(this.sim); this.store.soon();
+  }
   private listen(): void {
     // Whatever the device said about itself: who touches the picture plays by touch. On CrazyGames the platform alone decides, because of laptops with touch screens.
     window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !this.touch && !this.sdk.official) this.setTouch(true); }, { capture: true, passive: true });
@@ -75,13 +87,13 @@ export class Game implements Host {
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight); this.w = w; this.h = h; this.stage.resize(w, h); const r = this.safe.getBoundingClientRect(); this.ins = { l: Math.max(0, r.left), t: Math.max(0, r.top), r: Math.max(0, w - r.right), b: Math.max(0, h - r.bottom) }; this.hud.insets = this.ins; this.touchUi.layout(w, h, this.ins); this.gov.reset();
   }
   // ---- settings
-  changed(k: keyof Settings): void { this.apply(k); if (k === 'keys') this.hud.relabel(); if (k === 'quality') void this.requality(); if (k === 'res') { this.stage.resize(this.w, this.h); this.gov.reset(); } this.store.soon(); }
+  changed(k: keyof Settings): void { this.apply(k); if (k === 'keys') this.hud.relabel(); if (k === 'quality') void this.requality(); if (k === 'res') { this.gov.fresh(this.stage.gfx); this.stage.resize(this.w, this.h); } this.store.soon(); }
   private applyAll(): void { for (const k of ['lang', 'master', 'shake', 'subs', 'brightness', 'difficulty', 'buttons', 'res'] as (keyof Settings)[]) this.apply(k); }
   private apply(k: keyof Settings): void {
     const s = this.store.data.settings; if (k === 'lang') setLang(s.lang === 'auto' ? langOf(this.sdk.locale() ?? navigator.language) : s.lang); if (k === 'master' || k === 'music' || k === 'sfx') { this.audio.setVolume(s.master, s.music, s.sfx); this.audio.setMuted(this.sdk.muted); }
     if (k === 'shake' || k === 'bob' || k === 'flashes' || k === 'fov') { const o = this.stage.opt; o.shake = s.shake; o.bob = s.bob; o.flashes = !s.flashes; o.fov = s.fov; } if (k === 'subs') this.hud.captions = s.subs; if (k === 'res') this.stage.gfx.res = s.res; if (k === 'brightness' && this.stage.level) this.stage.gfx.grade.uExp.value = this.stage.level.look.exposure * s.brightness; if (k === 'buttons') this.touchUi.layout(this.w, this.h, this.ins); if (k === 'difficulty' && this.current && this.current.mode !== 'daily') { this.current.difficulty = s.difficulty; if (this.sim) this.sim.difficulty = s.difficulty; } if (k === 'keys') this.hud.reset();
   }
-  private async requality(): Promise<void> { const s = this.store.data.settings, p = s.quality === 'auto' ? this.store.data.tier || 'medium' : s.quality; if (p === this.preset) return; this.preset = p; this.stage.gfx.dyn = 1; this.gov.starved = 0; if (this.stage.setPreset(p)) await this.openStage(); else this.stage.resize(this.w, this.h); this.gov.reset(); }
+  private async requality(): Promise<void> { const s = this.store.data.settings, d = this.store.data; if (s.quality === 'auto') d.top = ''; /* chosen again: a new chance */ const p = s.quality === 'auto' ? d.tier || START : s.quality; this.gov.fresh(this.stage.gfx); this.preset = p; if (this.stage.setPreset(p)) await this.openStage(); else this.stage.resize(this.w, this.h); this.gov.reset(); }
 
   // ---- loading arenas
   private bake(id: string): Promise<Uint8Array | null> { let p = this.lights.get(id); if (!p) { p = fetch(`./data/light/${id}.bin`).then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null)).catch(() => null); this.lights.set(id, p); } return p; }
@@ -93,13 +105,13 @@ export class Game implements Host {
   /** Fetches the next arena's files while the player is busy. */
   private ahead(): void { const r = this.current; if (!r) return; const e = encounterAt({ ...r, step: r.step + 1 }, this.store.data.regions); if (!e) return; void this.bake(e.def.arena); void this.stage.creatures.load(typesOf(e.def)).catch(() => undefined); }
   private async travel(): Promise<void> {
-    if (this.busy) return; this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); await wait(320); this.screens.clear(); try { await this.prepareRun(); if (this.gov.starved > 6 && this.store.data.settings.quality === 'auto' && this.preset !== 'lowest') { this.preset = BELOW[this.preset]; this.store.data.tier = this.preset; this.gov.starved = 0; this.stage.gfx.dyn = 1; this.stage.setPreset(this.preset); await this.openStage(); } await this.stage.prepare(this.sim); await raf(); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; }
+    if (this.busy) return; this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); [this.pace] = await Promise.all([pace(), wait(320)]); this.screens.clear(); try { await this.prepareRun(); await this.stage.prepare(this.sim); await this.raise(); await raf(); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; }
     this.busy = false; this.lastT = performance.now(); this.gov.reset(); this.screens.fade(false); this.begin(false); this.ahead();
   }
 
   // ---- states
   private showTitle(): void { const d = this.store.data, r = d.run, first = !r && d.regions === 0 && d.xp === 0; this.state = 'title'; this.hud.show(false); this.touchUi.show(false); this.input.live = false; this.input.unlock(); this.stage.showVm = false; this.stage.time += 20; this.idle = 0; const n = r ? CAMPAIGN[r.step] : null; this.screens.title(first, n ? t('title.where', tk(`region.${n.region}`), tk(`enc.${n.id}`)) : ''); this.sdk.context(null); }
-  private async toTitle(): Promise<void> { if (this.busy) return; this.sdk.gameplay(false); this.audio.stopLoops(); const d = this.store.data; this.store.now(); const want = d.run ?? newRun('campaign', (Date.now() ^ 0x9e3779b9) >>> 0, d.settings.difficulty, levelOf(d.xp)); this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); await wait(300); this.current = want; try { await this.prepareRun(); await this.stage.prepare(this.sim); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; } this.busy = false; this.screens.fade(false); this.showTitle(); }
+  private async toTitle(): Promise<void> { if (this.busy) return; this.sdk.gameplay(false); this.audio.stopLoops(); const d = this.store.data; this.store.now(); const want = d.run ?? newRun('campaign', (Date.now() ^ 0x9e3779b9) >>> 0, d.settings.difficulty, levelOf(d.xp)); this.busy = true; this.state = 'load'; this.screens.fade(true); this.hud.show(false); this.touchUi.show(false); await wait(300); this.current = want; try { const p = this.wanted(); if (p !== this.preset) { this.preset = p; this.stage.setPreset(p); this.gov.fresh(this.stage.gfx); } await this.prepareRun(); await this.stage.prepare(this.sim); } catch { this.busy = false; this.state = 'error'; this.screens.fade(false); this.screens.error('err.load', true); return; } this.busy = false; this.screens.fade(false); this.showTitle(); }
   /** The player takes over, in a scene that is already on screen. */
   private begin(fromTitle: boolean): void {
     const r = this.current as RunState; this.screens.clear(); if (r.pending.length) { this.reward(); return; } this.stage.showVm = true; this.glide = fromTitle ? 0 : 9; this.idle = 0; if (!fromTitle) this.stage.glimpse = null; this.sdk.context({ mode: r.mode, region: this.def.region + 1, encounter: r.step + 1, difficulty: r.difficulty });
@@ -180,15 +192,16 @@ export class Game implements Host {
   private died(): void { const r = this.current as RunState; this.input.live = false; this.input.unlock(); this.touchUi.show(false); this.hud.show(false); this.sdk.gameplay(false); this.state = 'dead'; if (r.mode === 'campaign') this.screens.dead(this.tip(this.cause)); else this.screens.over(r, this.record(r), this.tip(this.cause), false); }
 
   // ---- the loop
-  private tick = (now: number): void => { requestAnimationFrame(this.tick); const cap = this.store.data.settings.cap; if (cap) { if (now < this.due - 1) return; this.due = Math.max(this.due + 1000 / cap, now - 1000 / cap); } this.gov.budget = 1000 / (cap || 60); const ms = now - this.lastT; this.count(now); this.lastT = now; if (this.stage.gfx.lost || this.state === 'load' || this.state === 'error' || document.visibilityState === 'hidden') return; this.advance(Math.min(0.1, Math.max(0, ms / 1000)), ms); };
+  private tick = (now: number): void => { requestAnimationFrame(this.tick); const cap = this.store.data.settings.cap; if (cap) { if (now < this.due - 1) return; this.due = Math.max(this.due + 1000 / cap, now - 1000 / cap); } this.gov.budget = Math.max(1000 / (cap || 60), this.pace > 24 ? this.pace : 0); const ms = now - this.lastT; this.count(now); this.lastT = now; if (this.stage.gfx.lost || this.state === 'load' || this.state === 'error' || document.visibilityState === 'hidden') return; this.advance(Math.min(0.1, Math.max(0, ms / 1000)), ms); };
   private due = 0; private shownAt = 0; private pictures = 0; private meter: HTMLElement | null = null;
   /** Optional counter in the corner, so that the effect of the graphics control can be seen. */
   private count(now: number): void { const on = this.store.data.settings.fps; if (!on) { this.meter?.remove(); this.meter = null; return; } this.pictures++; if (now - this.shownAt < 500) return; if (!this.meter) { this.meter = document.createElement('div'); this.meter.id = 'fps'; document.body.append(this.meter); } this.meter.textContent = `${Math.round((this.pictures * 1000) / (now - this.shownAt))} fps`; this.pictures = 0; this.shownAt = now; }
   /** One picture: as many fixed simulation steps as time has passed, then an interpolated view. */
   advance(dt: number, ms = dt * 1000): void {
     const s = this.sim, play = this.state === 'play'; this.frames++; let view = dt;
+    if (play || this.state === 'title' || this.state === 'story') { const q = this.store.data.settings; this.gov.enabled = q.quality === 'auto'; this.gov.free = q.res >= 1; if (this.gov.frame(ms, this.stage.gfx)) this.lower(); }
     if (play) {
-      if (!this.touch && !this.pilot && !this.input.locked) { this.lockT += dt; if (this.lockT > 0.45) { this.asleep(); } } else this.lockT = 0; this.gov.frame(ms, this.stage.gfx); const set = this.store.data.settings;
+      if (!this.touch && !this.pilot && !this.input.locked) { this.lockT += dt; if (this.lockT > 0.45) { this.asleep(); } } else this.lockT = 0; const set = this.store.data.settings;
       if (this.freeze > 0) { this.freeze -= dt; view = dt * 0.08; } else this.acc += dt * this.speed; let n = 0; while (this.acc >= DT && n < 7 * this.speed) { this.acc -= DT; n++; if (this.touch) { this.touchUi.looking = Math.max(0, this.touchUi.looking - DT); this.aim.step(s, this.input.yaw, this.input.pitch, set.assist, set.autofire, this.touchUi.looking > 0, DT, (y, p) => { this.input.yaw += y; this.input.pitch += p; }); this.touchUi.slow = this.aim.slow; } let i = this.pilot ? this.pilot(s) : this.input.read(this.frameIn); if (this.touch && !this.pilot && this.aim.fire) i = Object.assign(this.frameIn, { fire: true }); s.step(i); this.steps++; this.drain(); const tip = this.coach.step(s, this.store.data.known, this.hud.quiet, DT); if (tip) this.hud.hint(tip); if (this.freeze > 0) break; } if (this.acc > DT) this.acc = Math.min(this.acc, DT); if (this.pilot) { this.input.yaw = s.player.yaw; this.input.pitch = s.player.pitch; }
       if (s.player.dead) { if (!this.booked) { this.booked = true; this.lost(); } this.endT += dt; if (this.endT > 1.15) this.died(); } else if (s.encounter.done) { if (!this.booked) { this.booked = true; this.won(); } this.endT += dt; if (this.def.boss === 'quench' && this.current?.mode === 'campaign') this.stage.day = Math.min(1, Math.max(0, (this.endT - 0.9) / 3.6)) ** 1.5; if (this.endT > (this.def.boss === 'quench' ? 6 : this.def.boss ? 4.2 : 2.4)) this.ended(); }
     } else if (this.state === 'wake' || this.state === 'pause') view = 0; else view = dt;

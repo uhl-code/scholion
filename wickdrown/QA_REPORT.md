@@ -61,6 +61,7 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | Demand | Result | Evidence |
 |---|---|---|
 | Medium: < 150 draw calls, < 400k triangles | pass | at most 121 calls and 333k triangles in all 20 arenas (`performance-medium`) |
+| Graphics begin at Medium and follow the device, never against a chosen setting | pass, with given frame times | `adapt`, `tests/unit/power.test.ts`; on a real graphics card not verified |
 | Graphics can be turned up and down | pass | five levels, resolution, frame cap, counter, Automatic (`power`, `tests/unit/power.test.ts`) |
 | Everything a player needs is explained | pass | page "How to play" and hints, with the player's own keys (`help`, `tests/unit/help.test.ts`) |
 | The story is told in the game | pass | opening, a sentence for each fight, a paragraph for each region, daylight at the end, English and German (`story`, `tests/unit/story.test.ts`) |
@@ -125,7 +126,7 @@ Found in the same pass: pressing pause twice quickly led back into the pause, an
 4. **Listen**: do shots, steps and music fit together? Is anything shrill or too loud?
 5. Press Escape: the game pauses. Click "Resume".
 6. Switch to another tab and back: one click continues.
-7. Settings, "Picture": switch on the counter and go through the five levels with − and +. Which is the highest that stays smooth? Does Automatic choose about the same?
+7. Settings, "Picture": switch on the counter and go through the five levels with − and +. Which is the highest that stays smooth? Back on Automatic: does it settle at about the same after two fights?
 8. Reload the page: does the title offer to continue?
 
 ### Phone or tablet, landscape (5 minutes)

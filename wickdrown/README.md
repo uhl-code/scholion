@@ -36,7 +36,7 @@ The trailer (`submission/trailer/`, 30 seconds with sound) is for your own page,
 
 ## Graphics levels
 
-Settings, "Picture", "Graphics": five steps with − and +, or Automatic (the default), which measures the device and never picks the highest step. Resolution and pictures per second can be limited separately. The steps are defined in `PRESETS` in `src/render/gfx.ts`.
+Settings, "Picture", "Graphics": five steps with − and +, or Automatic (the default). Automatic begins at Medium, lowers the resolution and then the step when the game runs too slowly, and tries High between two fights when a computer has room to spare; phones stay at Medium at most, and Ultra is never chosen by itself. A step or resolution set by hand is never changed. Resolution and pictures per second can be limited separately. The steps are defined in `PRESETS` in `src/render/gfx.ts`.
 
 ## On a phone in the same Wi-Fi
 
@@ -67,6 +67,7 @@ npm run e2e
 | Check | What it covers |
 |---|---|
 | `production` | size, number of files, relative paths, no debug access, no console output, no foreign requests |
+| `adapt` | Automatic: begins at Medium, goes down and up with the device, leaves chosen settings alone |
 | `power` | the graphics control: all five steps, resolution, frame cap, counter, Automatic, what is saved |
 | `story` | the opening: once, to be left at any time, no gameplay for the platform; sentences of the fights, daylight at the end |
 | `device` | touch or keys: phones that also report a fine pointer, an iPad, the first tap, a platform that answers late, a laptop with a touch screen |
