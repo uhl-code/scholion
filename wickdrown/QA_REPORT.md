@@ -53,7 +53,7 @@ Run the checks with `npm test` and `npm run e2e` (check names in `README.md`).
 | Requirement | Result | Evidence |
 |---|---|---|
 | 1920x1080, 800x1200, 800x800 PNG, title only, no border | pass | drawn by `tools/covers.mjs`, looked at in full and small size |
-| 15 to 20 s, ≤ 50 MB, silent, no cursor, no bars, cover first | pass | 1920x1080 and 1080x1620, 17.95 s, 60 fps, 43.9 and 44.1 MB, no audio track |
+| 15 to 20 s, ≤ 50 MB, silent, no cursor, no bars, cover first | pass | 1920x1080 and 1080x1620, 17.95 s, 60 fps, 43.7 and 43.6 MB, no audio track |
 
 ## Demands of the brief
 
