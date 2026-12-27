@@ -1,9 +1,11 @@
 import { type ReactElement, type ReactNode, useContext, useEffect, useState } from 'react';
 import {
   Tooltip as AriaTooltip,
+  TooltipContext,
   TooltipTrigger,
   TooltipTriggerStateContext,
 } from 'react-aria-components/Tooltip';
+import { useSlottedContext } from 'react-aria-components/slots';
 import { classes } from './classes.ts';
 
 /**
@@ -13,9 +15,16 @@ import { classes } from './classes.ts';
  */
 function AfterScroll({ children }: { readonly children: ReactNode }) {
   const isOpen = useContext(TooltipTriggerStateContext)?.isOpen === true;
+  const triggerRef = useSlottedContext(TooltipContext)?.triggerRef;
   const [isSettled, setIsSettled] = useState(false);
   useEffect(() => {
     if (!isOpen) return;
+    // WebKit scrolls to a focus in its own time, sometimes frames later. Now that it is in view
+    // already, nothing is left to scroll. Not under the pointer, which the page would slip away from.
+    const trigger = triggerRef?.current;
+    if (trigger?.matches(':focus-visible:not(:hover)') === true) {
+      trigger.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
         setIsSettled(true);
@@ -25,7 +34,7 @@ function AfterScroll({ children }: { readonly children: ReactNode }) {
       cancelAnimationFrame(frame);
       setIsSettled(false);
     };
-  }, [isOpen]);
+  }, [isOpen, triggerRef]);
   // A tooltip that closes stays until it has faded out.
   return isOpen && !isSettled ? null : children;
 }

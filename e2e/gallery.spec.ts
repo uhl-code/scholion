@@ -336,6 +336,22 @@ test('A11Y-02 a tooltip opens with the keyboard focus, also where the page scrol
   await expect(close).toBeFocused();
 });
 
+test('A11Y-02 a tooltip has its button in view before it opens', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 500 });
+  await openGallery(page);
+  await page.keyboard.press('Tab');
+  const close = specimen(component(page, 'IconButton'), 'Action', 'default');
+  await expect(close).not.toBeInViewport();
+  // WebKit scrolls to a focus in its own time. Here the browser does not scroll at all, so that the
+  // test does not depend on when.
+  await close.evaluate((button) => {
+    button.focus({ preventScroll: true });
+  });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await expect(tooltip(page)).toHaveText('Close');
+  await expect(tooltip(page)).toBeInViewport({ ratio: 1 });
+});
+
 test('M00-06 a tooltip closes with a press and when the page scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 });
   await openGallery(page);
