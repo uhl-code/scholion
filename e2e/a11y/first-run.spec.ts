@@ -1,15 +1,14 @@
 import { breakLanguages, chooseLanguage, expectLanguage } from '../support/language.ts';
 import { expectNoAxeViolations } from '../support/axe.ts';
 import { expect, test } from '../support/test.ts';
-import { THEME_MEDIA } from '../support/themes.ts';
+import { showTheme, THEMES } from '../support/themes.ts';
 
-// Light, dark, high contrast and the colours of the system, each from left to right and from right to left
-// (docs/ux/accessibility.md, "Testing").
-for (const [theme, media] of THEME_MEDIA) {
-  test(`A11Y-01 axe finds no violations on the first page: ${theme}`, async ({ page }) => {
-    await page.emulateMedia(media);
+// Every theme from left to right and from right to left (docs/ux/accessibility.md, "Testing").
+for (const [name, theme] of THEMES) {
+  test(`A11Y-01 axe finds no violations on the first page: ${name}`, async ({ page }) => {
     await page.goto('/');
     await expectLanguage(page, 'en', 'ltr');
+    await showTheme(page, theme);
 
     for (const direction of ['ltr', 'rtl'] as const) {
       if (direction === 'rtl') {

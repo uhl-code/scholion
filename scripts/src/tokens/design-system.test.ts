@@ -34,6 +34,12 @@ function tinted(theme: ThemeName, state: string, ground: string): Rgb {
   return over(rgb(value(theme, color)), Number(share) / 100, rgb(value(theme, ground)));
 }
 
+/** The same over the track of a segmented control, which is tinted with `hover` itself. */
+function tintedTwice(theme: ThemeName, state: string, ground: string): Rgb {
+  const [, color = '', share] = /^([a-z-]+) (\d+)%$/.exec(value(theme, state)) ?? [];
+  return over(rgb(value(theme, color)), Number(share) / 100, tinted(theme, 'hover', ground));
+}
+
 /** A table cell as tokens.json writes it: `ink` at 5 % (`color-mix`) is "ink 5%". */
 function asToken(cell: string): string {
   const [, color = '', share] = /^`([a-z-]+)` at (\d+) %/.exec(cell) ?? [];
@@ -108,6 +114,15 @@ describe('the contrast of the design system', () => {
             `${each} on ${state} over ${ground}`,
           ).toBeGreaterThanOrEqual(4.5);
         }
+      }
+      for (const [each, state] of [
+        ['ink-muted', 'hover'],
+        ['ink', 'pressed'],
+      ] as const) {
+        expect(
+          contrast(rgb(value(theme, each)), tintedTwice(theme, state, ground)),
+          `${each} on ${state} in a segmented control over ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
       }
       // Boundaries of controls, WCAG 1.4.11; `lapis`, the focus ring, is among the texts above.
       expect(

@@ -1,6 +1,6 @@
 // The components of packages/ui in the gallery, in real browsers (docs/ux/components.md, M00-06).
 import type { Locator, Page } from '@playwright/test';
-import { component, openGallery, specimen } from './support/gallery.ts';
+import { component, look, openGallery, specimen } from './support/gallery.ts';
 import { chooseLanguage } from './support/language.ts';
 import { expect, test } from './support/test.ts';
 
@@ -13,27 +13,6 @@ const ROWS = [
   ['IconButton', 'Action', 'default', ''],
   ['IconButton', 'On and off', 'on', 'on, '],
 ] as const;
-
-/** All that a state may change about a control. */
-const look = (control: Locator) =>
-  control.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      color: style.color,
-      background: `${style.backgroundColor} ${style.backgroundImage}`,
-      // Forced colours give even a border of no width a colour, another one under the pointer.
-      border:
-        style.borderTopWidth === '0px'
-          ? 'none'
-          : `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
-      outline:
-        style.outlineStyle === 'none'
-          ? 'none'
-          : `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor} ${style.outlineOffset}`,
-      line: style.textDecorationLine,
-      moved: style.translate,
-    };
-  });
 
 async function pressAt(page: Page, control: Locator): Promise<void> {
   await control.hover();
@@ -131,12 +110,13 @@ test('A11Y-02 every control of the gallery is reached by the keyboard, in the or
   await openGallery(page);
   const reachable = page
     .getByRole('main')
-    .locator('button:enabled, a')
+    .locator('button:enabled, a, input:enabled')
     .and(page.locator(':not([tabindex="-1"])'));
   const count = await reachable.count();
-  // Five kinds with four each (at rest, with an icon, loading, compact), the one in use, two short
-  // and three long labels, the link, the action and the two that switch.
-  expect(count).toBe(5 * 4 + 6 + 1 + 3);
+  // Theme and text size; five kinds of button with four each (at rest, with an icon, loading,
+  // compact), the one in use, two short and three long labels; the link; the action and the two that
+  // switch; six fields and the button below one; three segmented controls with one stop each.
+  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3);
   await page.getByRole('banner').getByRole('button').focus();
   for (let index = 0; index < count; index += 1) {
     await page.keyboard.press('Tab');
@@ -249,11 +229,18 @@ for (const width of [320, 1280]) {
             scroll: root.scrollWidth,
             client: edge,
             // A control outside the window, or a label that is wider than its control.
-            cut: [...document.querySelectorAll('main button, main a')]
+            cut: [
+              ...document.querySelectorAll(
+                'main button, main a, main label, main input[type=text]',
+              ),
+            ]
               .filter((control) => {
                 const box = control.getBoundingClientRect();
                 return (
-                  box.left < 0 || box.right > edge || control.scrollWidth > control.clientWidth
+                  box.left < 0 ||
+                  box.right > edge ||
+                  // What someone typed scrolls inside its field.
+                  (control.localName !== 'input' && control.scrollWidth > control.clientWidth)
                 );
               })
               .map((control) => control.textContent),

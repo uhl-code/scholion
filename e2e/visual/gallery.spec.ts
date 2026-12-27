@@ -5,13 +5,15 @@ import { component, GALLERY, openGallery } from '../support/gallery.ts';
 import { expectLanguage, rememberLanguage } from '../support/language.ts';
 import { expectScreen } from '../support/visual.ts';
 import { expect, test } from '../support/test.ts';
-import { THEME_MEDIA } from '../support/themes.ts';
+import { showTheme, THEMES } from '../support/themes.ts';
 
 const COMPONENTS = [
   ['Button', 'button'],
   ['ButtonLink', 'button-link'],
   ['IconButton', 'icon-button'],
   ['Tooltip', 'tooltip'],
+  ['TextField', 'text-field'],
+  ['SegmentedControl', 'segmented-control'],
 ] as const;
 
 async function expectComponents(page: Page, variant: string): Promise<void> {
@@ -24,13 +26,13 @@ async function expectComponents(page: Page, variant: string): Promise<void> {
 
 // Light on every device. The size of the window changes neither a colour nor a language, so the
 // desktop of each engine is enough for these; large text has the least room on a phone.
-for (const [theme, media] of THEME_MEDIA) {
-  test(`M00-06 the gallery matches its screens: ${theme}`, async ({ page, hasTouch }) => {
-    if (hasTouch && theme !== 'light') return;
-    await page.emulateMedia(media);
+for (const [name, theme] of THEMES) {
+  test(`M00-06 the gallery matches its screens: ${name}`, async ({ page, hasTouch }) => {
+    if (hasTouch && name !== 'light') return;
     await openGallery(page);
+    await showTheme(page, theme);
 
-    await expectComponents(page, theme.replaceAll(/\W+/g, '-'));
+    await expectComponents(page, name.replaceAll(/\W+/g, '-'));
   });
 }
 
@@ -64,7 +66,7 @@ test('A11Y-01 the gallery matches its screens with text at twice its size', asyn
 test('M00-06 a tooltip matches its screen', async ({ page, viewport, hasTouch }) => {
   if (hasTouch) return;
   // The whole gallery fits, because a tooltip closes when the page scrolls.
-  await page.setViewportSize({ width: viewport?.width ?? 1280, height: 2000 });
+  await page.setViewportSize({ width: viewport?.width ?? 1280, height: 3000 });
   await openGallery(page);
   await page.keyboard.press('Tab');
   const part = component(page, 'IconButton');

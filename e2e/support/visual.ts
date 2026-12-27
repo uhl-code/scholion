@@ -18,9 +18,17 @@ export interface ScreenOptions {
 /** File names stay portable and readable: `gallery-button-dark`. */
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Where a part lies on the page, in whole pixels. */
+/**
+ * Where a part lies on the page, in whole pixels. It is moved onto the next one first: line heights
+ * have fractions, and with them any change further up would change the picture of this part.
+ */
 const around = (part: Locator) =>
   part.evaluate((element) => {
+    if (!(element instanceof HTMLElement)) throw new Error('Only a part in HTML can be compared.');
+    element.style.position = 'relative';
+    element.style.top = '';
+    const start = element.getBoundingClientRect().top + scrollY;
+    element.style.top = `${String(Math.round(start) - start)}px`;
     const { left, top, right, bottom } = element.getBoundingClientRect();
     const x = Math.max(0, Math.floor(left + scrollX) - 8);
     const y = Math.max(0, Math.floor(top + scrollY) - 8);

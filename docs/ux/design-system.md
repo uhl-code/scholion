@@ -42,7 +42,7 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 |---|---|---|---|
 | `gesso` | App background | `#F6F7F5` | `#141821` |
 | `vellum` | Page/editor surface | `#FFFFFF` | `#1A1F2A` |
-| `vellum-raised` | Popovers, menus, sheets | `#FFFFFF` | `#222836` |
+| `vellum-raised` | Popovers, menus, sheets; the chosen segment of a segmented control | `#FFFFFF` | `#222836` |
 | `raised-border` | Border of popovers, menus, sheets and dialogs, always drawn so that no theme changes a size | `transparent` | `#2C3342` |
 | `bar-border` | Edge of the top bar, where `gesso` and `vellum` are the same colour | `transparent` | `transparent` |
 | `ink` | Primary text | `#1D2330` | `#E6E4DF` |
@@ -218,7 +218,7 @@ Known gaps of these files: Source Serif 4 has no small capitals (`smcp`), no sup
 | `ui-caption` | Interface | 12 / 16 | 400 | Counts, timestamps, keycaps |
 | `ui-small` | Interface | 13 / 18 | 400, 500 | Secondary labels, compact buttons, sidebar meta |
 | `ui-body` | Interface | 15 / 22 | 400, 500 | Default interface text, menus, buttons |
-| `ui-title` | Interface | 17 / 24 | 500 | Dialog titles, panel headings |
+| `ui-title` | Interface | 17 / 24 | 500 | Dialog titles, panel headings; what is typed into a field for a finger (400) |
 | `ui-heading` | Interface | 20 / 28 | 700 | Settings and help page titles |
 | `write-body` | Serif | 18 / 29 desktop, 17 / 27 phone | 400 | Prose |
 | `write-sketch` | Serif | 17 / 26 desktop, 17 / 26 phone | 400 | Sketch blocks |

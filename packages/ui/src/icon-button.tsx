@@ -40,11 +40,13 @@ const LOOK = classes(
   'aria-pressed:data-disabled:border-line not-forced-colors:aria-pressed:data-hovered:bg-pressed',
   'not-forced-colors:aria-pressed:data-pressed:bg-linear-[var(--color-hover),var(--color-hover)]',
   // Forced colours take away the tints: there every icon button has an edge, which says that it is one,
-  // and one that is on is filled. A transparent border would leave its colour to the browser.
+  // and one that is on is filled. A transparent border would leave its colour to the browser. Filled
+  // with the text colour of the page: `Highlight` with its text would be 2.9:1 in Firefox.
   'forced-colors:border-[ButtonBorder] forced-colors:data-disabled:border-[GrayText]',
   // Thicker under the pointer than the 2 px of high contrast, which may be on as well.
   'forced-colors:data-hovered:border-3 forced-colors:data-pressed:border-3',
-  'forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText] forced-colors:aria-pressed:forced-color-adjust-none',
+  'forced-colors:aria-pressed:data-hovered:border-[Highlight] forced-colors:aria-pressed:data-pressed:border-[Highlight]',
+  'forced-colors:aria-pressed:bg-[CanvasText] forced-colors:aria-pressed:text-[Canvas] forced-colors:aria-pressed:forced-color-adjust-none',
   'forced-colors:aria-pressed:data-disabled:border-[GrayText] forced-colors:aria-pressed:data-disabled:bg-[GrayText] forced-colors:aria-pressed:data-disabled:text-[Canvas]',
   PRESS,
 );

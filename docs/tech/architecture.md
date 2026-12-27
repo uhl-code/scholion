@@ -96,7 +96,7 @@ scholion/
 | `citations` | `core`, citeproc-js, citation-js |
 | `export` | `core`, `markdown`, `citations` |
 | `ai-interop` | `core`, `markdown`, `vault` (types only) |
-| `ui` | React, React Aria, tokens — no domain packages |
+| `ui` | React, React Aria, Lucide (icons), tokens — no domain packages |
 | `i18n` | Lingui — no domain packages |
 | `test-utils` | no workspace package, because the tests of every package use it; only test code and the test tooling in scripts import it |
 | `apps/web` | all packages |
