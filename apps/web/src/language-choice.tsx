@@ -1,8 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { formattingLocale, localeName, type UiLocale } from '@scholion/i18n';
+import { Button } from '@scholion/ui';
 import { Check, ChevronDown, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import { Button } from 'react-aria-components/Button';
 import { ListBox, ListBoxItem } from 'react-aria-components/ListBox';
 import { Popover } from 'react-aria-components/Popover';
 import { Select } from 'react-aria-components/Select';
@@ -72,23 +72,26 @@ export function LanguageChoice({ router, available, problem, onFailed }: Languag
         }}
       >
         <Button
-          className="flex min-h-8 items-center gap-1 rounded-button px-3 py-1 text-end text-ui-small font-medium text-ink-muted data-hovered:bg-hover data-pressed:bg-pressed not-aria-expanded:data-pressed:translate-y-px pointer-coarse:min-h-11 forced-colors:not-data-focus-visible:outline forced-colors:not-data-focus-visible:-outline-offset-1 forced-colors:not-data-focus-visible:outline-[ButtonBorder]"
+          kind="quiet"
+          size="compact"
           aria-labelledby={`${label} ${value}`}
           {...(problem === undefined ? {} : { 'aria-describedby': problem })}
         >
-          <span>
-            <span id={label}>{labelText}</span>{' '}
-            {current !== undefined && (
-              <span id={value} lang={spokenIn(current)}>
-                {localeName(current)}
-              </span>
-            )}
+          <span className="flex items-center gap-1 text-end">
+            <span>
+              <span id={label}>{labelText}</span>{' '}
+              {current !== undefined && (
+                <span id={value} lang={spokenIn(current)}>
+                  {localeName(current)}
+                </span>
+              )}
+            </span>
+            <ChevronDown className="shrink-0" />
           </span>
-          <ChevronDown className="shrink-0" />
         </Button>
         {/* The open list makes the rest of the page inert, and Chromium takes no name from there. */}
         <Popover
-          className="min-w-(--trigger-width) overflow-auto rounded-popover border border-raised-border bg-vellum-raised p-1 text-ink shadow-popover"
+          className="z-popover! min-w-(--trigger-width) overflow-auto rounded-popover border border-raised-border bg-vellum-raised p-1 text-ink shadow-popover"
           placement="bottom end"
           offset={4}
           aria-labelledby={listLabel}
@@ -137,7 +140,7 @@ export function LanguageProblem({ id }: { readonly id: string }) {
         </span>
       </p>
       <Button
-        className="min-h-8 rounded-button border border-line-strong bg-vellum px-3 py-1 font-medium data-hovered:bg-hover data-pressed:translate-y-px data-pressed:bg-pressed pointer-coarse:min-h-11"
+        size="compact"
         onPress={() => {
           location.reload();
         }}

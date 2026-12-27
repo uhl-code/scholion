@@ -55,7 +55,7 @@ NEL: {"max_age":0}
 
 ## Input handling
 
-- All HTML (paste, docx via mammoth, imports) goes through DOMPurify with an allowlist; then mapped to schema nodes — never inserted as HTML. A lint rule of our own (`scholion/unchecked-html`, [architecture.md](architecture.md#workspace-conventions)) refuses code that turns text into HTML any other way; it reads names, so what a program computes at run time is left to the enforced Trusted Types.
+- All HTML (paste, docx via mammoth, imports) goes through DOMPurify with an allowlist; then mapped to schema nodes — never inserted as HTML. A lint rule of our own (`scholion/unchecked-html`, [architecture.md](architecture.md#workspace-conventions)) refuses the calls and properties of the browser that turn text into HTML any other way, `DOMParser` included (tests may read with it). It reads names in our own code, so three things are left to others: what a program computes at run time to the enforced Trusted Types; a page made from a `blob:` or `data:` address to `sandbox` on its frame, which the first file preview brings along with a check; and what libraries do inside, above all ProseMirror, which parses pasted HTML itself ([ADR-0004](../decisions/0004-editor-prosemirror.md)), to the sanitizing step before them (M01).
 - Markdown never renders raw HTML except recognized `<!-- comment: … -->` and generator signatures.
 - SVG images are sanitized; scripts and external references removed.
 - PDF.js runs with `isEvalSupported: false` and without scripting.

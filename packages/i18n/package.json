@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalogs": "./src/catalogs.ts",
+    "./pseudo": "./src/pseudo.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {

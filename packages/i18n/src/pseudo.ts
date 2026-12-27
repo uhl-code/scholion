@@ -1,7 +1,7 @@
 // Pseudo-locales (docs/tech/i18n.md, "Pseudo-localisation"), made from the English catalog when they
 // are chosen: no catalog of their own could fall behind, and no translator ever sees one.
 import type { Messages } from '@lingui/core';
-import type { PseudoLocale } from './locales.ts';
+import type { PseudoLocale, UiLocale } from './locales.ts';
 
 type Message = Messages[string];
 type Token = Exclude<Message, string>[number];
@@ -81,4 +81,10 @@ export function pseudoMessages(english: Messages, locale: PseudoLocale): Message
   const convert = (message: Message): Message =>
     locale === 'en-XA' ? bracket(mapMessage(message, accent)) : mapMessage(message, mirror);
   return Object.fromEntries(Object.entries(english).map(([id, message]) => [id, convert(message)]));
+}
+
+/** A text that is in no catalog, such as a sample in the gallery, as a language of the list shows it. */
+export function pseudoText(text: string, locale: UiLocale): string {
+  if (locale === 'en-XA') return `[${mapParts(text, accent)}]`;
+  return locale === 'ar-XB' ? mapParts(text, mirror) : text;
 }

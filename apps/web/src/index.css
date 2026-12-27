@@ -9,12 +9,13 @@
 @source '../index.html';
 @source './**/*.tsx';
 @source not './**/*.test.tsx';
-@source '../../../packages/ui/src/**/*.tsx';
-@source not '../../../packages/ui/src/**/*.test.tsx';
+@source '../../../packages/ui/src/**/*.{ts,tsx}';
+@source not '../../../packages/ui/src/**/*.test.{ts,tsx}';
 
 @import '@scholion/ui/tokens.css';
 @import '@scholion/ui/theme.css';
 @import '@scholion/ui/fonts.css';
+@import '@scholion/ui/motion.css';
 
 /* The page reaches below the notch and the rounded corners of a phone held sideways
    (`viewport-fit=cover`); its contents do not. The same on both sides, or the page looks shifted. */

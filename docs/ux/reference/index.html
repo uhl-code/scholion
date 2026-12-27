@@ -53,16 +53,16 @@ footer.page{padding-block:48px;color:var(--color-ink-muted);font-size:14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:6px;font:500 15px/1 var(--font-ui);border:var(--border-width-default) solid var(--color-line-strong);background:var(--color-vellum);color:var(--color-ink)}
 .btn.p{background:var(--color-lapis);border-color:var(--color-lapis);color:var(--color-on-lapis)}
 .btn.quiet{border-color:transparent;background:transparent;color:var(--color-ink-muted)}
-.btn.sm{height:32px;padding:0 12px;font-size:14px}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
 .iconbtn{width:28px;height:28px;display:grid;place-items:center;border-radius:6px;color:var(--color-ink-muted)}
-.iconbtn.on{background:var(--color-hover);color:var(--color-ink)}
+.iconbtn.on{background:var(--color-hover);color:var(--color-ink);border:var(--border-width-default) solid var(--color-line-strong)}
 
 /* top bar + view switcher */
 .top{height:48px;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px}
 .seg{display:flex;padding:2px;border-radius:8px;background:var(--color-hover);gap:2px}
 .seg span{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:6px;font:500 13px/1 var(--font-ui);color:var(--color-ink-muted)}
 .seg span.on{background:var(--color-vellum);color:var(--color-ink);box-shadow:0 1px 2px rgba(20,24,33,.1)}
-/* No token yet: the segmented control gets one with the component (M00-06a). */
+/* No token yet: the segmented control gets one with the component (M00-06b). */
 [data-theme=dark] .seg span.on{background:#2A3142;box-shadow:none}
 .cmd{display:flex;align-items:center;gap:8px;width:240px;height:32px;padding:0 6px 0 10px;border:var(--border-width-default) solid var(--color-line);border-radius:6px;background:var(--color-vellum);color:var(--color-ink-muted);font-size:14px;white-space:nowrap}
 .cmd>span:not(.kbd){overflow:hidden;text-overflow:ellipsis}

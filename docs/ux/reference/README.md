@@ -12,7 +12,7 @@ They show the intended quality level: hierarchy, spacing, typography, colour, to
 
 ## Tokens and fonts
 
-The page takes the colours of its themes and its typefaces from `packages/ui/src/tokens.css` and `packages/ui/src/fonts.css`, the files the app uses; one colour of the segmented control in dark waits for its component (M00-06a). An end-to-end test checks that every token the page names exists, that its typefaces load, and that it asks no other site for anything. Sizes are written out in the page, as drawn; the documents have the last word on them. The font files lie in `node_modules`, so run `pnpm install` once before opening the page; without them it shows the stand-ins. Firefox may refuse fonts on a page opened as a file; then use a Chromium-based browser.
+The page takes the colours of its themes and its typefaces from `packages/ui/src/tokens.css` and `packages/ui/src/fonts.css`, the files the app uses; one colour of the segmented control in dark waits for its component (M00-06b). An end-to-end test checks that every token the page names exists, that its typefaces load, and that it asks no other site for anything. Sizes are written out in the page, as drawn; the documents have the last word on them. The font files lie in `node_modules`, so run `pnpm install` once before opening the page; without them it shows the stand-ins. Firefox may refuse fonts on a page opened as a file; then use a Chromium-based browser.
 
 ## Keeping it current
 

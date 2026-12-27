@@ -22,6 +22,8 @@
   --color-iron: var(--color-iron);
   --color-hover: var(--color-hover);
   --color-pressed: var(--color-pressed);
+  --color-filled-hover: var(--color-filled-hover);
+  --color-filled-pressed: var(--color-filled-pressed);
   --color-selected: var(--color-selected);
   --color-text-selection: var(--color-text-selection);
   --color-scrim: var(--color-scrim);

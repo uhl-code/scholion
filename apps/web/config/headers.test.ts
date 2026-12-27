@@ -163,6 +163,7 @@ describe('vite preview with the deployment headers', () => {
       '/index.html',
       '/sw.js',
       '/project/*',
+      '/dev/*',
     ]);
     for (const [pattern, headers] of served) {
       const target = pattern.replace('*', 'index-Abc123.js');

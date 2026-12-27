@@ -28,16 +28,16 @@ function value(theme: ThemeName, name: string): string {
 const ratio = (theme: ThemeName, text: string, ground: string): number =>
   contrast(rgb(value(theme, text)), rgb(value(theme, ground)));
 
-/** `hover` and `pressed`: a share of `ink` over a ground. */
+/** `hover`, `pressed` and their `filled-` variants: a share of a colour over a ground. */
 function tinted(theme: ThemeName, state: string, ground: string): Rgb {
-  const share = Number(/^ink (\d+)%$/.exec(value(theme, state))?.[1]);
-  return over(rgb(value(theme, 'ink')), share / 100, rgb(value(theme, ground)));
+  const [, color = '', share] = /^([a-z-]+) (\d+)%$/.exec(value(theme, state)) ?? [];
+  return over(rgb(value(theme, color)), Number(share) / 100, rgb(value(theme, ground)));
 }
 
 /** A table cell as tokens.json writes it: `ink` at 5 % (`color-mix`) is "ink 5%". */
 function asToken(cell: string): string {
-  const share = /^`ink` at (\d+) %/.exec(cell)?.[1];
-  return share === undefined ? cell.replaceAll('`', '') : `ink ${share}%`;
+  const [, color = '', share] = /^`([a-z-]+)` at (\d+) %/.exec(cell) ?? [];
+  return share === undefined ? cell.replaceAll('`', '') : `${color} ${share}%`;
 }
 
 describe('the colours of the design system', () => {
@@ -128,7 +128,21 @@ describe('the contrast of the design system', () => {
     for (const ground of ['text-selection', 'orpiment-tint']) {
       expect(ratio(theme, 'ink', ground), `ink on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
-    expect(ratio(theme, 'on-lapis', 'lapis'), 'on-lapis on lapis').toBeGreaterThanOrEqual(4.5);
+    // The filled buttons: the label stays readable, and each state can be told from the one before.
+    for (const fill of ['lapis', 'rubric']) {
+      const label = rgb(value(theme, 'on-lapis'));
+      const states = [
+        rgb(value(theme, fill)),
+        tinted(theme, 'filled-hover', fill),
+        tinted(theme, 'filled-pressed', fill),
+      ];
+      states.forEach((state, index) => {
+        const name = `${fill}, state ${String(index)}`;
+        expect(contrast(label, state), `on-lapis on ${name}`).toBeGreaterThanOrEqual(least);
+        const before = states[index - 1];
+        if (before !== undefined) expect(contrast(state, before), name).toBeGreaterThanOrEqual(1.1);
+      });
+    }
   });
 
   it('A11Y-01 the formula gives the values WCAG states', () => {

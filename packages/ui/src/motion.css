@@ -1,0 +1,10 @@
+/* The one movement that is no transition and so has no class in Tailwind: the ring of a button that
+   waits for the network (docs/ux/components.md#buttons), once a second. */
+@utility animate-turn {
+  animation: turn 1s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}

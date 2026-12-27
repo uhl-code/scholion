@@ -8,6 +8,7 @@ import { deploymentHeaders } from './config/headers.ts';
 import { messages } from './config/messages.ts';
 import { notFoundPages } from './config/not-found-pages.ts';
 import { notices } from './config/notices.ts';
+import { hasTestAids } from './config/test-aids.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -24,9 +25,10 @@ export default defineConfig({
     notFoundPages(),
   ],
   define: {
-    // The pseudo-locales help whoever checks a screen, on the beta and in previews too. A build for
-    // the public leaves them out with SCHOLION_PSEUDO_LOCALES=off (docs/tech/i18n.md).
-    __PSEUDO_LOCALES__: JSON.stringify(process.env['SCHOLION_PSEUDO_LOCALES'] !== 'off'),
+    // The pseudo-locales and the pages below /dev/ help whoever checks a screen, on the beta and in
+    // previews too. A build for the public leaves them out with SCHOLION_TEST_AIDS=off
+    // (docs/tech/platforms-release.md#test-aids).
+    __TEST_AIDS__: JSON.stringify(hasTestAids(process.env['SCHOLION_TEST_AIDS'])),
   },
   build: {
     // dist/.vite/manifest.json tells `pnpm budgets:check` which chunks load with the first page.
