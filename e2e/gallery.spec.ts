@@ -298,16 +298,16 @@ test('A11Y-02 a tooltip opens with the keyboard focus, also where the page scrol
     scrollTo(0, 0);
   });
   await expect(close).not.toBeInViewport();
-  // React Aria closes a tooltip when the page scrolls, and this focus scrolls it.
-  const scrolled = page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const twoFramesLater = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
-        addEventListener('scroll', twoFramesLater, { capture: true, once: true });
-      }),
-  );
+  // React Aria closes a tooltip when the page scrolls, and this focus scrolls it. The page has to
+  // listen before the key is pressed: sent at the same time, the key can be the faster one.
+  const scroll = await page.evaluateHandle(() => ({
+    isOver: new Promise((resolve) => {
+      const twoFramesLater = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+      addEventListener('scroll', twoFramesLater, { capture: true, once: true });
+    }),
+  }));
   await page.keyboard.press('Tab');
-  await scrolled;
+  await scroll.evaluate(({ isOver }) => isOver);
   await expect(close).toBeInViewport();
   await expect(tooltip(page)).toHaveText('Close');
   await expect(tooltip(page)).toBeInViewport({ ratio: 1 });
