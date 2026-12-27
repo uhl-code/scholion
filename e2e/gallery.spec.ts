@@ -257,6 +257,26 @@ for (const width of [320, 1280]) {
 /** Tooltips are for the eye: a screen reader has the same words as the name of the button. */
 const tooltip = (page: Page) => page.getByRole('tooltip', { includeHidden: true });
 
+const FRAME = 20;
+
+/**
+ * Moves the stopped clock on frame by frame: an open tooltip waits for two before it shows, and React
+ * asks for each of them only when it has drawn.
+ */
+async function passTime(page: Page, ms: number): Promise<void> {
+  for (let passed = 0; passed < ms; passed += FRAME) await page.clock.runFor(FRAME);
+}
+
+/** The tooltip shows this text before the stopped clock has moved on by `ms`. */
+async function expectTooltipWithin(page: Page, text: string, ms: number): Promise<void> {
+  let left = ms;
+  await expect(async () => {
+    if (left > 0) await page.clock.runFor(FRAME);
+    left -= FRAME;
+    await expect(tooltip(page)).toHaveText(text, { timeout: 250 });
+  }).toPass({ timeout: 10_000 });
+}
+
 test('M00-06 a tooltip opens after 400 ms under the mouse, and at once at the next button', async ({
   page,
   hasTouch,
@@ -274,15 +294,15 @@ test('M00-06 a tooltip opens after 400 ms under the mouse, and at once at the ne
   await bold.scrollIntoViewIfNeeded();
   // React Aria takes only a mouse that has moved for one.
   await page.mouse.move(1, 1);
-  await page.clock.install();
+  // Only installed, the clock would run on while the test works: on a slow machine past the 400 ms.
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await bold.hover();
-  await page.clock.runFor(390);
+  await passTime(page, 380);
   await expect(tooltip(page)).toHaveCount(0);
-  await page.clock.runFor(100);
-  await expect(tooltip(page)).toHaveText('Bold');
+  await expectTooltipWithin(page, 'Bold', 100);
   await icons.getByRole('button', { name: 'Inspector' }).first().hover();
-  await page.clock.runFor(100);
-  await expect(tooltip(page)).toHaveText('Inspector');
+  await expectTooltipWithin(page, 'Inspector', 100);
 });
 
 test('A11Y-02 a tooltip opens with the keyboard focus, also where the page scrolls to it', async ({
