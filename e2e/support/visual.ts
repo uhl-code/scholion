@@ -16,6 +16,18 @@ export interface ScreenOptions {
 /** File names stay portable and readable: `gallery-button-dark`. */
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+const failedFonts = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    const failed: string[] = [];
+    document.fonts.forEach((face) => {
+      // The stand-ins of fonts.css name fonts of several systems; no system has all of them.
+      if (face.family.includes(' Fallback ')) return;
+      if (face.status === 'error') failed.push(`${face.family} ${face.style} ${face.weight}`);
+    });
+    return failed;
+  });
+
 /** Compares the page with its baseline `<name>.png` of the current visual project. */
 export async function expectScreen(
   page: Page,
@@ -31,18 +43,15 @@ export async function expectScreen(
   if (!NAME.test(name)) {
     throw new Error(`Screen names are lowercase words joined by hyphens, not "${name}".`);
   }
-  const state = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const failed: string[] = [];
-    document.fonts.forEach((face) => {
-      // The stand-ins of fonts.css name fonts of several systems; no system has all of them.
-      if (face.family.includes(' Fallback ')) return;
-      if (face.status === 'error') failed.push(`${face.family} ${face.style} ${face.weight}`);
-    });
-    return { failed, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
-  });
-  expect(state.failed, 'fonts that failed to load').toEqual([]);
-  expect(state.reducedMotion, 'the page prefers reduced motion').toBe(true);
+  // Asked again for a while: WebKit reports `error` for a font that takes a moment longer, until it has
+  // arrived after all.
+  await expect
+    .poll(() => failedFonts(page), { message: 'fonts that failed to load', timeout: 2000 })
+    .toEqual([]);
+  const reducedMotion = await page.evaluate(
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  expect(reducedMotion, 'the page prefers reduced motion').toBe(true);
   await expect(page).toHaveScreenshot(`${name}.png`, {
     fullPage: options.viewportOnly !== true,
     ...(options.mask === undefined ? {} : { mask: [...options.mask] }),
