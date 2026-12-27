@@ -87,6 +87,36 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "export const a: unknown = eval('1');",
     "export const b = new Function('return 1');",
   ].join('\n'),
+  'packages/ui/src/unchecked-html.tsx': [
+    'declare const text: string;',
+    'declare const box: HTMLElement;',
+    'declare const frame: HTMLIFrameElement;',
+    'declare const stream: { write: (chunk: string) => void };',
+    'export const Shown = () => <p dangerouslySetInnerHTML={{ __html: text }} />;',
+    'export const Framed = () => <iframe title="f" srcDoc={text} />;',
+    "export const handedOn = { 'dangerouslySetInnerHTML': { __html: text } };",
+    'Object.assign(box, { innerHTML: text });',
+    'box.innerHTML = text;',
+    "box['innerHTML'] += text;",
+    '(box as HTMLElement).outerHTML = text;',
+    'frame.srcdoc = text;',
+    "frame.setAttribute('srcDoc', text);",
+    "frame.setAttributeNS(null, 'srcdoc', text);",
+    "box.insertAdjacentHTML('beforeend', text);",
+    "box?.insertAdjacentHTML('beforeend', text);",
+    'document.write(text);',
+    'frame.contentDocument!.writeln(text);',
+    'document.createRange().createContextualFragment(text);',
+    '(box as unknown as { setHTMLUnsafe: (html: string) => void }).setHTMLUnsafe(text);',
+    '// Harmless: reading, other kinds of `write`, other attributes.',
+    'export const { innerHTML } = box;',
+    'export const same = box.innerHTML === text;',
+    'stream.write(text);',
+    "box.setAttribute('title', 'srcdoc');",
+    'box.textContent = text;',
+  ].join('\n'),
+  'packages/ui/src/unchecked-html.test.ts': "document.body.innerHTML = '';",
+  'e2e/unchecked-html.spec.ts': "document.body.innerHTML = '';",
   'packages/ui/src/switched-off.ts': [
     '// eslint-disable-next-line no-eval -- the parser needs it',
     "export const a: unknown = eval('1');",
@@ -390,6 +420,20 @@ describe('the TypeScript guards', () => {
   it('M00-03a rejects eval and new Function', () => {
     expect(reported('packages/ui/src/eval.ts', 'no-eval')).toEqual(['1:no-eval']);
     expect(reported('packages/ui/src/eval.ts', 'no-new-func')).toEqual(['2:no-new-func']);
+  });
+
+  it('M00-06 rejects every way to turn text into HTML unchecked, and nothing harmless', () => {
+    const rule = 'scholion/unchecked-html';
+    expect(reported('packages/ui/src/unchecked-html.tsx', rule)).toEqual(
+      Array.from({ length: 16 }, (_, index) => `${String(index + 5)}:${rule}`),
+    );
+  });
+
+  it('M00-06 rejects unchecked HTML in tests too', () => {
+    const rule = 'scholion/unchecked-html';
+    for (const file of ['packages/ui/src/unchecked-html.test.ts', 'e2e/unchecked-html.spec.ts']) {
+      expect(reported(file, rule), file).toEqual([`1:${rule}`]);
+    }
   });
 
   it('M00-03a rejects switching off a guard that has no exception', () => {

@@ -39,7 +39,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  document.body.innerHTML = '';
+  document.body.replaceChildren();
   localStorage.clear();
 });
 
@@ -143,7 +143,9 @@ describe('a choice of language', () => {
 describe('the start of the app', () => {
   /** Runs the entry of the app on the page of `index.html`; its first `failures` loads fail. */
   async function start(failures: number): Promise<void> {
-    document.body.innerHTML = /<div id="root">[\s\S]*(?=<script)/.exec(page)?.[0] ?? '';
+    const app = /<div id="root">[\s\S]*(?=<script)/.exec(page)?.[0] ?? '';
+    const painted = new DOMParser().parseFromString(app, 'text/html');
+    document.body.replaceChildren(...painted.body.childNodes);
     vi.stubGlobal('__PSEUDO_LOCALES__', true);
     vi.resetModules();
     const catalogs = await import('@scholion/i18n/catalogs');

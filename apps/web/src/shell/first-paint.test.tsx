@@ -29,10 +29,12 @@ it('M00-05a the first paint is the frame and the bar of the app, without their c
   container.querySelector('header .flex-1')?.remove();
 
   // Only the part of the app: a whole document would fetch its stylesheet.
-  const painted = document.createElement('div');
-  painted.innerHTML = page
-    .slice(page.indexOf('<div id="root">'), page.indexOf('<script'))
-    .replaceAll('%APP_NAME%', APP_NAME);
+  const painted = new DOMParser().parseFromString(
+    page
+      .slice(page.indexOf('<div id="root">'), page.indexOf('<script'))
+      .replaceAll('%APP_NAME%', APP_NAME),
+    'text/html',
+  );
   for (const only of painted.querySelectorAll('#not-loaded, noscript')) only.remove();
   const frame = painted.querySelector('#root > div');
   expect(frame && outline(frame)).toBe(outline(container.firstElementChild ?? container));

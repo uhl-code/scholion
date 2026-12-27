@@ -207,11 +207,12 @@ describe('the page crdt-load/?crdt=yjs', () => {
     await generateAndStore(settingsFrom(search), root, build);
     const frame = document.createElement('iframe');
     const entry = new URL('./testing/frame.ts', import.meta.url).href;
-    frame.srcdoc =
+    const html =
       `<!doctype html><html lang="en" data-search="${search.replace('&', '&amp;')}" ` +
       `data-build="${build}"><head><title>Loro: open a 300-page project</title></head>` +
       `<body><h1>Loro: open a 300-page project</h1><div id="lab"></div>` +
       `<script type="module" src="${entry}"></script></body></html>`;
+    frame.src = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
     try {
       const loaded = new Promise((resolve) => {
         frame.addEventListener('load', resolve, { once: true });

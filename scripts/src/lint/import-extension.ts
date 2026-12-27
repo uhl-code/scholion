@@ -1,4 +1,4 @@
-import type { ESLint, Rule } from 'eslint';
+import type { Rule } from 'eslint';
 
 /** Endings a relative import may name: TypeScript sources and the assets that Vite imports. */
 const ALLOWED_ENDINGS: ReadonlySet<string> = new Set([
@@ -50,7 +50,7 @@ interface SourceNode {
   readonly value?: unknown;
 }
 
-const importExtension: Rule.RuleModule = {
+export const importExtension: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: {
@@ -93,9 +93,3 @@ const importExtension: Rule.RuleModule = {
     };
   },
 };
-
-/** Rules of this repository that no published plugin offers. */
-export const scholionPlugin = {
-  meta: { name: 'scholion' },
-  rules: { 'import-extension': importExtension },
-} satisfies ESLint.Plugin;
