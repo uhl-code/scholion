@@ -3,3 +3,5 @@
 # _headers; config/deployment.test.ts compares the three files. The target is `/`, because wrangler
 # drops a rule to /index.html as an endless loop.
 /project/* / 200
+# The gallery of the components, for whoever checks the design.
+/dev/* / 200

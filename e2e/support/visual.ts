@@ -9,12 +9,24 @@ import { test } from './test.ts';
 export interface ScreenOptions {
   /** The visible window only; by default the whole page. */
   readonly viewportOnly?: boolean;
+  /** This part of the page instead of all of it, with the 8 px around it, where focus rings lie. */
+  readonly part?: Locator;
   /** Parts that legitimately change between runs (a clock, a random ID), painted over. */
   readonly mask?: readonly Locator[];
 }
 
 /** File names stay portable and readable: `gallery-button-dark`. */
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Where a part lies on the page, in whole pixels. */
+const around = (part: Locator) =>
+  part.evaluate((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const x = Math.max(0, Math.floor(left + scrollX) - 8);
+    const y = Math.max(0, Math.floor(top + scrollY) - 8);
+    const width = Math.min(document.documentElement.clientWidth, Math.ceil(right) + 8) - x;
+    return { x, y, width, height: Math.ceil(bottom + scrollY) + 8 - y };
+  });
 
 const failedFonts = (page: Page): Promise<string[]> =>
   page.evaluate(async () => {
@@ -55,5 +67,6 @@ export async function expectScreen(
   await expect(page).toHaveScreenshot(`${name}.png`, {
     fullPage: options.viewportOnly !== true,
     ...(options.mask === undefined ? {} : { mask: [...options.mask] }),
+    ...(options.part === undefined ? {} : { clip: await around(options.part) }),
   });
 }

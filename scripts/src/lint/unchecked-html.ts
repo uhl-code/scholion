@@ -12,10 +12,14 @@ const HTML_PROPERTIES: ReadonlySet<string> = new Set([
   'srcdoc',
 ]);
 
-/** Methods that do the same; no other API of the platform has these names. */
+/**
+ * Methods that do the same; no other API of the platform has these names. `parseFromString` only
+ * reads, but its elements are one `append` away from the page.
+ */
 const HTML_METHODS: ReadonlySet<string> = new Set([
   'createContextualFragment',
   'insertAdjacentHTML',
+  'parseFromString',
   'parseHTMLUnsafe',
   'setHTMLUnsafe',
 ]);
@@ -89,14 +93,24 @@ export const uncheckedHtml: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: { description: 'Disallow turning text into HTML without the sanitizer' },
-    schema: [],
+    // Methods that a group of files may call: tests read pages of our own with `parseFromString`.
+    schema: [
+      {
+        type: 'object',
+        properties: { allow: { type: 'array', items: { enum: [...HTML_METHODS] } } },
+        additionalProperties: false,
+      },
+    ],
+    defaultOptions: [{ allow: [] }],
     messages: {
       unchecked:
         '{{name}} turns text into HTML unchecked: build elements instead; foreign HTML goes through DOMPurify (docs/tech/security-privacy-legal.md, Input handling).',
     },
   },
   create(context) {
+    const [{ allow }] = context.options as [{ allow: readonly string[] }];
     const report = (node: Rule.Node, name: string): void => {
+      if (allow.includes(name)) return;
       context.report({ node, messageId: 'unchecked', data: { name } });
     };
     const checkName = (node: Rule.Node, name: string | undefined): void => {

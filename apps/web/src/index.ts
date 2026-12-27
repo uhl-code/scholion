@@ -6,7 +6,7 @@ import { App } from './app.tsx';
 import { createAppRouter } from './routes.ts';
 import { startLanguage } from './ui-language.ts';
 
-const languages = availableLocales(__PSEUDO_LOCALES__);
+const languages = availableLocales(__TEST_AIDS__);
 const root = document.getElementById('root');
 if (root !== null) {
   const start = await startLanguage(languages);
@@ -14,7 +14,9 @@ if (root !== null) {
     // Without messages the app has no text, so the page says so in words of its own.
     document.getElementById('not-loaded')?.classList.remove('appear-late');
   } else {
-    const router = createAppRouter();
+    const router = createAppRouter({
+      loadGallery: __TEST_AIDS__ ? () => import('./dev/gallery.tsx') : undefined,
+    });
     await router.load();
     createRoot(root).render(
       createElement(App, { router, languages, languageMissing: start === 'english-instead' }),

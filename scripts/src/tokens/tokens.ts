@@ -15,8 +15,10 @@ export const THEMES = ['light', 'dark', 'reading-room', 'contrast-light', 'contr
 export type ThemeName = (typeof THEMES)[number];
 
 const name = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-/** `#RRGGBB`, `rgba(r,g,b,.a)`, `transparent`, or a share of `ink` over whatever lies below. */
-const color = z.string().regex(/^(?:#[0-9A-F]{6}|rgba\([\d.,]+\)|transparent|ink \d+%)$/);
+/** `#RRGGBB`, `rgba(r,g,b,.a)`, `transparent`, or a share of `ink` or `on-lapis` over whatever lies below. */
+const color = z
+  .string()
+  .regex(/^(?:#[0-9A-F]{6}|rgba\([\d.,]+\)|transparent|(?:ink|on-lapis) \d+%)$/);
 /** What the user's system defines under `forced-colors: active` (CSS Color 4, system colours). */
 const systemColor = z.enum(['Canvas', 'CanvasText', 'GrayText', 'LinkText', 'Highlight']);
 const pixels = z.number().positive();

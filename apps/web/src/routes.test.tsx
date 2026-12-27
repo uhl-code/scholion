@@ -15,7 +15,7 @@ const UNKNOWN = 'There is no page at this address';
 
 /** Opens the app at an address, as the browser does after the page has arrived. */
 async function open(address: string) {
-  const router = createAppRouter(createMemoryHistory({ initialEntries: [address] }));
+  const router = createAppRouter({ history: createMemoryHistory({ initialEntries: [address] }) });
   await router.load();
   render(<App router={router} languages={availableLocales(true)} languageMissing={false} />);
   return router;
@@ -73,12 +73,36 @@ describe('the view at an address', () => {
   });
 
   it('M00-05d the first frame already has the view', async () => {
-    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/project/p-1'] }));
+    const router = createAppRouter({
+      history: createMemoryHistory({ initialEntries: ['/project/p-1'] }),
+    });
     await router.load();
     const { container } = render(
       <App router={router} languages={availableLocales(true)} languageMissing={false} />,
     );
     expect(container.querySelector('main h1')?.textContent).toBe(NOT_HERE);
+  });
+});
+
+describe('the gallery of the components', () => {
+  const GALLERY = '/dev/gallery';
+
+  async function openWith(options: Parameters<typeof createAppRouter>[0]): Promise<void> {
+    const history = createMemoryHistory({ initialEntries: [GALLERY] });
+    const router = createAppRouter({ ...options, history });
+    await router.load();
+    render(<App router={router} languages={availableLocales(true)} languageMissing={false} />);
+  }
+
+  it('M00-06 opens at its address where the build has it', async () => {
+    await openWith({ loadGallery: () => import('./dev/gallery.tsx') });
+    expect(heading().textContent).toBe('Gallery');
+    expect(document.title).toBe(`Gallery – ${APP_NAME}`);
+  });
+
+  it('M00-06 is an unknown address in a build for the public', async () => {
+    await openWith({});
+    expect(heading().textContent).toBe(UNKNOWN);
   });
 });
 

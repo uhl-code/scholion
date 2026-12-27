@@ -2,7 +2,7 @@ import { setupI18n } from '@lingui/core';
 import { compileMessage } from '@lingui/message-utils/compileMessage';
 import { describe, expect, it } from 'vitest';
 import type { PseudoLocale } from './locales.ts';
-import { pseudoMessages } from './pseudo.ts';
+import { pseudoMessages, pseudoText } from './pseudo.ts';
 
 const ENGLISH = {
   plain: compileMessage('Language'),
@@ -22,6 +22,12 @@ function show(locale: PseudoLocale, id: keyof typeof ENGLISH, values = {}): stri
 }
 
 describe('the pseudo-locales', () => {
+  it('I18N-05 a text outside the catalogs looks as if it were in them', () => {
+    expect(pseudoText('Language', 'en-XA')).toBe(show('en-XA', 'plain'));
+    expect(pseudoText('Language', 'ar-XB')).toBe(show('ar-XB', 'plain'));
+    expect(pseudoText('Language', 'de')).toBe('Language');
+  });
+
   it('I18N-05 en-XA is accented, longer and in brackets', () => {
     expect(show('en-XA', 'plain')).toBe('[Ļååñĝûûååĝé]');
     // Without enough vowels, dots make up the length.

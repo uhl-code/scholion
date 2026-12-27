@@ -47,11 +47,11 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 | `bar-border` | Edge of the top bar, where `gesso` and `vellum` are the same colour | `transparent` | `transparent` |
 | `ink` | Primary text | `#1D2330` | `#E6E4DF` |
 | `ink-muted` | Secondary text, numbers, placeholders | `#5A6272` | `#A3AAB7` |
-| `ink-faint` | Thread lines, disabled glyphs (never text that must be read) | `#A7ADB8` | `#4E5768` |
+| `ink-faint` | Thread lines, disabled controls with their labels (never text that must be read) | `#A7ADB8` | `#4E5768` |
 | `line` | Decorative separators | `#DDE0E4` | `#2C3342` |
 | `line-strong` | Boundaries of inputs and controls (≥ 3:1) | `#878E9B` | `#6A7489` |
 | `lapis` | Accent: links, focus ring, primary actions, embeds | `#2A4DA8` | `#8EA6F5` |
-| `on-lapis` | Text on `lapis` buttons | `#FFFFFF` | `#0F1422` |
+| `on-lapis` | Text on `lapis` buttons, and on the `rubric` ones that nothing can undo | `#FFFFFF` | `#0F1422` |
 | `verdigris` | Pro arguments, insertions, success | `#2B7A68` | `#6CC2AC` |
 | `rubric` | Contra arguments, deletions, destructive actions, check findings | `#A7372C` | `#EE8A7C` |
 | `orpiment` | Questions | `#8A6512` | `#E2B85C` |
@@ -65,6 +65,8 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 |---|---|---|---|
 | `hover` | Hover surface | `ink` at 5 % (`color-mix`) | `ink` at 6 % |
 | `pressed` | Pressed surface | `ink` at 9 % | `ink` at 10 % |
+| `filled-hover` | Hover on a filled button | `on-lapis` at 8 % | `on-lapis` at 10 % |
+| `filled-pressed` | Press on a filled button | `on-lapis` at 14 % | `on-lapis` at 16 % |
 | `selected` | Selected rows and blocks | `#EAEDF6` | `#313A53` |
 | `text-selection` | `::selection` | `#D4DBEE` | `#414D6F` |
 | `scrim` | Behind dialogs and sheets | `rgba(20,24,33,.32)` | `rgba(0,0,0,.52)` |
@@ -89,6 +91,7 @@ The screen is a page. Colour is rare and meaningful: it comes from the pigments 
 | `ink` on `selected` / `text-selection` | 13.4 / 11.4 | 8.9 / 6.6 | 11.7 / 9.9 | 15.8 / 12.5 | 13.5 / 7.8 |
 | `ink` on `orpiment-tint` | 12.4 | 10.2 | 11.2 | 16.9 | 9.9 |
 | `on-lapis` on `lapis` | 7.7 | 7.8 | 8.3 | 10.3 | 11.9 |
+| `on-lapis` on `rubric` | 6.5 | 7.5 | 7.0 | 9.2 | 11.8 |
 | `line-strong` on `vellum` / `gesso` | 3.3 / 3.1 | 3.5 / 3.8 | 3.6 / 3.4 | 21.0 / 21.0 | 21.0 / 21.0 |
 | `line-strong` on `vellum-raised` | 3.3 | 3.1 | 3.8 | 21.0 | 21.0 |
 
@@ -99,6 +102,7 @@ Rules:
 - Pigments mark small things — glyphs, chips, thin accents, diff washes — never large areas.
 - Inputs and controls draw their boundary with `line-strong`; `line` is decoration only.
 - The focus ring is 2 px `lapis` with 2 px offset, following the element's radius.
+- On a filled button hover and press lay the colour of its label over the fill (`filled-hover`, `filled-pressed`), because `ink` hardly shows on `lapis` and `rubric`; the label keeps its minimum on both.
 - Every theme sets its `color-scheme`, so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--color-line-strong) transparent`, because a thumb is a control and needs 3:1).
 - Images and PDFs keep their colours in dark mode; a setting dims them to 88 % brightness.
 
@@ -133,6 +137,8 @@ Rules:
 | `iron` | `#3B566D` | `#28455E` | `#B2D1E9` | `CanvasText` |
 | `hover` | `ink` at 5 % | `ink` at 8 % | `ink` at 14 % | `Canvas` |
 | `pressed` | `ink` at 9 % | `ink` at 14 % | `ink` at 22 % | `Canvas` |
+| `filled-hover` | `on-lapis` at 8 % | `on-lapis` at 6 % | `on-lapis` at 10 % | `Canvas` |
+| `filled-pressed` | `on-lapis` at 14 % | `on-lapis` at 11 % | `on-lapis` at 16 % | `Canvas` |
 | `selected` | `#E3E3E5` | `#DBDFED` | `#2A2E3D` | `Canvas` |
 | `text-selection` | `#CED2DD` | `#BFC8DF` | `#4A516B` | `Highlight` |
 | `scrim` | `rgba(42,38,34,.32)` | `rgba(0,0,0,.6)` | `rgba(0,0,0,.72)` | unchanged |
@@ -210,7 +216,7 @@ Known gaps of these files: Source Serif 4 has no small capitals (`smcp`), no sup
 | Token | Font | Size / line height | Weight | Use |
 |---|---|---|---|---|
 | `ui-caption` | Interface | 12 / 16 | 400 | Counts, timestamps, keycaps |
-| `ui-small` | Interface | 13 / 18 | 400, 500 | Secondary labels, sidebar meta |
+| `ui-small` | Interface | 13 / 18 | 400, 500 | Secondary labels, compact buttons, sidebar meta |
 | `ui-body` | Interface | 15 / 22 | 400, 500 | Default interface text, menus, buttons |
 | `ui-title` | Interface | 17 / 24 | 500 | Dialog titles, panel headings |
 | `ui-heading` | Interface | 20 / 28 | 700 | Settings and help page titles |
@@ -258,7 +264,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 | Sidebar row / tree item | 30 | 44 |
 | Sketch row (min) | 34 | 44 |
 | Icon | 16 in text rows and beside a label (the chevron of a select), 20 in bars | 22 |
-| Hit area of icon buttons | ≥ 28 × 28 (visual 24) | ≥ 44 × 44 |
+| Icon buttons | 28 × 28 | 44 × 44 |
 
 ### Shape
 
@@ -280,6 +286,7 @@ Layouts switch at 600, 1024 and 1440 px ([principles-and-layout.md](principles-a
   1. **Formulate**: in split view, sent blocks lift from the sketch and settle as paragraphs in the text column (320 ms, 24 ms stagger, at most six blocks animate; more appear together). This is the product's characteristic motion.
   2. **First question**: after Enter, the question line settles into the header (240 ms).
 - View switches are instant; only the segmented control's indicator slides (180 ms).
+- A button that waits for the network shows a ring that turns once a second at a steady speed, the one movement that goes on by itself; with reduced motion it stands still.
 - No entrance animations for lists or sections, no hover transitions on every element, no celebrations, no skeleton shimmer for local data.
 - `prefers-reduced-motion`: transforms become 120 ms cross-fades or nothing; the Formulate moment becomes a cross-fade with a brief `lapis-wash` on the new paragraphs.
 
@@ -307,7 +314,7 @@ Custom monochrome SVG glyphs on a 16 px grid, drawn as one coherent set (1.5 px 
 
 - **Own glyphs** for the core vocabulary: block types, the five views (sketch, text, canvas, sources, notes), the margin-rail markers (versions, sources, comments, origin, derived-from, finding), lock and the app mark. Same grid and stroke as the block glyphs.
 - **Utility icons**: Lucide (ISC licence), drawn with `nonScalingStroke` at 1.5 px so 16, 20 and 22 px icons share one weight, set once at the root of the app; sizes in `rem`, so icons grow with the text.
-- Icons align optically to the cap height of adjacent text; icon-only buttons always have a tooltip and an accessible name.
+- Icons align optically to the cap height of adjacent text; icon-only buttons always have an accessible name and, unless disabled, a tooltip.
 
 ## Signature element: the margin rail
 

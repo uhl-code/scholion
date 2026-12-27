@@ -111,7 +111,7 @@ describe('a choice of language', () => {
 
   it('I18N-01 that cannot be loaded leaves the language and says what to do, every time', async () => {
     await startLanguage(LANGUAGES);
-    const router = createAppRouter(createMemoryHistory());
+    const router = createAppRouter({ history: createMemoryHistory() });
     await router.load();
     render(<App router={router} languages={LANGUAGES} languageMissing={false} />);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -146,7 +146,7 @@ describe('the start of the app', () => {
     const app = /<div id="root">[\s\S]*(?=<script)/.exec(page)?.[0] ?? '';
     const painted = new DOMParser().parseFromString(app, 'text/html');
     document.body.replaceChildren(...painted.body.childNodes);
-    vi.stubGlobal('__PSEUDO_LOCALES__', true);
+    vi.stubGlobal('__TEST_AIDS__', true);
     vi.resetModules();
     const catalogs = await import('@scholion/i18n/catalogs');
     for (let failed = 0; failed < failures; failed += 1) {

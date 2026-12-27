@@ -17,6 +17,8 @@ const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'];
 /** Files of apps and packages whose strings no user ever reads. */
 const DEVELOPER_FILES = [
   '**/src/testing/**',
+  // Pages below /dev/, which no build for the public contains.
+  'apps/*/src/dev/**',
   'apps/*/config/**',
   '**/*.config.ts',
   '**/*.d.ts',
@@ -111,7 +113,8 @@ const UNLOCALIZED_STRINGS = {
   // The rule compiles this without the `u` flag, so no \p{…}; the source language is English.
   ignore: [String.raw`^(?![A-Z])\S+$`],
   // Exceptions are bugs, seen by developers; what users read is a typed result with a message.
-  ignoreFunctions: ['*Error', 'console.*'],
+  // `classes` joins lists of class names (packages/ui).
+  ignoreFunctions: ['*Error', 'console.*', 'classes'],
   ignoreNames: ['APP_NAME', 'className', 'd', 'viewBox'],
   // A value from a closed list in its type, such as `type: 'Backspace'`, is no text.
   useTsTypes: true,
@@ -275,7 +278,11 @@ export function createLintConfig(root: string): Linter.Config[] {
     },
     {
       files: TEST_FILES,
-      rules: { 'no-restricted-syntax': ['error', ...TEST_SYNTAX] },
+      rules: {
+        'no-restricted-syntax': ['error', ...TEST_SYNTAX],
+        // Tests read our own index.html and the files that the app writes.
+        'scholion/unchecked-html': ['error', { allow: ['parseFromString'] }],
+      },
     },
     {
       files: TEST_FILES.map((pattern) => `packages/core/${pattern}`),

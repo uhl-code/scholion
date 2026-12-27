@@ -1,4 +1,4 @@
-import { globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ESLint, type Linter } from 'eslint';
@@ -108,6 +108,7 @@ const FIXTURES: Readonly<Record<string, string>> = {
     'frame.contentDocument!.writeln(text);',
     'document.createRange().createContextualFragment(text);',
     '(box as unknown as { setHTMLUnsafe: (html: string) => void }).setHTMLUnsafe(text);',
+    "box.append(...new DOMParser().parseFromString(text, 'text/html').body.childNodes);",
     '// Harmless: reading, other kinds of `write`, other attributes.',
     'export const { innerHTML } = box;',
     'export const same = box.innerHTML === text;',
@@ -115,7 +116,10 @@ const FIXTURES: Readonly<Record<string, string>> = {
     "box.setAttribute('title', 'srcdoc');",
     'box.textContent = text;',
   ].join('\n'),
-  'packages/ui/src/unchecked-html.test.ts': "document.body.innerHTML = '';",
+  'packages/ui/src/unchecked-html.test.ts': [
+    "document.body.innerHTML = '';",
+    "export const page = new DOMParser().parseFromString('<p>', 'text/html');",
+  ].join('\n'),
   'e2e/unchecked-html.spec.ts': "document.body.innerHTML = '';",
   'packages/ui/src/switched-off.ts': [
     '// eslint-disable-next-line no-eval -- the parser needs it',
@@ -425,11 +429,11 @@ describe('the TypeScript guards', () => {
   it('M00-06 rejects every way to turn text into HTML unchecked, and nothing harmless', () => {
     const rule = 'scholion/unchecked-html';
     expect(reported('packages/ui/src/unchecked-html.tsx', rule)).toEqual(
-      Array.from({ length: 16 }, (_, index) => `${String(index + 5)}:${rule}`),
+      Array.from({ length: 17 }, (_, index) => `${String(index + 5)}:${rule}`),
     );
   });
 
-  it('M00-06 rejects unchecked HTML in tests too', () => {
+  it('M00-06 rejects unchecked HTML in tests too, which may only read it', () => {
     const rule = 'scholion/unchecked-html';
     for (const file of ['packages/ui/src/unchecked-html.test.ts', 'e2e/unchecked-html.spec.ts']) {
       expect(reported(file, rule), file).toEqual([`1:${rule}`]);
@@ -512,6 +516,20 @@ describe('the configuration of this repository', () => {
     expect(await eslint.isPathIgnored('fixtures/samples/example.ts')).toBe(true);
   });
 
+  // The rule that refuses to switch off a guard is a rule itself: a comment that names it as well
+  // silences both. Every such comment has to write this name.
+  it('M00-06 no source names the rules that watch over the comments', () => {
+    const sources = globSync(['{apps,packages,spikes,e2e,scripts}/**/*.{ts,tsx}'], {
+      cwd: REPO_ROOT,
+      exclude: ['**/node_modules/**', '**/dist/**', '**/__screenshots__/**', 'scripts/src/lint/**'],
+    });
+    expect(sources.length).toBeGreaterThan(100);
+    const naming = sources.filter((file) =>
+      readFileSync(path.join(REPO_ROOT, file), 'utf8').includes('eslint-comments/'),
+    );
+    expect(naming).toEqual([]);
+  });
+
   // ESLint looks for the config next to each file first, so a second config file in any folder
   // would replace every guard there without a single disable comment in the diff.
   it('M00-03a the root eslint.config.js is the only ESLint config', () => {
@@ -522,10 +540,10 @@ describe('the configuration of this repository', () => {
     expect(configs).toEqual(['eslint.config.js']);
   });
 
-  // The rules cover TypeScript only; JavaScript in the product, the spikes or the e2e tests would
-  // pass without them.
-  it('M00-03a apps, packages, spikes and e2e hold no JavaScript sources', () => {
-    const scripts = globSync(['{apps,packages,spikes,e2e}/**/*.{js,jsx,mjs,cjs}'], {
+  // The rules cover `.ts` and `.tsx` only; other sources in the product, the spikes or the e2e tests
+  // would pass without them.
+  it('M00-03a apps, packages, spikes and e2e hold no sources that the rules would not see', () => {
+    const scripts = globSync(['{apps,packages,spikes,e2e}/**/*.{js,jsx,mjs,cjs,mts,cts}'], {
       cwd: REPO_ROOT,
       exclude: [
         '**/node_modules/**',

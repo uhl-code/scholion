@@ -22,7 +22,7 @@
     "@scholion/web#build": {
       "dependsOn": ["transit"],
       "outputs": ["dist/**"],
-      "env": ["SCHOLION_PSEUDO_LOCALES"]
+      "env": ["SCHOLION_TEST_AIDS"]
     },
     "@scholion/lab#build": {
       "dependsOn": ["transit"],

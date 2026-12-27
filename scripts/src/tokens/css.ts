@@ -13,18 +13,18 @@ function rule(selectors: readonly string[], declarations: Declarations, media?: 
   return media === undefined ? block : `@media ${media} {${block}}`;
 }
 
-function colorValue(value: string, ink: string): string {
-  const share = /^ink (\d+%)$/.exec(value)?.[1];
-  return share === undefined ? value : `color-mix(in srgb, ${ink} ${share}, transparent)`;
+function colorValue(value: string, colors: Readonly<Record<string, string>>): string {
+  const [, name = '', share] = /^([a-z-]+) (\d+%)$/.exec(value) ?? [];
+  if (share === undefined) return value;
+  return `color-mix(in srgb, ${colors[name] ?? ''} ${share}, transparent)`;
 }
 
 function themeDeclarations(tokens: Tokens, name: ThemeName): Declarations {
   const { scheme, borderWidth, shadow, color } = tokens.themes[name];
-  const ink = color['ink'] ?? '';
   return [
     ['color-scheme', scheme],
     ...Object.entries(color).map(
-      ([each, value]) => [`--color-${each}`, colorValue(value, ink)] as const,
+      ([each, value]) => [`--color-${each}`, colorValue(value, color)] as const,
     ),
     ['--shadow-popover', shadow.popover],
     ['--shadow-dialog', shadow.dialog],

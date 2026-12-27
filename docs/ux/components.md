@@ -2,7 +2,7 @@
 
 Specifications for the building blocks of the interface. Foundations (tokens, type, motion): [design-system.md](design-system.md). Visual target: [reference screens](reference/index.html).
 
-All interactive components are built on React Aria Components and styled only with tokens. Each one exists in `/dev/gallery` with every state — default, hover, focus-visible, pressed, selected, disabled, loading, error — in light, dark and high contrast, LTR and RTL, at 100 % and 200 % text size. Sizes below are desktop (pointer) / touch.
+All interactive components are built on React Aria Components and styled only with tokens. Each one built from M00-06 on exists in `/dev/gallery` with every state — default, hover, focus-visible, pressed, selected, disabled, loading, error — in light, dark and high contrast, LTR and RTL, at 100 % and 200 % text size. Sizes below are desktop (pointer) / touch.
 
 ## App shell
 
@@ -126,7 +126,8 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Tooltip
 
-- Only for icon buttons, keycaps and truncated text; 400 ms delay, 0 ms when moving between neighbours; `ink` background, `vellum` text, `ui-small`, 4 px radius; never contains interactive content.
+- Only for icon buttons, keycaps and truncated text; 400 ms delay, 0 ms when moving between neighbours and with keyboard focus; `ink` background, `vellum` text, `ui-small`, 4 px radius, at most 280 px wide; never contains interactive content.
+- Escape closes it, and so do a press of its control, scrolling, and the pointer leaving the control and the bubble, even while the control keeps the focus. Other keys do not (Ctrl begins a zoom), nor does the scroll that brings a focused button into view. A finger never opens one, and it is hidden from screen readers, so its words are always the name of the control too. A disabled icon button shows none: React Aria's trigger needs a control that takes the focus.
 
 ## Controls
 
@@ -137,11 +138,15 @@ All interactive components are built on React Aria Components and styled only wi
 | Primary | `lapis` background, `on-lapis` text | The one main action of a dialog or view |
 | Secondary | `vellum` background, `line-strong` border, `ink` text | Further actions |
 | Quiet | No background; `ink-muted` text, `hover` on hover | Toolbar and inline actions |
-| Danger | `rubric` text on secondary look; primary look only in irreversible confirmations | Delete, discard |
+| Danger | `rubric` text on secondary look | Delete, discard |
+| Irreversible | `rubric` background, `on-lapis` text | Only the last step of a confirmation that nothing can undo |
 
-Heights 32 / 36 / 44 px, horizontal padding 12 / 16 px, 6 px radius, `ui-body` 500. Pressed: `pressed` overlay and 1 px translate down (90 ms). Loading (only for network actions): label stays, a 12 px progress ring replaces the leading icon; the width does not change.
-
-An action that leads to another address is a link with the look of a button (`ButtonLink`, 36 / 44 px), so that it opens in a new tab like any link. On `lapis` the hover and pressed overlays lie over the background. In forced colours the overlays would cover the text, and the browser would draw a plate behind it in the text's own colour: a filled button keeps its system colours there (`forced-color-adjust: none`), and a line under the text shows hover and press.
+- Two sizes (`Button` in `packages/ui`): 36 px with 16 px padding and `ui-body` 500; compact 32 px with 12 px and `ui-small` 500, for bars and beside other actions. For a finger both are at least 44 px high and wide. 6 px radius. A long label wraps, with its icon beside the first line, and a word wider than the window breaks.
+- Hover and press lay `hover` and `pressed` over the background, on the filled kinds `filled-hover` and `filled-pressed`, the colour of the label. A press also moves the button 1 px down (90 ms), not for as long as a list hangs below it. Disabled: `ink-faint` text and a `line` border, the filled kinds too: a grey fill would say pressed.
+- Loading (only for network actions): the label stays and a 12 px progress ring replaces the leading icon, so only a button with an icon can load and its width does not change. The button keeps the focus and takes no press; its name begins with what it waits for, and a screen reader says so when the waiting starts under the focus. The end brings back the label alone, so the caller reports the result in a `status` or an `alert`.
+- **Icon buttons** (`IconButton`): 28 / 44 px with a 20 / 22 px icon in `ink-muted`, `hover` and `pressed` as background; always with a name, which the tooltip repeats. One that switches something on and off keeps its name and says its state (`aria-pressed`); on, it has a `hover` background, an `ink` icon and a 1 px `line-strong` edge, because the tint alone is far below the 3:1 that a state needs; under the pointer its background is `pressed`, for a press with `hover` on top. An icon that points to a side is mirrored from right to left (`isDirectional`, [i18n.md](../tech/i18n.md#right-to-left)).
+- An action that leads to another address is a link with the look of a primary button (`ButtonLink`, 36 / 44 px), so that it opens in a new tab like any link.
+- In forced colours the overlays would cover the text, and the browser would draw a plate behind it in the text's own colour: a filled button keeps its system colours there (`forced-color-adjust: none`), and a line under the text shows hover and press. Quiet and icon buttons get an edge there; that of an icon button is thicker under the pointer, and one that is on is filled with `Highlight`.
 
 ### Inputs
 
@@ -219,5 +224,7 @@ An action that leads to another address is a link with the look of a button (`Bu
 
 ## Gallery and visual regression
 
-- `/dev/gallery` renders every component in every state and theme; Playwright captures it at 1× for visual regression in CI.
+- `/dev/gallery` renders the components in every state (since M00-06; `EmptyState` and `AppMark`, which are older, follow in M00-06a); the theme follows the system and the direction the language of the interface. It is part of development builds, the previews and the beta, so that it can be looked at on a phone and a tablet, and never of a public build ([platforms-release.md](../tech/platforms-release.md#test-aids)). Its own words are in English; the samples follow the pseudo-locales.
+- Hover, focus and press are held there by the attributes React Aria sets, and end-to-end tests compare each with a real pointer and keyboard (`e2e/gallery.spec.ts`).
+- Playwright captures each component at 1× for visual regression in CI: light in every engine on phone, tablet and desktop; dark, both halves of high contrast, forced colours and both pseudo-locales on the desktop of every engine, because the size of the window changes neither a colour nor a language; text at 200 % on the phones, where it has the least room.
 - Reference screens in [reference/](reference/index.html) render the main screens with the real tokens; the implemented screens are compared with them in `/ux-review`.
