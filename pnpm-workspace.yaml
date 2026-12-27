@@ -113,7 +113,7 @@ catalog:
   # tailwindcss itself only its small reset reaches the app.
   '@tailwindcss/vite': 4.3.5
   # Addresses inside the app (M00-05d, ADR-0002), MIT; 1.172 is younger than three days.
-  '@tanstack/react-router': 1.171.0
+  '@tanstack/react-router': 1.172.1
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
   # Editor framework over ProseMirror (ADR-0004), MIT packages only; for now only the editor spike
