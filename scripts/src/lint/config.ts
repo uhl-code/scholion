@@ -10,7 +10,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import lingui from 'eslint-plugin-lingui';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
-import { scholionPlugin } from './import-extension.ts';
+import { scholionPlugin } from './plugin.ts';
 
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**/*.ts'];
 
@@ -208,6 +208,8 @@ export function createLintConfig(root: string): Linter.Config[] {
         'no-eval': 'error',
         'no-new-func': 'error',
         'scholion/import-extension': 'error',
+        // Everywhere, tests included; the module around DOMPurify will be the one exception (M01).
+        'scholion/unchecked-html': 'error',
       },
     },
     {

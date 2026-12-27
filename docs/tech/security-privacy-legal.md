@@ -55,7 +55,7 @@ NEL: {"max_age":0}
 
 ## Input handling
 
-- All HTML (paste, docx via mammoth, imports) goes through DOMPurify with an allowlist; then mapped to schema nodes — never inserted as HTML.
+- All HTML (paste, docx via mammoth, imports) goes through DOMPurify with an allowlist; then mapped to schema nodes — never inserted as HTML. A lint rule of our own (`scholion/unchecked-html`, [architecture.md](architecture.md#workspace-conventions)) refuses code that turns text into HTML any other way; it reads names, so what a program computes at run time is left to the enforced Trusted Types.
 - Markdown never renders raw HTML except recognized `<!-- comment: … -->` and generator signatures.
 - SVG images are sanitized; scripts and external references removed.
 - PDF.js runs with `isEvalSupported: false` and without scripting.

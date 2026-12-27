@@ -1,7 +1,7 @@
 // The page crdt-load in a frame of the browser test (M00-10f). A frame is a document of its own,
 // with its own modules and Resource Timing, so what it fetches is what the page loads: the
 // test's own modules, Loro included, stay in the test's document. The frame's HTML passes the
-// page's search and build, which a frame written as `srcdoc` cannot carry in its address.
+// page's search and build, which a frame made of a blob cannot carry in its address.
 import { mountCrdtLoad } from '../mount.ts';
 
 // Vitest's browser mode serves every module rewritten so that `import()` goes through its runner
