@@ -6,4 +6,6 @@ export { ButtonLink } from './button-link.tsx';
 export type { ButtonKind, ButtonSize } from './button-look.ts';
 export { EmptyState } from './empty-state.tsx';
 export { IconButton } from './icon-button.tsx';
+export { SegmentedControl } from './segmented-control.tsx';
+export { TextField } from './text-field.tsx';
 export { TOOLTIP_LOOK } from './tooltip.tsx';

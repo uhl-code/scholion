@@ -15,9 +15,35 @@ export const component = (page: Page, name: string): Locator =>
   page.getByRole('region', { name, exact: true });
 
 /** One control of a component: the one above this caption in this group. */
-export const specimen = (part: Locator, group: string, caption: string): Locator =>
+export const specimen = (
+  part: Locator,
+  group: string,
+  caption: string,
+  controls = 'button, a',
+): Locator =>
   part
     .getByRole('group', { name: group, exact: true })
     .locator('div')
     .filter({ has: part.page().locator(`> span:text-is("${caption}")`) })
-    .locator('button, a');
+    .locator(controls);
+
+/** All that a state may change about a control. */
+export const look = (control: Locator) =>
+  control.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      color: style.color,
+      background: `${style.backgroundColor} ${style.backgroundImage}`,
+      // Forced colours give even a border of no width a colour, another one under the pointer.
+      border:
+        style.borderTopWidth === '0px'
+          ? 'none'
+          : `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
+      outline:
+        style.outlineStyle === 'none'
+          ? 'none'
+          : `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor} ${style.outlineOffset}`,
+      line: style.textDecorationLine,
+      moved: style.translate,
+    };
+  });
