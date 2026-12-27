@@ -15,11 +15,14 @@ for (const [theme, media] of THEME_MEDIA) {
 
     await page.keyboard.press('Tab');
     await specimen(component(page, 'IconButton'), 'Action', 'default').focus();
-    await expect(page.getByRole('tooltip', { includeHidden: true })).toBeVisible();
+    // Faded in: before that, its text has the contrast of the moment.
+    const tooltip = page.getByRole('tooltip', { includeHidden: true });
+    await expect(tooltip).toHaveCSS('opacity', '1');
     await expectNoAxeViolations(page);
 
     await chooseLanguage(page, 'Test: right to left');
     await expectLanguage(page, 'ar-XB', 'rtl');
+    await expect(tooltip).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
 }
