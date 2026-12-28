@@ -2,12 +2,14 @@ import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
 import type { UiLocale } from '@scholion/i18n';
+import { LeaveProvider } from '@scholion/ui';
 import { RouterProvider } from '@tanstack/react-router';
 import { LucideProvider } from 'lucide-react';
-import { StrictMode, useEffect, useId, useState } from 'react';
+import { StrictMode, useCallback, useEffect, useId, useState } from 'react';
 // The one part of React Aria that has no entry point of its own (docs/tech/architecture.md).
 import { RouterProvider as AriaRouterProvider } from 'react-aria-components';
 import { I18nProvider as AriaI18nProvider } from 'react-aria-components/I18nProvider';
+import { flushSync } from 'react-dom';
 import { LanguageChoice, LanguageProblem } from './language-choice.tsx';
 import type { AppRouter } from './routes.ts';
 import { AppBar } from './shell/app-bar.tsx';
@@ -40,27 +42,37 @@ function Shell({ router, languages, languageMissing }: AppProps) {
   const [languageFailed, setLanguageFailed] = useState(languageMissing);
   const problem = useId();
   useEffect(() => focusNewView(router), [router]);
+  // Closed before the new view appears (`flushSync`), or its heading could not take the focus from
+  // behind an open list and the button of that list would get it back.
+  const onLeave = useCallback(
+    (close: () => void) =>
+      router.subscribe('onBeforeNavigate', () => {
+        flushSync(close);
+      }),
+    [router],
+  );
   return (
     // React Aria asks Intl for the direction of its popovers and keys, and WebKit's Intl does not
     // know the pseudo-locale.
     <AriaI18nProvider locale={current.locale === 'ar-XB' ? 'ar' : current.locale}>
       {/* The links of React Aria's components stay inside the app. */}
       <AriaRouterProvider navigate={(href) => void router.navigate({ href })}>
-        <AppFrame
-          bar={
-            <AppBar>
-              <LanguageChoice
-                router={router}
-                available={languages}
-                problem={languageFailed ? problem : undefined}
-                onFailed={setLanguageFailed}
-              />
-            </AppBar>
-          }
-        >
-          {languageFailed && <LanguageProblem id={problem} />}
-          <RouterProvider router={router} />
-        </AppFrame>
+        <LeaveProvider onLeave={onLeave}>
+          <AppFrame
+            bar={
+              <AppBar>
+                <LanguageChoice
+                  available={languages}
+                  problem={languageFailed ? problem : undefined}
+                  onFailed={setLanguageFailed}
+                />
+              </AppBar>
+            }
+          >
+            {languageFailed && <LanguageProblem id={problem} />}
+            <RouterProvider router={router} />
+          </AppFrame>
+        </LeaveProvider>
       </AriaRouterProvider>
     </AriaI18nProvider>
   );

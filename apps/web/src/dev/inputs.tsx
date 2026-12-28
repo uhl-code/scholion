@@ -1,14 +1,9 @@
 // The fields and choices of the gallery (docs/ux/components.md#inputs).
 import { Button, SegmentedControl, TextField } from '@scholion/ui';
 import { BookOpen, FileText, ListTree } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Held } from './held.tsx';
-import { Group, Section, Specimen, useSample } from './parts.tsx';
-
-/** A field is as wide as its place. */
-const Place = ({ children }: { readonly children: ReactNode }) => (
-  <div className="w-60 max-w-full">{children}</div>
-);
+import { Group, Place, Section, Specimen, useSample } from './parts.tsx';
 
 /** The identifier, wherever it stands in what was pasted. */
 const DOI = /10\.\d{4,}\//;

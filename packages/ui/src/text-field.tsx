@@ -10,6 +10,7 @@ import {
 } from 'react-aria-components/TextField';
 import { useAfterPress } from './after-press.ts';
 import { classes } from './classes.ts';
+import { FIELD, FIELD_HELP, FIELD_LABEL, FIELD_PLACE } from './field-look.ts';
 
 /** No `false` or `null`, which would show an empty error. */
 type Words = string | ReactElement | undefined;
@@ -55,15 +56,13 @@ interface TextFieldProps extends Omit<
 
 const CODE = { dir: 'ltr', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const;
 
-const FIELD = classes(
-  'min-h-9 w-full rounded-chip border border-line-strong bg-vellum px-3 text-ui-body text-ellipsis text-ink placeholder:text-ink-muted',
-  // For a finger with larger text: an iPhone zooms into a field whose text is smaller than 16 px.
-  'pointer-coarse:min-h-11 pointer-coarse:text-ui-title pointer-coarse:font-normal',
+const TYPED = classes(
+  FIELD,
+  'text-ellipsis placeholder:text-ink-muted data-disabled:placeholder:text-ink-faint',
   // The focus ring is `lapis` in either case, so the edge can go on saying that something is wrong.
   'data-invalid:border-rubric not-data-invalid:data-focused:border-lapis',
-  'data-disabled:border-line data-disabled:text-ink-faint data-disabled:placeholder:text-ink-faint',
   // Forced colours give an example the colour of what is typed.
-  'forced-colors:data-disabled:border-[GrayText] forced-colors:placeholder:italic',
+  'forced-colors:placeholder:italic',
 );
 
 /** A field for one line of text (docs/ux/components.md#inputs), as wide as the place it stands in. */
@@ -88,16 +87,16 @@ export function TextField({
         holdError();
         onBlur?.(event);
       }}
-      className="w-full text-ui-small wrap-anywhere"
+      className={FIELD_PLACE}
     >
-      <Label className="mb-1 block font-medium">{label}</Label>
+      <Label className={FIELD_LABEL}>{label}</Label>
       <Input
         {...(placeholder !== undefined && { placeholder })}
         {...(isCode && CODE)}
-        className={FIELD}
+        className={TYPED}
       />
       {description !== undefined && (
-        <Text slot="description" className="mt-1 block text-ink-muted">
+        <Text slot="description" className={FIELD_HELP}>
           {description}
         </Text>
       )}

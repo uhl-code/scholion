@@ -45,3 +45,20 @@ test('I18N-05 the list of languages matches its screen in ar-XB', async ({ page 
 
   await expectScreen(page, 'languages-ar-xb');
 });
+
+test('A11Y-01 the first page and its open list match their screens with text at twice its size', async ({
+  page,
+  viewport,
+}) => {
+  if (viewport === null || viewport.width >= 600) return;
+  await page.goto('/');
+  await expectLanguage(page, 'en', 'ltr');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await expectScreen(page, 'first-run-large-text');
+
+  await page.getByRole('banner').getByRole('button').click();
+  await expect(page.getByRole('option', { name: 'Deutsch' })).toBeVisible();
+  await expectScreen(page, 'languages-large-text');
+});

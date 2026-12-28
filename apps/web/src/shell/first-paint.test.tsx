@@ -26,7 +26,7 @@ it('M00-05a the first paint is the frame and the bar of the app, without their c
     </AppFrame>,
   );
   // The place of the controls is lower than the name while it is empty.
-  container.querySelector('header .flex-1')?.remove();
+  container.querySelector('header .grow')?.remove();
 
   // Only the part of the app: a whole document would fetch its stylesheet.
   const painted = new DOMParser().parseFromString(

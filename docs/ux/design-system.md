@@ -279,7 +279,7 @@ Layouts switch at 600, 1024 and 1440 px ([principles-and-layout.md](principles-a
 
 ## Motion
 
-- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers, menus, segmented control), 240 ms (panels, sheets, column shift), 320 ms (Formulate).
+- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers and menus, which fade in and are gone at once; segmented control), 240 ms (panels, sheets, column shift), 320 ms (Formulate).
 - **Easing**: entering `cubic-bezier(.2,0,0,1)`, leaving `cubic-bezier(.4,0,1,1)`, moving `cubic-bezier(.3,0,.2,1)`. Drag-and-drop settles with a critically damped spring (no overshoot).
 - **What moves**: only `transform` and `opacity`; layout never animates. Every animation is interruptible; a new action cancels the old animation from its current state.
 - Motion only answers user actions, with two deliberate moments:

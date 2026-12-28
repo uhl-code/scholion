@@ -143,6 +143,18 @@ describe('the contrast of the design system', () => {
     for (const ground of ['text-selection', 'orpiment-tint']) {
       expect(ratio(theme, 'ink', ground), `ink on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
+    // The entries of lists and menus: on the current one hover and press lie over `selected`, and what
+    // takes something away is in `rubric`. No entry has two grounds in a menu, which has no current one.
+    for (const state of ['hover', 'pressed']) {
+      expect(
+        contrast(rgb(value(theme, 'ink')), tinted(theme, state, 'selected')),
+        `ink on ${state} over selected`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(rgb(value(theme, 'rubric')), tinted(theme, state, 'vellum-raised')),
+        `rubric on ${state} over vellum-raised`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
     // The filled buttons: the label stays readable, and each state can be told from the one before.
     for (const fill of ['lapis', 'rubric']) {
       const label = rgb(value(theme, 'on-lapis'));
