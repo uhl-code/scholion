@@ -1,5 +1,6 @@
 import { breakLanguages, chooseLanguage, expectLanguage } from '../support/language.ts';
 import { expectNoAxeViolations } from '../support/axe.ts';
+import { expectShown } from '../support/shown.ts';
 import { expect, test } from '../support/test.ts';
 import { showTheme, THEMES } from '../support/themes.ts';
 
@@ -19,8 +20,8 @@ for (const [name, theme] of THEMES) {
 
       await page.getByRole('banner').getByRole('button').click();
       await expect(page.getByRole('option', { name: 'Deutsch' })).toBeVisible();
-      // Faded in: before that, its texts have the contrast of the moment.
-      await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
+      // Before that, its texts have the contrast of the moment.
+      await expectShown(page.getByRole('dialog'));
       await expectNoAxeViolations(page);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toBeHidden();
