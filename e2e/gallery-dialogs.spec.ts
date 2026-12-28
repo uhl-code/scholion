@@ -409,21 +409,24 @@ test('M00-06c a dialog has its width in the middle, and is a sheet below 600 px'
   }
 });
 
+/** A test each: together they need longer than one test may take where the computer has little time. */
+const LANGUAGES = [
+  ['English', 'en', 'ltr'],
+  ['Test: longer text', 'en-XA', 'ltr'],
+  ['Test: right to left', 'ar-XB', 'rtl'],
+] as const;
+
 for (const [width, height] of [
   [320, 568],
   [320, 256],
   [667, 375],
 ] as const) {
-  test(`A11Y-01 everything in a dialog can be reached in a window of ${String(width)} × ${String(height)} px, in every language and with large text`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height });
-    await openGallery(page);
-    for (const [language, locale, direction] of [
-      ['English', 'en', 'ltr'],
-      ['Test: longer text', 'en-XA', 'ltr'],
-      ['Test: right to left', 'ar-XB', 'rtl'],
-    ] as const) {
+  for (const [language, locale, direction] of LANGUAGES) {
+    test(`A11Y-01 everything in a dialog can be reached in a window of ${String(width)} × ${String(height)} px, also with large text: ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await openGallery(page);
       if (language !== 'English') await chooseLanguage(page, language);
       await expectLanguage(page, locale, direction);
       // A window this low is one of 1280 × 1024 px at a zoom of 400 %: its text is large already.
@@ -432,7 +435,7 @@ for (const [width, height] of [
           document.documentElement.style.fontSize = size;
         }, fontSize);
         for (const index of DIALOGS.keys()) {
-          const label = `${DIALOGS[index]?.[0] ?? ''}, ${language}, ${fontSize}`;
+          const label = `${DIALOGS[index]?.[0] ?? ''}, ${fontSize}`;
           await component(page, 'Dialog').getByRole('button').nth(index).press('Enter');
           await expectOpen(dialog(page));
           const surface = await box(dialog(page).locator('..'));
@@ -455,8 +458,8 @@ for (const [width, height] of [
           await expect(dialog(page)).toHaveCount(0);
         }
       }
-    }
-  });
+    });
+  }
 }
 
 test('M00-06c, A11Y-01 a dialog takes 240 ms to open, no time where motion is reduced, and is gone at once', async ({
