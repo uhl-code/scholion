@@ -48,3 +48,9 @@ it('M00-13 FC_NUM_RUNS sets how often each property runs', async () => {
   const raised = process.env['FC_NUM_RUNS'];
   expect(runs).toBe(raised === undefined || raised === '' ? 100 : Number(raised));
 });
+
+it('M00-13 the time limit of a property grows with FC_NUM_RUNS', ({ task }) => {
+  const runs = fc.readConfigureGlobal().numRuns ?? 100;
+  // Above Vitest's 5 s, which 10,000 runs can exceed (scripts/src/vitest/settings.ts).
+  expect(task.timeout).toBe(5_000 + runs * 20);
+});
