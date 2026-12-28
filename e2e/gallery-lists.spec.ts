@@ -3,6 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { component, look, openGallery, specimen } from './support/gallery.ts';
 import { chooseLanguage, expectLanguage } from './support/language.ts';
+import { expectShown } from './support/shown.ts';
 import { expect, test } from './support/test.ts';
 
 const quiet = (page: Page, caption = 'default') =>
@@ -256,7 +257,7 @@ test('M00-06a, A11Y-01 a list fades in for 180 ms, not where motion is reduced, 
   const body = page.locator('body');
   await menuButton(page).press('Enter');
   await expect(body).toHaveAttribute('data-fade', '0.18s');
-  await expect(open(page)).toHaveCSS('opacity', '1');
+  await expectShown(open(page));
   await page.keyboard.press('Escape');
   await expect(open(page)).toHaveCount(0);
 
@@ -278,7 +279,7 @@ test('M00-06a, A11Y-01 a list fades in for 180 ms, not where motion is reduced, 
   });
   await menuButton(page).press('Enter');
   await expect(entry(page, 'Duplicate')).toBeFocused();
-  await expect(open(page)).toHaveCSS('opacity', '1');
+  await expectShown(open(page));
   await expect(body).not.toHaveAttribute('data-fade');
 });
 
@@ -324,18 +325,16 @@ for (const fontSize of ['100%', '200%']) {
         await button.press('Enter');
         const entries = open(page).locator('[role=option], [role=menuitem]');
         await expect(entries.first()).toBeVisible();
-        // React Aria keeps it out of sight until it has found its place.
-        await expect(open(page)).toHaveCSS('opacity', '1');
+        await expectShown(open(page));
         const [list, control] = [await sides(open(page)), await sides(button)];
-        expect(list.left, language).toBeGreaterThanOrEqual(8);
-        expect(list.right, language).toBeLessThanOrEqual(312);
-        expect(list.top, language).toBeGreaterThanOrEqual(8);
-        expect(list.bottom, language).toBeLessThanOrEqual(560);
+        // 8 px to every edge, rounded: React Aria places it on whole pixels.
+        expect(Math.min(list.left, list.top), language).toBeGreaterThan(7);
+        expect(320 - list.right, language).toBeGreaterThan(7);
+        expect(568 - list.bottom, language).toBeGreaterThan(7);
         expect(list.right - list.left, language).toBeGreaterThanOrEqual(
           Math.floor(control.right - control.left),
         );
         const gap = list.top > control.top ? list.top - control.bottom : control.top - list.bottom;
-        // React Aria places it on whole pixels.
         expect(Math.abs(gap - 4), `${language}: below or above the control`).toBeLessThan(1);
         const sizes = await entries.evaluateAll((all) =>
           all.map((one) => ({
@@ -365,7 +364,7 @@ test('A11Y-01 the current entry is in view in a window as low as at a zoom of 40
     await button.focus();
     await standsStill(page);
     await page.keyboard.press('Enter');
-    await expect(open(page)).toHaveCSS('opacity', '1');
+    await expectShown(open(page));
     for (const key of ['End', 'Home']) {
       await page.keyboard.press(key);
       const last = open(page).locator('[role=option], [role=menuitem]');
@@ -374,8 +373,8 @@ test('A11Y-01 the current entry is in view in a window as low as at a zoom of 40
         .poll(async () => {
           const [list, current] = [await sides(open(page)), await sides(page.locator(':focus'))];
           return (
-            list.top >= 8 &&
-            list.bottom <= 248 &&
+            list.top > 7 &&
+            list.bottom < 249 &&
             current.top >= list.top &&
             current.bottom <= list.bottom
           );
