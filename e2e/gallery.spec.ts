@@ -116,8 +116,8 @@ test('A11Y-02 every control of the gallery is reached by the keyboard, in the or
   // Theme and text size; five kinds of button with four each (at rest, with an icon, loading,
   // compact), the one in use, two short and three long labels; the link; the action and the two that
   // switch; six fields and the button below one; three segmented controls with one stop each; four
-  // selects; two buttons with a menu; the way on from the empty state.
-  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3 + 4 + 2 + 1);
+  // selects; two buttons with a menu; three with a dialog; the way on from the empty state.
+  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3 + 4 + 2 + 3 + 1);
   await page.getByRole('banner').getByRole('button').focus();
   for (let index = 0; index < count; index += 1) {
     await page.keyboard.press('Tab');

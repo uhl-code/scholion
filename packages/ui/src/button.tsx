@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Button as AriaButton,
   type ButtonProps as AriaButtonProps,
@@ -27,6 +27,7 @@ type ButtonProps = Omit<
   'children' | 'className' | 'isPending' | 'render' | 'style'
 > &
   IconAndLoading & {
+    readonly ref?: Ref<HTMLButtonElement>;
     readonly kind?: ButtonKind;
     readonly size?: ButtonSize;
     /** The label: a verb that says what happens. */

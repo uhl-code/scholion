@@ -25,7 +25,7 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Inspector
 
-- Width 340 px (300–480), on demand (Mod+Alt+I); on tablets a side sheet, on phones a bottom sheet.
+- Width 340 px (300–480), on demand (Mod+Alt+I); on tablets a side sheet, on phones a bottom sheet, which stops at 50 % and 92 % of the window, so that the text above it stays in view. It takes nothing away from the page, so it is no `Dialog`.
 - Header: context title (e.g. "Satz in A. II. 1.") and close button. Tabs as an underline tab list (at most five, see [principles-and-layout.md](principles-and-layout.md#inspector)).
 - Content uses `ui-small` and `ui-body`; sentence versions and diffs use the writing font at 15 px so they read like the text they belong to.
 
@@ -103,9 +103,17 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Dialog and sheet
 
-- Dialogs: 480 / 640 / 880 px widths (small, medium, large), 12 px radius, padding 24 px, title `ui-title`, actions right-aligned (primary last), Esc closes unless a change would be lost.
-- Phone sheets: from the bottom, 16 px top radius, grab handle 36 × 4 px, snap points 50 % and 92 %; swipe down closes; content scrolls inside.
-- Only for export, change review, settings, irreversible confirmations and onboarding choices.
+- `Dialog` in `packages/ui`: the button that opens it, a title, the content, a way out (`dismiss`: “Cancel”, or “Close” where there is only something to read) and at most one `action`, which stands last and is primary. 480 / 640 / 880 px wide (small, medium, large), 16 px from the edges of the window at least and clear of what a phone on its side cuts out of it, 12 px radius, padding 24 px, title `ui-title`, buttons right-aligned.
+- Below 600 px the same dialog is a sheet from the bottom: 16 px top radius, padding 16 px, grab handle 36 × 4 px in `line-strong` (only where a finger or a pen can use it), buttons as wide as their line, as high as its content but at most 92 % of the window. Which of the two it is follows the window, so a phone that is turned keeps what was typed.
+- The title and the buttons stay in view and the content scrolls between them, with a hairline at both ends while there is more than fits; the keyboard reaches it then and scrolls it. Where less than 8 rem would be left for the content (a field with its label and a line of help), everything scrolls together.
+- Esc, a press beside it and, on the sheet, a swipe down close it: by a third of its height or with a flick. The swipe begins anywhere but on a control and on what scrolls. Where two fingers have enlarged the page, one finger moves the part of it that shows, and there is no swipe.
+- **Where something typed or chosen would be lost** (`keepsInput`), only the way out and the action close it. Esc and a press beside it then move the focus to the way out, so that Enter goes it; the handle is gone. The browser's own back and forward still change the view and close it ([accessibility.md](accessibility.md#keyboard)): what must outlive that belongs into the document, not into a dialog. What was typed is gone with it; `onOpen` is the place to begin afresh.
+- Enter in a field does the action, except one that nothing can undo (`kind: 'irreversible'`). A dialog about such an action has the role `alertdialog` and is read with its content, any other by its title.
+- It opens in 240 ms — the layer fades in, the sheet slides up as well — and is gone at once, so that the focus is back on its button when the next key is pressed; only a swipe carries the sheet out first. When the button is gone with what the dialog did, whoever did it says where the focus goes.
+- **What came of it** is said by a toast or by the view that follows, never by a live region of the page behind: that page is inert until the dialog is gone, and what changes there before stays unread.
+- A list opened inside lies above the dialog, and Esc closes the list alone.
+- Only for export, change review, settings, irreversible confirmations and onboarding choices. Some of them are opened by a shortcut or from a menu, whose entry is gone by then: how `Dialog` is opened without a button of its own comes with the first one that needs it (M01-14 or M06-12), together with where the focus returns.
+- React Aria has a sheet of its own, which moves by scrolling. It is not used (checked with 1.23.0 on 2026-12-28): now and then it stays below the window while the page is already locked, once in some 400 tries with WebKit; [react-spectrum#11015](https://github.com/adobe/react-spectrum/issues/11015) reports the same. The bottom sheet of the [inspector](#inspector) checks it again.
 
 ### Select
 
@@ -238,5 +246,5 @@ All interactive components are built on React Aria Components and styled only wi
 
 - `/dev/gallery` renders the components in every state (since M00-06); the theme follows the system until one is chosen at the top of the gallery, the reading room among them, as does a text size of 100, 150 or 200 %; the direction follows the language of the interface. It is part of development builds, the previews and the beta, so that it can be looked at on a phone and a tablet, and never of a public build ([platforms-release.md](../tech/platforms-release.md#test-aids)). Its own words are in English; the samples follow the pseudo-locales.
 - Hover, focus and press are held there by the attributes React Aria sets, and end-to-end tests compare each with a real pointer and keyboard (`e2e/gallery.spec.ts`, `e2e/gallery-inputs.spec.ts`, `e2e/gallery-lists.spec.ts`).
-- Playwright captures each component at 1× for visual regression in CI: light in every engine on phone, tablet and desktop; dark, both halves of high contrast, forced colours, the reading room and both pseudo-locales on the desktop of every engine, because the size of the window changes neither a colour nor a language; text at 200 % on the phones, where it has the least room.
+- Playwright captures each component at 1× for visual regression in CI: light in every engine on phone, tablet and desktop; dark, both halves of high contrast, forced colours, the reading room and both pseudo-locales on the desktop of every engine, because the size of the window changes neither a colour nor a language; text at 200 % on the phones, where it has the least room. Of the open lists, menus and dialogs it captures one of each kind in the light, and of the dialogs the form in the other themes, from right to left and with large text.
 - Reference screens in [reference/](reference/index.html) render the main screens with the real tokens; the implemented screens are compared with them in `/ux-review`.

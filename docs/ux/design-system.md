@@ -271,7 +271,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 - Radius by hierarchy: 0 for the page surface, 4 px chips and inputs, 6 px buttons, 8 px menus, popovers and canvas cards, 12 px dialogs, 16 px top corners of phone sheets.
 - Nested radii: inner radius = outer radius − padding (minimum 2 px).
 - Elevation only for floating layers. Light: popovers `0 1px 2px rgba(20,24,33,.06), 0 8px 24px rgba(20,24,33,.12)`; dialogs `0 2px 6px rgba(20,24,33,.08), 0 24px 56px rgba(20,24,33,.18)`. Dark: `vellum-raised` plus a 1 px border in the colour of `line` and a faint shadow, popovers `0 12px 32px rgba(0,0,0,.4)`, dialogs `0 16px 48px rgba(0,0,0,.5)`. Static content has no shadow.
-- Layers (`z-index`): sticky bars 10, overlay sidebar 20, popovers and menus 30, sheets and dialogs 40, command palette 45, toasts 50, tooltips 60.
+- Layers (`z-index`): sticky bars 10, overlay sidebar 20, popovers and menus 30, sheets and dialogs 40 (and the lists opened inside them), command palette 45, toasts 50, tooltips 60.
 
 ### Breakpoints and containers
 
@@ -279,7 +279,7 @@ Layouts switch at 600, 1024 and 1440 px ([principles-and-layout.md](principles-a
 
 ## Motion
 
-- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers and menus, which fade in and are gone at once; segmented control), 240 ms (panels, sheets, column shift), 320 ms (Formulate).
+- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers and menus, which fade in and are gone at once; segmented control), 240 ms (panels, column shift; dialogs and sheets, which are gone at once as well), 320 ms (Formulate).
 - **Easing**: entering `cubic-bezier(.2,0,0,1)`, leaving `cubic-bezier(.4,0,1,1)`, moving `cubic-bezier(.3,0,.2,1)`. Drag-and-drop settles with a critically damped spring (no overshoot).
 - **What moves**: only `transform` and `opacity`; layout never animates. Every animation is interruptible; a new action cancels the old animation from its current state.
 - Motion only answers user actions, with two deliberate moments:

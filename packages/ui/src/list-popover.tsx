@@ -1,7 +1,8 @@
 // What a menu and the list of a select have in common (docs/ux/components.md#popover-and-menu).
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useContext, useId } from 'react';
 import { Popover } from 'react-aria-components/Popover';
 import { classes } from './classes.ts';
+import { InDialog } from './layer.ts';
 
 /** The surface, also for the gallery, which holds lists open. */
 export const POPOVER_LOOK = classes(
@@ -38,15 +39,19 @@ interface ListPopoverProps {
  */
 export function ListPopover({ name, align, children }: ListPopoverProps) {
   const nameId = useId();
+  const inDialog = useContext(InDialog);
   return (
     <Popover
       className={classes(
         POPOVER_LOOK,
-        // React Aria writes a layer of its own on the element. It keeps the distance to every
-        // edge of the window but lets a wide list leave it. The width does not depend on the place: otherwise
-        // the place found for one width brings about another, and from right to left WebKit reports
-        // that its observers of the size go round in circles.
-        'z-popover! w-max max-w-[calc(100vw-16px)] min-w-(--trigger-width) overflow-auto',
+        // React Aria writes a layer of its own on the element. The list of a dialog comes after the
+        // dialog in the page, so on the same layer it lies above it.
+        inDialog ? 'z-dialog!' : 'z-popover!',
+        // React Aria keeps the distance to every edge of the window but lets a wide list leave it. The
+        // width does not depend on the place: otherwise the place found for one width brings about
+        // another, and from right to left WebKit reports that its observers of the size go round in
+        // circles.
+        'w-max max-w-[calc(100vw-16px)] min-w-(--trigger-width) overflow-auto',
         'transition-opacity duration-popover ease-enter motion-reduce:transition-none data-entering:opacity-0',
         // React Aria waits for whatever still moves, and the list may close while it fades in.
         'data-exiting:transition-none',
