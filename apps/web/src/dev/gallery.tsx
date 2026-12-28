@@ -14,6 +14,7 @@ import {
 import { Bold, PanelRight, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePageTitle } from '../shell/page-title.ts';
+import { Dialogs } from './dialogs.tsx';
 import { Held } from './held.tsx';
 import { SegmentedControls, TextFields } from './inputs.tsx';
 import { Appearance } from './appearance.tsx';
@@ -291,6 +292,7 @@ export function Gallery() {
       <SegmentedControls />
       <Selects />
       <Menus />
+      <Dialogs />
       <EmptyStates />
       <AppMarks />
     </div>

@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import { component, GALLERY, openGallery } from '../support/gallery.ts';
 import { expectLanguage, rememberLanguage } from '../support/language.ts';
+import { expectOpen, openDialog } from '../support/shown.ts';
 import { expectScreen } from '../support/visual.ts';
 import { expect, test } from '../support/test.ts';
 import { showTheme, THEMES } from '../support/themes.ts';
@@ -16,6 +17,7 @@ const COMPONENTS = [
   ['SegmentedControl', 'segmented-control'],
   ['Select', 'select'],
   ['Menu', 'menu'],
+  ['Dialog', 'dialog'],
   ['EmptyState', 'empty-state'],
   ['AppMark', 'app-mark'],
 ] as const;
@@ -27,6 +29,11 @@ async function expectComponents(page: Page, variant: string): Promise<void> {
     await expectScreen(page, `gallery-${file}-${variant}`, { part: component(page, name) });
   }
 }
+
+const showLargeText = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
 
 // Light on every device. The size of the window changes neither a colour nor a language, so the
 // desktop of each engine is enough for these; large text has the least room on a phone.
@@ -60,9 +67,7 @@ test('A11Y-01 the gallery matches its screens with text at twice its size', asyn
 }) => {
   if (viewport === null || viewport.width >= 600) return;
   await openGallery(page);
-  await page.evaluate(() => {
-    document.documentElement.style.fontSize = '200%';
-  });
+  await showLargeText(page);
 
   await expectComponents(page, 'large-text');
 });
@@ -90,3 +95,43 @@ test('M00-06a an open menu matches its screen', async ({ page }) => {
 
   await expectScreen(page, 'gallery-menu-open', { viewportOnly: true });
 });
+
+const EACH = ['question', 'form', 'long text'] as const;
+
+// Each kind in the light; what a theme, a direction or large text changes shows in the form. On a
+// phone it is a sheet with a handle, on a tablet the dialog of a desktop with the controls of a finger.
+for (const [variant, devices, dialogs] of [
+  ['light', ['phone', 'tablet', 'desktop'], EACH],
+  ['dark', ['phone', 'desktop'], ['form']],
+  ['high contrast', ['desktop'], ['form']],
+  ['high contrast, dark', ['desktop'], ['form']],
+  ['forced colours', ['phone', 'desktop'], ['form']],
+  ['reading room', ['desktop'], ['form']],
+  ['ar-XB', ['phone', 'desktop'], ['form']],
+  ['large text', ['phone'], ['form']],
+] as const) {
+  test(`M00-06c open dialogs match their screens: ${variant}`, async ({ page }, { project }) => {
+    if (!devices.some((device) => project.name.endsWith(device))) return;
+    if (variant === 'ar-XB') await rememberLanguage(page, variant);
+    await page.goto(GALLERY);
+    await expectLanguage(
+      page,
+      variant === 'ar-XB' ? variant : 'en',
+      variant === 'ar-XB' ? 'rtl' : 'ltr',
+    );
+    const theme = THEMES.find(([name]) => name === variant);
+    if (theme !== undefined) await showTheme(page, theme[1]);
+    if (variant === 'large text') await showLargeText(page);
+    const buttons = component(page, 'Dialog').getByRole('button');
+    await buttons.last().scrollIntoViewIfNeeded();
+    for (const dialog of dialogs) {
+      // In the order of the gallery.
+      await buttons.nth(EACH.indexOf(dialog)).press('Enter');
+      await expectOpen(openDialog(page));
+      const file = `gallery-dialog-${dialog}-${variant}`.toLowerCase().replaceAll(/\W+/g, '-');
+      await expectScreen(page, file, { viewportOnly: true });
+      await page.keyboard.press('Escape');
+      await expect(openDialog(page)).toHaveCount(0);
+    }
+  });
+}

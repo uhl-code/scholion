@@ -12,7 +12,7 @@ interface LeaveProviderProps {
 }
 
 /**
- * Around the app, so that no list and no menu outlives the view it was opened in. While one is open
+ * Around the app, so that no list, menu or dialog outlives the view it was opened in. While one is open
  * the page behind it is inert and only the browser's own back and forward change the view, whose
  * heading could not take the focus from there (docs/ux/accessibility.md#keyboard).
  */

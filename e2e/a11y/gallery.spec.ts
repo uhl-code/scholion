@@ -1,7 +1,7 @@
 import { expectNoAxeViolations } from '../support/axe.ts';
 import { component, openGallery, specimen } from '../support/gallery.ts';
 import { chooseLanguage, expectLanguage } from '../support/language.ts';
-import { expectShown } from '../support/shown.ts';
+import { expectOpen, expectShown, openDialog } from '../support/shown.ts';
 import { expect, test } from '../support/test.ts';
 import { showTheme, THEMES } from '../support/themes.ts';
 
@@ -40,6 +40,27 @@ for (const [name, theme] of THEMES) {
       await expectNoAxeViolations(page);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+
+  test(`A11Y-01 axe finds no violations in the open dialogs of the gallery: ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openGallery(page);
+    await showTheme(page, theme);
+    for (const direction of ['ltr', 'rtl'] as const) {
+      if (direction === 'rtl') {
+        await chooseLanguage(page, 'Test: right to left');
+        await expectLanguage(page, 'ar-XB', direction);
+      }
+      for (const button of await component(page, 'Dialog').getByRole('button').all()) {
+        await button.press('Enter');
+        await expectOpen(openDialog(page));
+        await expectNoAxeViolations(page);
+        await page.keyboard.press('Escape');
+        await expect(openDialog(page)).toHaveCount(0);
+      }
     }
   });
 }

@@ -4,6 +4,7 @@ export { AppMark } from './app-mark.tsx';
 export { Button } from './button.tsx';
 export { ButtonLink } from './button-link.tsx';
 export type { ButtonKind, ButtonSize } from './button-look.ts';
+export { Dialog, type DialogSize } from './dialog.tsx';
 export { EmptyState } from './empty-state.tsx';
 export { IconButton } from './icon-button.tsx';
 export { POPOVER_LOOK } from './list-popover.tsx';
