@@ -40,7 +40,7 @@ export const look = (control: Locator) =>
           ? 'none'
           : `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`,
       outline:
-        style.outlineStyle === 'none'
+        style.outlineStyle === 'none' || style.outlineWidth === '0px'
           ? 'none'
           : `${style.outlineWidth} ${style.outlineStyle} ${style.outlineColor} ${style.outlineOffset}`,
       line: style.textDecorationLine,

@@ -3,13 +3,31 @@ import { type ReactNode, useLayoutEffect, useRef } from 'react';
 export type HeldState = 'hovered' | 'pressed' | 'focus-visible';
 
 interface HeldProps {
-  readonly state: HeldState;
+  /** At rest without one, for a list that is held open. */
+  readonly state?: HeldState;
   /** The elements that show the state, where these are not the controls themselves. */
   readonly on?: string;
   readonly children: ReactNode;
 }
 
 const CONTROLS = 'button, a, input';
+/** Where the focus goes: in a list to its entries, or to the list itself. */
+const FOCUSABLE = `${CONTROLS}, [role=listbox], [role=menu], [role=option], [role^=menuitem]`;
+
+function hold(place: HTMLElement, state: HeldState | undefined, on: string): void {
+  for (const control of place.querySelectorAll<HTMLElement>(FOCUSABLE)) control.tabIndex = -1;
+  if (state === undefined) return;
+  for (const control of place.querySelectorAll<HTMLElement>(on)) {
+    control.setAttribute(`data-${state}`, 'true');
+    if (state !== 'focus-visible') continue;
+    control.setAttribute('data-focused', 'true');
+    // The ring of `:focus-visible` in index.css, which no attribute brings about, in place of any
+    // other outline. The entries of a list draw their own.
+    if (!control.matches('[role=option], [role^=menuitem]')) {
+      control.classList.add('outline-2!', 'outline-offset-2!', 'outline-lapis!');
+    }
+  }
+}
 
 /**
  * Shows its control in a state that otherwise needs a pointer or the keyboard. React Aria writes
@@ -19,18 +37,17 @@ const CONTROLS = 'button, a, input';
 export function Held({ state, on = CONTROLS, children }: HeldProps) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    for (const control of place.current?.querySelectorAll<HTMLElement>(CONTROLS) ?? []) {
-      control.tabIndex = -1;
-    }
-    for (const control of place.current?.querySelectorAll<HTMLElement>(on) ?? []) {
-      control.setAttribute(`data-${state}`, 'true');
-      // The ring of `:focus-visible` in index.css, which no attribute brings about, in place of any
-      // other outline.
-      if (state === 'focus-visible') {
-        control.setAttribute('data-focused', 'true');
-        control.classList.add('outline-2!', 'outline-offset-2!', 'outline-lapis!');
-      }
-    }
+    const element = place.current;
+    if (element === null) return;
+    hold(element, state, on);
+    // A list has its entries only after it has seen all of them.
+    const observer = new MutationObserver(() => {
+      hold(element, state, on);
+    });
+    observer.observe(element, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
   });
   return (
     <div ref={place} className="pointer-events-none flex max-w-full">

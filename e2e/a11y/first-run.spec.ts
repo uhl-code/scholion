@@ -19,6 +19,8 @@ for (const [name, theme] of THEMES) {
 
       await page.getByRole('banner').getByRole('button').click();
       await expect(page.getByRole('option', { name: 'Deutsch' })).toBeVisible();
+      // Faded in: before that, its texts have the contrast of the moment.
+      await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await expectNoAxeViolations(page);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toBeHidden();

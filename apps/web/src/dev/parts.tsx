@@ -74,3 +74,8 @@ export function Specimen({
     </div>
   );
 }
+
+/** A field is as wide as its place. */
+export const Place = ({ children }: { readonly children: ReactNode }) => (
+  <div className="w-60 max-w-full">{children}</div>
+);

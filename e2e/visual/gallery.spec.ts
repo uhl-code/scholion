@@ -14,6 +14,10 @@ const COMPONENTS = [
   ['Tooltip', 'tooltip'],
   ['TextField', 'text-field'],
   ['SegmentedControl', 'segmented-control'],
+  ['Select', 'select'],
+  ['Menu', 'menu'],
+  ['EmptyState', 'empty-state'],
+  ['AppMark', 'app-mark'],
 ] as const;
 
 async function expectComponents(page: Page, variant: string): Promise<void> {
@@ -74,4 +78,15 @@ test('M00-06 a tooltip matches its screen', async ({ page, viewport, hasTouch })
   await expect(page.getByRole('tooltip', { includeHidden: true })).toBeVisible();
 
   await expectScreen(page, 'gallery-icon-button-tooltip', { part });
+});
+
+test('M00-06a an open menu matches its screen', async ({ page }) => {
+  await openGallery(page);
+  const part = component(page, 'Menu').getByRole('group', { name: 'In use' });
+  await part.scrollIntoViewIfNeeded();
+  await part.getByRole('button', { name: 'More actions' }).press('Enter');
+  const list = page.getByRole('dialog');
+  await expect(list.getByRole('menuitem', { name: 'Duplicate' })).toBeFocused();
+
+  await expectScreen(page, 'gallery-menu-open', { viewportOnly: true });
 });

@@ -109,15 +109,20 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Select
 
-- A quiet button that holds label, value and a chevron ("Language: Deutsch") where the choice stands beside other actions; in a form a field with the measures of "Inputs". Its list is a popover (below) with a tick and `selected` on the current entry, never colour alone; the list opens on the current entry.
-- **Its name for screen readers stands inside the popover** as hidden text: the open list makes the rest of the page inert, and Chromium takes no name from there (M00-08a). Playwright and axe do not notice, so the test reads the browser's own accessibility tree.
+- `Select` in `packages/ui`: a quiet button that holds label, value and a chevron ("Language: Deutsch") where the choice stands beside other actions. `SelectField`: in a form, a field with the measures of "Inputs", label above and help below, the chevron at its end; hover and press tint it like a secondary button. Its list is a popover (below) with a tick and `selected` on the current entry, never colour alone; the list opens on the current entry.
+- **Its name for screen readers stands inside the popover** as hidden text: the open list makes the rest of the page inert, and Chromium takes no name from there (M00-08a). Playwright and axe do not notice, so the test reads the browser's own accessibility tree. The same holds for a menu.
 - A choice that needs loading: the focus is back on the button before the value changes, so a `status` says the new value; a failure is an `alert` at the top of the page, linked with `aria-describedby` and followed by the button that helps ("Reload the page"). It does not stand in the bar, which would grow over the page.
-- The button keeps `pressed` as its background while the list is open, but moves down only for the press itself.
+- On the closed quiet button, letters and arrows choose nothing: the focus is back there after a choice, and the next letter belongs to the text. In a form they do, as in the forms of the systems. A select always has a value; an error state comes with the first form that needs one.
+- The button keeps `pressed` as its background while the list is open, but moves down only for the press itself; a field does not move at all.
+- Where the room is short, label and value of the quiet button wrap between words; a word breaks only where it is wider than the whole line. In a bar the button therefore takes a line of its own before one of its words would break.
 
 ### Popover and menu
 
-- 8 px radius, `vellum-raised`, padding 4 px; items 32 / 44 px with 8 px horizontal padding and `hover` / `selected` states; separators 1 px `line` with 4 px space.
-- Menus show shortcuts right-aligned in `ink-muted`; destructive items in `rubric` at the end, separated.
+- 8 px radius, `vellum-raised`, padding 4 px; items 32 / 44 px with 8 px horizontal padding and `hover` / `selected` states; hover and press lie over `selected`, so the current entry answers as well. Separators 1 px `line` with 4 px space.
+- 4 px below its control, at least as wide as it, at most as wide as the window without 8 px on either side, the margin of the last control in the bar of a phone; a long entry wraps.
+- It fades in (180 ms) and is gone at once: the focus is back on its control when the next key is pressed.
+- `Menu` in `packages/ui`: a button and its actions in groups, a separator between two groups. Menus show shortcuts right-aligned in `ink-muted`, on a line of their own where label and keys do not fit side by side; the keys belong to the name of the entry ("Delete Del"), as in the menus of the systems, and stay in order from right to left. A device with touch alone (no `any-pointer: fine`) does not show them. Destructive items stand in `rubric` at the end, separated: the component puts them there.
+- The arrow keys pass disabled entries and go round in a menu, while the list of a select ends; letters find an entry, Tab stays inside, Esc closes and the focus returns to the control. An open list closes when the view goes ([accessibility.md](accessibility.md#keyboard)): `LeaveProvider` around the app tells every list.
 
 ### Toast
 
@@ -217,7 +222,7 @@ All interactive components are built on React Aria Components and styled only wi
 ### Empty state
 
 - Centred in the pane at 40 % height: one sentence in `ui-title`, one sentence of explanation in `ink-muted`, one primary or quiet action. No illustration.
-- `EmptyState` in `packages/ui`: two parts of the free height stand above the block and three below, the block is at most 440 px wide, and the sentence is the heading of the view. The first two are the addresses that lead nowhere: a project that is not on this device, and an address the app does not know (M00-05d).
+- `EmptyState` in `packages/ui`: two parts of the free height stand above the block and three below, the block is at most 440 px wide, and the sentence is the heading of the view, or of a lower level where the empty state fills only a part of it. The first two are the addresses that lead nowhere: a project that is not on this device, and an address the app does not know (M00-05d).
 
 ### Keyboard accessory bar
 
@@ -231,7 +236,7 @@ All interactive components are built on React Aria Components and styled only wi
 
 ## Gallery and visual regression
 
-- `/dev/gallery` renders the components in every state (since M00-06; `EmptyState` and `AppMark`, which are older, follow in M00-06a); the theme follows the system until one is chosen at the top of the gallery, the reading room among them, as does a text size of 100, 150 or 200 %; the direction follows the language of the interface. It is part of development builds, the previews and the beta, so that it can be looked at on a phone and a tablet, and never of a public build ([platforms-release.md](../tech/platforms-release.md#test-aids)). Its own words are in English; the samples follow the pseudo-locales.
-- Hover, focus and press are held there by the attributes React Aria sets, and end-to-end tests compare each with a real pointer and keyboard (`e2e/gallery.spec.ts`, `e2e/gallery-inputs.spec.ts`).
+- `/dev/gallery` renders the components in every state (since M00-06); the theme follows the system until one is chosen at the top of the gallery, the reading room among them, as does a text size of 100, 150 or 200 %; the direction follows the language of the interface. It is part of development builds, the previews and the beta, so that it can be looked at on a phone and a tablet, and never of a public build ([platforms-release.md](../tech/platforms-release.md#test-aids)). Its own words are in English; the samples follow the pseudo-locales.
+- Hover, focus and press are held there by the attributes React Aria sets, and end-to-end tests compare each with a real pointer and keyboard (`e2e/gallery.spec.ts`, `e2e/gallery-inputs.spec.ts`, `e2e/gallery-lists.spec.ts`).
 - Playwright captures each component at 1× for visual regression in CI: light in every engine on phone, tablet and desktop; dark, both halves of high contrast, forced colours, the reading room and both pseudo-locales on the desktop of every engine, because the size of the window changes neither a colour nor a language; text at 200 % on the phones, where it has the least room.
 - Reference screens in [reference/](reference/index.html) render the main screens with the real tokens; the implemented screens are compared with them in `/ux-review`.

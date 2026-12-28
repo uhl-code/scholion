@@ -60,6 +60,51 @@ for (const width of [320, 600, 1024, 1440, 2560]) {
   });
 }
 
+for (const width of [320, 390]) {
+  test(`A11Y-01 no word of the bar breaks in a window of ${String(width)} px, text twice as large`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto('/');
+    await expectLanguage(page, 'en', 'ltr');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const bar = page.getByRole('banner');
+    const button = bar.getByRole('button');
+    for (const language of ['Deutsch', 'Test: longer text', 'Test: right to left', 'English']) {
+      await chooseLanguage(page, language);
+      const words = await button.evaluate((element) => {
+        const lines: [word: string, lines: number][] = [];
+        const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        while (texts.nextNode() !== null) {
+          const text = texts.currentNode;
+          // Letters only: Firefox gives the direction marks of the pseudo-locale a height of their own.
+          for (const { 0: word, index } of (text.textContent ?? '').matchAll(/\p{L}+/gu)) {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            const tops = [...range.getClientRects()].map(({ top }) => Math.round(top));
+            lines.push([word, new Set(tops).size]);
+          }
+        }
+        return lines;
+      });
+      expect(words.length, language).toBeGreaterThanOrEqual(2);
+      expect(
+        words.filter(([, lines]) => lines !== 1),
+        language,
+      ).toEqual([]);
+      // It has a line of its own, below the name.
+      const [name, box] = [
+        await bar.getByText(APP_NAME, { exact: true }).boundingBox(),
+        await button.boundingBox(),
+      ];
+      expect(box?.y, language).toBeGreaterThanOrEqual((name?.y ?? Infinity) + (name?.height ?? 0));
+    }
+  });
+}
+
 test('M00-05a an open page follows the system from light to dark and back', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');

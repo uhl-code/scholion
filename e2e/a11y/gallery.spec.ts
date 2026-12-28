@@ -8,7 +8,7 @@ for (const [name, theme] of THEMES) {
   test(`A11Y-01 axe finds no violations in the gallery: ${name}`, async ({ page, viewport }) => {
     // The whole gallery fits: in a page that has scrolled, axe takes the part of a button below the
     // bar for all of it.
-    await page.setViewportSize({ width: viewport?.width ?? 1280, height: 6000 });
+    await page.setViewportSize({ width: viewport?.width ?? 1280, height: 8000 });
     // Nothing here depends on motion. In a page this tall the turning sign of the button that loads
     // costs WebKit half a second per step, because the trace takes a picture whenever something moves.
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -27,5 +27,18 @@ for (const [name, theme] of THEMES) {
     await expectLanguage(page, 'ar-XB', 'rtl');
     await expect(tooltip).toHaveCount(0);
     await expectNoAxeViolations(page);
+
+    for (const [name, group] of [
+      ['Menu', 'In use'],
+      ['Select', 'Beside other actions'],
+      ['Select', 'In a form'],
+    ] as const) {
+      const part = component(page, name).getByRole('group', { name: group });
+      await part.getByRole('button').first().press('Enter');
+      await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
   });
 }

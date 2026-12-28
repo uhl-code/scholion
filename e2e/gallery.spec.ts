@@ -115,8 +115,9 @@ test('A11Y-02 every control of the gallery is reached by the keyboard, in the or
   const count = await reachable.count();
   // Theme and text size; five kinds of button with four each (at rest, with an icon, loading,
   // compact), the one in use, two short and three long labels; the link; the action and the two that
-  // switch; six fields and the button below one; three segmented controls with one stop each.
-  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3);
+  // switch; six fields and the button below one; three segmented controls with one stop each; four
+  // selects; two buttons with a menu; the way on from the empty state.
+  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3 + 4 + 2 + 1);
   await page.getByRole('banner').getByRole('button').focus();
   for (let index = 0; index < count; index += 1) {
     await page.keyboard.press('Tab');
@@ -231,9 +232,11 @@ for (const width of [320, 1280]) {
             // A control outside the window, or a label that is wider than its control.
             cut: [
               ...document.querySelectorAll(
-                'main button, main a, main label, main input[type=text]',
+                'main button, main a, main label, main input[type=text], main [role=option], main [role=menuitem]',
               ),
             ]
+              // Each select of React Aria has one of the browser out of sight, for its autofill.
+              .filter((control) => control.closest('[aria-hidden=true]') === null)
               .filter((control) => {
                 const box = control.getBoundingClientRect();
                 return (

@@ -2,13 +2,22 @@
 // the components in every state, for whoever checks the design and for the visual tests. Its own
 // words are for developers and in English; the samples follow the pseudo-locales. A build for the
 // public does not contain it (vite.config.ts, test aids).
-import { Button, type ButtonKind, ButtonLink, IconButton, TOOLTIP_LOOK } from '@scholion/ui';
+import {
+  AppMark,
+  Button,
+  type ButtonKind,
+  ButtonLink,
+  EmptyState,
+  IconButton,
+  TOOLTIP_LOOK,
+} from '@scholion/ui';
 import { Bold, PanelRight, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePageTitle } from '../shell/page-title.ts';
 import { Held } from './held.tsx';
 import { SegmentedControls, TextFields } from './inputs.tsx';
 import { Appearance } from './appearance.tsx';
+import { Menus, Selects } from './lists.tsx';
 import { Group, HELD, Section, Specimen, useSample } from './parts.tsx';
 
 const KINDS: readonly (readonly [title: string, kind: ButtonKind, label: string])[] = [
@@ -230,6 +239,40 @@ function Tooltips() {
   );
 }
 
+/** The height of a view, which it divides around the text. */
+function EmptyStates() {
+  const sample = useSample();
+  return (
+    <Section title="EmptyState">
+      <Group title="In a view">
+        <Specimen state="with its one way on">
+          <div className="flex min-h-100 w-80 max-w-full flex-col border border-line">
+            <EmptyState
+              title={sample('No sources yet')}
+              heading="h4"
+              action={<Button kind="primary">{sample('Add a source')}</Button>}
+            >
+              {sample('What you cite stands here, with the places where you cite it.')}
+            </EmptyState>
+          </div>
+        </Specimen>
+      </Group>
+    </Section>
+  );
+}
+
+const AppMarks = () => (
+  <Section title="AppMark">
+    <Group title="In the bar">
+      <Specimen state="on gesso">
+        <div className="bg-gesso p-4">
+          <AppMark />
+        </div>
+      </Specimen>
+    </Group>
+  </Section>
+);
+
 export function Gallery() {
   usePageTitle('Gallery');
   return (
@@ -246,6 +289,10 @@ export function Gallery() {
       <Tooltips />
       <TextFields />
       <SegmentedControls />
+      <Selects />
+      <Menus />
+      <EmptyStates />
+      <AppMarks />
     </div>
   );
 }
