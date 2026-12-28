@@ -25,6 +25,15 @@ export function fastCheckSettings(
   };
 }
 
+/**
+ * The time limit of a property in milliseconds. Vitest's 5 s are meant for one run of a test; a
+ * nightly run repeats each property 10,000 times, on a machine whose speed varies by a factor of
+ * three. A property whose single run takes longer than a few milliseconds sets a limit of its own.
+ */
+export function propertyTimeout({ numRuns = 100 }: FastCheckSettings): number {
+  return 5_000 + numRuns * 20;
+}
+
 const SWITCH = z.enum(['0', '1'], { error: '0 or 1' });
 
 /**

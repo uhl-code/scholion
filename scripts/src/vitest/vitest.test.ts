@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
 import { browserProfiles, PROFILE_FOLDER } from './profiles.ts';
 import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projects.ts';
-import { fastCheckSettings, fixtureRun } from './settings.ts';
+import { fastCheckSettings, fixtureRun, propertyTimeout } from './settings.ts';
 
 describe('the test projects', () => {
   // Loads Vite's plugins and Playwright, which on a busy machine takes longer than one test may.
@@ -273,6 +273,12 @@ describe('the fast-check settings', () => {
       numRuns: 10_000,
       seed: -1_819_918_769,
     });
+  });
+
+  it('M00-13 the time limit of a property grows with its runs', () => {
+    expect(propertyTimeout({})).toBe(7_000);
+    expect(propertyTimeout({ numRuns: 1 })).toBe(5_020);
+    expect(propertyTimeout({ numRuns: 10_000 })).toBe(205_000);
   });
 
   it('M00-13 a malformed FC_NUM_RUNS or FC_SEED stops the run with a clear message', () => {
