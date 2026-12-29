@@ -25,8 +25,19 @@ const COMPONENTS = [
 async function expectComponents(page: Page, variant: string): Promise<void> {
   // A component without a line above would never be compared.
   await expect(page.getByRole('main').getByRole('region')).toHaveCount(COMPONENTS.length);
+  // In forced colours Chromium draws text on a plate, but no longer once it has taken a picture of
+  // more than the window. So the window is as high as the page there.
+  const viewportOnly = variant === 'forced-colours';
+  if (viewportOnly) {
+    const [width, height] = await page.evaluate(() => [
+      document.documentElement.clientWidth,
+      document.documentElement.scrollHeight,
+    ]);
+    await page.setViewportSize({ width, height });
+  }
   for (const [name, file] of COMPONENTS) {
-    await expectScreen(page, `gallery-${file}-${variant}`, { part: component(page, name) });
+    const part = component(page, name);
+    await expectScreen(page, `gallery-${file}-${variant}`, { part, viewportOnly });
   }
 }
 
