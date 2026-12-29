@@ -40,11 +40,11 @@ function AfterScroll({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * The bubble, also for the gallery, which holds one open. The border is there for forced colours,
- * which draw it and take away the background.
+ * The bubble, also for the gallery, which holds one open. In forced colours the browser would draw
+ * the text on a plate of the text's own colour, so the bubble keeps the system colours of its tokens.
  */
 export const TOOLTIP_LOOK = classes(
-  'max-w-[280px] rounded-chip border border-transparent bg-ink px-2 py-1 text-ui-small wrap-break-word text-vellum',
+  'max-w-[280px] rounded-chip border border-transparent bg-ink px-2 py-1 text-ui-small wrap-break-word text-vellum forced-colors:forced-color-adjust-none',
 );
 
 /** Closes the tooltip around the calling component, for a press of its button. */
