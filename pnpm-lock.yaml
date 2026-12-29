@@ -301,8 +301,8 @@ catalogs:
       specifier: 13.9.1
       version: 13.9.1
     loro-crdt:
-      specifier: 1.21.2
-      version: 1.21.2
+      specifier: 1.21.3
+      version: 1.21.3
     loro-prosemirror:
       specifier: 0.4.4
       version: 0.4.4
@@ -847,7 +847,7 @@ importers:
     dependencies:
       loro-crdt:
         specifier: 'catalog:'
-        version: 1.21.2
+        version: 1.21.3
       yjs:
         specifier: 'catalog:'
         version: 13.6.33
@@ -881,10 +881,10 @@ importers:
         version: 3.35.3
       loro-crdt:
         specifier: 'catalog:'
-        version: 1.21.2
+        version: 1.21.3
       loro-prosemirror:
         specifier: 'catalog:'
-        version: 0.4.4(loro-crdt@1.21.2)
+        version: 0.4.4(loro-crdt@1.21.3)
       prosemirror-flat-list:
         specifier: 'catalog:'
         version: 0.7.8
@@ -936,7 +936,7 @@ importers:
         version: 4.13.0
       loro-crdt:
         specifier: 'catalog:'
-        version: 1.21.2
+        version: 1.21.3
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -3095,8 +3095,8 @@ packages:
     resolution: {integrity: sha512-ja1E3yCr9i/0hmBVaM0bfwDjnGy8I/s6PP4DFp+yP+a+mrHO4Rm7DtmnqROTUkHIkqffC84YY7AeqX6oFk0WFg==}
     engines: {node: '>=18'}
 
-  loro-crdt@1.21.2:
-    resolution: {integrity: sha512-krMK5pJP8g2pY8PmMr2xsELU5sifZcASoAuy51wKBv/rwRPX5lWQg92eV4hF+lX0eqnlv2h7sYVJHrTelY6oYA==}
+  loro-crdt@1.21.3:
+    resolution: {integrity: sha512-GppI89NYw5kRQMMHzm+1hNCipyFbAck3zqnX90mlc3GgbqVBxgDWPVthFXv6U7AwbksjKopakUWs+iyY4yEFcw==}
 
   loro-prosemirror@0.4.4:
     resolution: {integrity: sha512-9Ttd3yHcb6Y+qxsqiS+fNMy9c9bNeimlLd7FShbVwRUBer8iosI9txWZlegzKnNjUUqIRyV15ybM6w3c2zS+Jg==}
@@ -6300,12 +6300,12 @@ snapshots:
       is-unicode-supported: 2.1.0
       yoctocolors: 2.2.0
 
-  loro-crdt@1.21.2: {}
+  loro-crdt@1.21.3: {}
 
-  loro-prosemirror@0.4.4(loro-crdt@1.21.2):
+  loro-prosemirror@0.4.4(loro-crdt@1.21.3):
     dependencies:
       lib0: 0.2.120
-      loro-crdt: 1.21.2
+      loro-crdt: 1.21.3
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
       prosemirror-view: 1.44.3
