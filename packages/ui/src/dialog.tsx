@@ -12,6 +12,7 @@ import { Modal, ModalOverlay } from 'react-aria-components/Modal';
 import { Button } from './button.tsx';
 import { classes } from './classes.ts';
 import { type Scrolling, useScrolling } from './dialog-scroll.ts';
+import { focusBack } from './focus-back.ts';
 import { InDialog } from './layer.ts';
 import { useOpen } from './open.tsx';
 import { REGION } from './regions.ts';
@@ -226,6 +227,7 @@ export function Dialog({ trigger, onOpen, ...props }: DialogProps) {
     >
       {trigger}
       <ModalOverlay
+        ref={focusBack}
         isDismissable
         // As high as the page: what is fixed to the window ends above the bars of Safari on iOS.
         className={classes(

@@ -143,9 +143,17 @@ test('M00-06c a list of a dialog opens above it, and Escape closes only the list
   await format.press('Enter');
   const list = page.getByRole('dialog', { name: 'Format' });
   await expectShown(list);
+  // Straight from the entry: were it nowhere for a moment, the dialog could take it for lost.
+  await format.evaluate((button: HTMLElement) => {
+    button.addEventListener('focus', ({ relatedTarget }) => {
+      const from = relatedTarget instanceof Element ? relatedTarget.role : null;
+      button.setAttribute('data-focus-from', from ?? 'nowhere');
+    });
+  });
   await page.keyboard.press('Escape');
   await expect(list).toHaveCount(0);
   await expect(format).toBeFocused();
+  await expect(format).toHaveAttribute('data-focus-from', 'option');
   await use(format, hasTouch);
   await use(list.getByRole('option', { name: 'LaTeX' }), hasTouch);
   await expect(format).toHaveAccessibleName('Format LaTeX');

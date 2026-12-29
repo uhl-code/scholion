@@ -53,9 +53,8 @@ describe('a dialog', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Delete for good?' })).toBeDefined();
     escape();
     expect(isOpen()).toBe(false);
-    await waitFor(() => {
-      expect(document.activeElement).toBe(trigger());
-    });
+    // Without a frame in between, in which a key would reach nothing.
+    expect(document.activeElement).toBe(trigger());
   });
 
   it('M00-06c does its action by the button or by Enter in a field, and stays open until told', () => {
