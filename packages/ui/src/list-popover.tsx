@@ -2,6 +2,7 @@
 import { type ReactNode, useContext, useId } from 'react';
 import { Popover } from 'react-aria-components/Popover';
 import { classes } from './classes.ts';
+import { focusBack } from './focus-back.ts';
 import { InDialog } from './layer.ts';
 import { REGION } from './regions.ts';
 
@@ -43,6 +44,7 @@ export function ListPopover({ name, align, children }: ListPopoverProps) {
   const inDialog = useContext(InDialog);
   return (
     <Popover
+      ref={focusBack}
       {...REGION}
       className={classes(
         POPOVER_LOOK,

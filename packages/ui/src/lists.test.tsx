@@ -67,6 +67,22 @@ describe('a select', () => {
     expect(screen.getByRole('button', { name: 'Citations: Wie im Kommentar' })).toBeTruthy();
   });
 
+  it('A11Y-02 gives the focus back in the moment in which it closes', () => {
+    render(<Choice first="footnotes" />);
+    const button = screen.getByRole('button');
+    act(() => {
+      button.focus();
+    });
+    fireEvent.click(button);
+    const option = screen.getByRole('option', { name: 'Footnotes' });
+    act(() => {
+      option.focus();
+    });
+    fireEvent.keyDown(option, { key: 'Escape' });
+    expect(isOpen('listbox')).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+
   it('M00-06a leaves the choice alone when it closes with Escape', () => {
     const change = vi.fn();
     render(<Choice first="numbers" onChange={change} />);

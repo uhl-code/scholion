@@ -129,7 +129,7 @@ All interactive components are built on React Aria Components and styled only wi
 
 - 8 px radius, `vellum-raised`, padding 4 px; items 32 / 44 px with 8 px horizontal padding and `hover` / `selected` states; hover and press lie over `selected`, so the current entry answers as well. Separators 1 px `line` with 4 px space.
 - 4 px below its control, at least as wide as it, at most as wide as the window without 8 px on either side, the margin of the last control in the bar of a phone; a long entry wraps.
-- It fades in (180 ms) and is gone at once: the focus is back on its control when the next key is pressed.
+- It fades in (180 ms) and is gone at once: the focus is back on its control when the next key is pressed. It goes back in the same moment (`focusBack`), not a frame later as React Aria does it: a dialog looks half a second after it opened where the focus is, and takes one that is nowhere to itself.
 - `Menu` in `packages/ui`: a button and its actions in groups, a separator between two groups. Menus show shortcuts right-aligned in `ink-muted`, on a line of their own where label and keys do not fit side by side; the keys belong to the name of the entry ("Delete Del"), as in the menus of the systems, and stay in order from right to left. A device with touch alone (no `any-pointer: fine`) does not show them. Destructive items stand in `rubric` at the end, separated: the component puts them there.
 - The arrow keys pass disabled entries and go round in a menu, while the list of a select ends; letters find an entry, Tab stays inside, Esc closes and the focus returns to the control. An open list closes when the view goes ([accessibility.md](accessibility.md#keyboard)): `LeaveProvider` around the app tells every list.
 
