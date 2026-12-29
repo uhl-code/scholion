@@ -27,6 +27,11 @@ msgstr "Language:"
 msgid "No account. Everything stays on this device."
 msgstr "No account. Everything stays on this device."
 
+#. The place of messages such as “Block deleted”, read out before them
+#: apps/web/src/app.tsx
+msgid "Notifications"
+msgstr "Notifications"
+
 #. Below the heading “There is no page at this address”
 #: apps/web/src/shell/dead-ends.tsx
 msgid "Perhaps a character is missing, or the link is out of date."

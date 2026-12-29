@@ -6,8 +6,8 @@ Target: **WCAG 2.2 level AA** for the whole app and its exports, aligned with EN
 
 ### Keyboard
 
-- Every function is operable without a pointer; no keyboard traps; visible focus (2 px `lapis` ring) on every interactive element.
-- Logical focus order; skip links ("Skip to editor", "Skip to outline"); F6 cycles regions.
+- Every function is operable without a pointer; no keyboard traps; visible focus (2 px ring, `lapis` except on toasts) on every interactive element.
+- Logical focus order; skip links ("Skip to editor", "Skip to outline"); F6 cycles regions ([interaction.md](interaction.md#focus-management)).
 - Every drag-and-drop has a non-drag alternative (WCAG 2.5.7): move via context menu, Alt+↑/↓, or keyboard drag mode.
 - Character shortcuts (`/`, `@`, `[[`, `#`, `$`) only act inside editors, where they are typed characters (WCAG 2.1.4).
 - A step inside the app (a link, back, forward) moves the focus to the heading of the new view, as a new page would start: a screen reader reads it, and Tab goes on from there. The heading shows no ring, because nobody can operate it. A list, menu or dialog that is open closes when the browser goes back or forward, or the page behind it could not take the focus. When the page opens, the focus stays where the browser puts it. The title of the page names the view and then the app (“This project is not on this device – ”, with the app's name), the first page only the app (M00-05d).
@@ -36,7 +36,7 @@ Target: **WCAG 2.2 level AA** for the whole app and its exports, aligned with EN
 ### Cognitive
 
 - Plain language, one name per concept, consistent placement of help (WCAG 3.2.6).
-- Undo everywhere; no time limits (focus timers are optional and never block).
+- Undo everywhere; no time limits (focus timers are optional and never block), except for toasts, which go after 8 s unless they are in use and never say or offer anything that is nowhere else ([components.md](components.md#toast)).
 - No redundant entry: once entered data (e.g. author names) is offered again (WCAG 3.3.7).
 - No authentication at all (nothing to fail in WCAG 3.3.8).
 - Reading support: writing font and spacing controls, Atkinson Hyperlegible Next option, optional line focus (highlight the current line), read-aloud (TXT-17).

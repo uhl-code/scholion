@@ -1,15 +1,10 @@
 // The dialogs of the gallery (docs/ux/components.md#dialog-and-sheet), on a phone sheets. They have
 // no states to hold: the visual tests open them.
-import { Button, Dialog, SelectField, TextField } from '@scholion/ui';
+import { Button, Dialog, SelectField, showToast, TextField } from '@scholion/ui';
 import { useState } from 'react';
 import { Group, Section, Specimen, useSample } from './parts.tsx';
 
-interface SampleProps {
-  /** Says below the buttons what the dialog did. */
-  readonly onDone: (what: string) => void;
-}
-
-function Question({ onDone }: SampleProps) {
+function Question() {
   const sample = useSample();
   return (
     <Dialog
@@ -20,7 +15,7 @@ function Question({ onDone }: SampleProps) {
         label: sample('Delete for good'),
         kind: 'irreversible',
         onPress: (close) => {
-          onDone(sample('Deleted for good'));
+          showToast({ message: sample('Project deleted for good') });
           close();
         },
       }}
@@ -31,13 +26,13 @@ function Question({ onDone }: SampleProps) {
 }
 
 const FORMATS = [
-  { value: 'word', label: 'Word' },
-  { value: 'latex', label: 'LaTeX' },
-  { value: 'markdown', label: 'Markdown' },
+  { value: 'word', label: 'Word', done: 'Exported as Word' },
+  { value: 'latex', label: 'LaTeX', done: 'Exported as LaTeX' },
+  { value: 'markdown', label: 'Markdown', done: 'Exported as Markdown' },
 ] as const;
 type Format = (typeof FORMATS)[number]['value'];
 
-function Form({ onDone }: SampleProps) {
+function Form() {
   const sample = useSample();
   const [format, setFormat] = useState<Format>('word');
   const [name, setName] = useState('');
@@ -55,7 +50,8 @@ function Form({ onDone }: SampleProps) {
       action={{
         label: sample('Export'),
         onPress: (close) => {
-          onDone(sample('Exported'));
+          const chosen = FORMATS.find(({ value }) => value === format) ?? FORMATS[0];
+          showToast({ message: sample(chosen.done) });
           close();
         },
       }}
@@ -97,20 +93,15 @@ function LongText() {
 }
 
 export function Dialogs() {
-  const sample = useSample();
-  const [last, setLast] = useState<string>();
   return (
     <Section title="Dialog">
       <Group title="In use">
         <Specimen state="a question that nothing can undo, a form, a long text">
           <div className="flex flex-wrap gap-3">
-            <Question onDone={setLast} />
-            <Form onDone={setLast} />
+            <Question />
+            <Form />
             <LongText />
           </div>
-          <p role="status" className="text-ui-small">
-            {last ?? sample('Nothing done yet')}
-          </p>
         </Specimen>
       </Group>
     </Section>

@@ -1,8 +1,9 @@
 // The regions of the app at the widths of docs/ux/principles-and-layout.md#breakpoints-and-layouts.
 // The first page fills only bar and view; what M01 puts into the others stands here as stand-ins.
-import { cleanup, render, screen } from '@testing-library/react';
+import { REGION, showToast, Toasts } from '@scholion/ui';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '../index.css';
 import { AppFrame } from './app-frame.tsx';
 
@@ -139,5 +140,158 @@ describe('the regions of the frame', () => {
       // Inside the bar, so that no theme changes its height.
       expect(box('banner').height, theme).toBe(48);
     }
+  });
+});
+
+describe('F6', () => {
+  /** What has the focus: a region by its role, anything else by its text. */
+  const focused = () => {
+    const element = document.activeElement ?? document.body;
+    if (element === document.body) return 'nothing';
+    return element.matches('nav, main, aside')
+      ? element.tagName.toLowerCase()
+      : element.textContent;
+  };
+  const press = async (keys: string) => {
+    await userEvent.keyboard(keys);
+    return focused();
+  };
+  const NEXT = '{F6}';
+  const BACK = '{Shift>}{F6}{/Shift}';
+
+  function renderRegions(): void {
+    render(
+      <AppFrame
+        bar={<button>bar</button>}
+        sidebar={
+          <nav {...REGION} aria-label="outline">
+            outline
+          </nav>
+        }
+        inspector={
+          <aside {...REGION} aria-label="inspector">
+            <button>kind</button>
+          </aside>
+        }
+        toasts={<Toasts label="Notifications" />}
+      >
+        <button>first</button>
+        <button>second</button>
+      </AppFrame>,
+    );
+  }
+  const sayDeleted = () => {
+    act(() => {
+      showToast({ message: 'Deleted', action: { label: 'Undo', onPress: () => undefined } });
+    });
+  };
+
+  it('A11Y-02 goes round outline, view, inspector and toast, where each had the focus last', async () => {
+    await page.viewport(1440, 700);
+    renderRegions();
+    screen.getByRole('button', { name: 'second' }).focus();
+    sayDeleted();
+
+    expect(await press(NEXT)).toBe('aside');
+    expect(await press('{Tab}')).toBe('kind');
+    expect(await press(NEXT)).toBe('Undo');
+    expect(await press(NEXT)).toBe('nav');
+    expect(await press(NEXT)).toBe('second');
+    expect(await press(NEXT)).toBe('kind');
+    expect(await press(BACK)).toBe('second');
+    expect(await press(BACK)).toBe('nav');
+    expect(await press(BACK)).toBe('Undo');
+    // The toast is gone with its focus, which goes back to where it came from.
+    expect(await press('{Enter}')).toBe('nav');
+    expect(await press(BACK)).toBe('kind');
+  });
+
+  it('A11Y-02 passes over what does not show, and begins with the first from the bar', async () => {
+    await page.viewport(800, 700);
+    renderRegions();
+    screen.getByRole('button', { name: 'bar' }).focus();
+    expect(await press(NEXT)).toBe('main');
+    expect(await press('{Tab}')).toBe('first');
+    sayDeleted();
+    expect(await press(NEXT)).toBe('Undo');
+    expect(await press(NEXT)).toBe('first');
+    expect(await press(BACK)).toBe('Undo');
+    expect(await press('{Escape}')).toBe('first');
+  });
+
+  it('A11Y-02 belongs to the browser where there is nowhere to go', async () => {
+    await page.viewport(800, 700);
+    renderRegions();
+    const taken: boolean[] = [];
+    const note = (event: KeyboardEvent) => {
+      if (event.key === 'F6') taken.push(event.defaultPrevented);
+      // The window of the test stays as it is.
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', note);
+    screen.getByRole('button', { name: 'first' }).focus();
+    expect(await press(NEXT)).toBe('first');
+    sayDeleted();
+    expect(await press(NEXT)).toBe('Undo');
+    window.removeEventListener('keydown', note);
+    expect(taken).toEqual([false, true]);
+  });
+
+  it('A11Y-02 leads to the toast first when what had the focus is gone', async () => {
+    await page.viewport(800, 700);
+    renderRegions();
+    sayDeleted();
+    expect(document.activeElement).toBe(document.body);
+    expect(await press(NEXT)).toBe('Undo');
+    expect(await press(NEXT)).toBe('main');
+  });
+
+  it('A11Y-02 belongs to an input method for as long as it composes', async () => {
+    await page.viewport(800, 700);
+    renderRegions();
+    sayDeleted();
+    const start = screen.getByRole('button', { name: 'first' });
+    start.focus();
+    const options = { key: 'F6', bubbles: true, cancelable: true, isComposing: true };
+    expect(start.dispatchEvent(new KeyboardEvent('keydown', options))).toBe(true);
+    expect(document.activeElement).toBe(start);
+  });
+
+  it('A11Y-02 shows with a ring which region has the focus, and leaves no trace', async () => {
+    await page.viewport(800, 700);
+    renderRegions();
+    await press(NEXT);
+    const main = screen.getByRole('main');
+    expect(document.activeElement).toBe(main);
+    expect(getComputedStyle(main).outlineStyle).toBe('solid');
+    expect(getComputedStyle(main).outlineOffset).toBe('-2px');
+    await press('{Tab}');
+    expect(main.hasAttribute('tabindex')).toBe(false);
+  });
+});
+
+describe('the place of the toasts', () => {
+  it.each([
+    [390, 'above the navigation of a phone', 700 - 56 - 16],
+    [800, 'at the lower edge', 700 - 16],
+  ])('M00-06d at %i px is %s', async (width, _, bottom) => {
+    await page.viewport(width, 700);
+    render(
+      <AppFrame
+        bar={<p>bar</p>}
+        navigation={<nav aria-label="views">views</nav>}
+        toasts={<Toasts label="Notifications" />}
+      >
+        view
+      </AppFrame>,
+    );
+    act(() => {
+      showToast({ message: 'Exported' });
+    });
+    const toast = screen.getByRole('group', { name: 'Exported' }).parentElement;
+    await Promise.all((toast?.getAnimations() ?? []).map(({ finished }) => finished));
+    const { left, right, bottom: end } = toast?.getBoundingClientRect() ?? new DOMRect();
+    expect(end).toBeCloseTo(bottom, 0);
+    expect((left + right) / 2).toBeCloseTo(width / 2, 0);
   });
 });

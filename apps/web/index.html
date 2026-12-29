@@ -36,7 +36,10 @@
               </div>
             </div>
           </header>
-          <main class="flex flex-1 flex-col bg-vellum px-safe pb-[env(safe-area-inset-bottom)]">
+          <main
+            data-region=""
+            class="flex flex-1 flex-col bg-vellum px-safe pb-[env(safe-area-inset-bottom)] focus-visible:-outline-offset-2"
+          >
             <!-- Appears by itself when the app takes too long, because its script may never arrive;
                  src/index.ts shows it at once when no language, and so no text, could be loaded. -->
             <div

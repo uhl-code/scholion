@@ -1,14 +1,17 @@
+import { REGION, useRegionKeys } from '@scholion/ui';
 import type { ReactNode } from 'react';
 
 interface AppFrameProps {
   /** Contents of the bar at the top; the bar brings its height and its margins. */
   readonly bar: ReactNode;
-  /** The outline: a landmark with a name. Beside the page from 1024 px on. */
+  /** The outline: a landmark with a name, marked as a `REGION`. Beside the page from 1024 px on. */
   readonly sidebar?: ReactNode;
-  /** What belongs to the selection: a landmark with a name. Beside the page from 1024 px on. */
+  /** What belongs to the selection, marked like the outline. Beside the page from 1024 px on. */
   readonly inspector?: ReactNode;
   /** The views on a phone: a landmark with a name. At the lower edge below 600 px. */
   readonly navigation?: ReactNode;
+  /** The place of the toasts, above the navigation. */
+  readonly toasts?: ReactNode;
   /** The view itself, on the surface of the page. */
   readonly children: ReactNode;
 }
@@ -16,11 +19,19 @@ interface AppFrameProps {
 /**
  * The regions of the app and where they stand at each width
  * (docs/ux/principles-and-layout.md#breakpoints-and-layouts). The document scrolls, as on any page;
- * bar, panes and navigation stay in place. A region without content takes no room.
+ * bar, panes and navigation stay in place. A region without content takes no room. F6 goes round
+ * them, without the bar.
  */
-export function AppFrame({ bar, sidebar, inspector, navigation, children }: AppFrameProps) {
+export function AppFrame({ bar, sidebar, inspector, navigation, toasts, children }: AppFrameProps) {
+  useRegionKeys();
   return (
-    <div className="flex min-h-dvh">
+    <div
+      className={
+        navigation === undefined
+          ? 'flex min-h-dvh'
+          : 'flex min-h-dvh max-tablet:[--below-toasts:56px]'
+      }
+    >
       {sidebar !== undefined && (
         <div className="sticky top-0 hidden h-dvh w-[264px] shrink-0 overflow-y-auto desktop:block">
           {sidebar}
@@ -33,10 +44,11 @@ export function AppFrame({ bar, sidebar, inspector, navigation, children }: AppF
           {bar}
         </header>
         <main
+          {...REGION}
           className={
             navigation === undefined
-              ? 'flex flex-1 flex-col bg-vellum px-safe pb-[env(safe-area-inset-bottom)]'
-              : 'flex flex-1 flex-col bg-vellum px-safe tablet:pb-[env(safe-area-inset-bottom)]'
+              ? 'flex flex-1 flex-col bg-vellum px-safe pb-[env(safe-area-inset-bottom)] focus-visible:-outline-offset-2'
+              : 'flex flex-1 flex-col bg-vellum px-safe focus-visible:-outline-offset-2 tablet:pb-[env(safe-area-inset-bottom)]'
           }
         >
           {children}
@@ -52,6 +64,7 @@ export function AppFrame({ bar, sidebar, inspector, navigation, children }: AppF
           {inspector}
         </div>
       )}
+      {toasts}
     </div>
   );
 }

@@ -8,7 +8,7 @@
 4. **Same object, same look.** A source chip, a debate embed or a note link looks identical in sketch, text, canvas and inspector.
 5. **Progressive disclosure in four levels.** (0) question and bullets; (1) block types, sections, `@` sources, text view; (2) debates, derivations, canvas, notes; (3) versions, variants, checks, exports, AI packs; (4) settings, sync, MCP. Level-2+ features are discoverable through `/`, the palette and hints, never shown all at once.
 6. **Keyboard-first, touch-native, pen-aware.** Every action has a keyboard path; touch targets ≥ 44 × 44 px; pen input works on the canvas and in ink blocks.
-7. **Calm feedback.** Status is shown, not announced: a quiet save indicator, no pop-ups for success, toasts only when an action can be undone or failed.
+7. **Calm feedback.** Status is shown, not announced: a quiet save indicator, no pop-ups for success, toasts only when an action can be undone, has failed, or leaves nothing else to see of it (such as a dialog that closes).
 8. **Never lose input.** Errors never discard what the user typed; failed operations keep their input for retry.
 9. **Teach in place.** Placeholders are metacognitive prompts; hints appear next to the thing they explain.
 10. **Respect the platform.** Native scrolling, text selection, context menus where expected, system fonts for scripts we do not ship, safe areas on phones, Dynamic Type/OS text scaling.

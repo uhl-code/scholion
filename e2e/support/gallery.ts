@@ -14,6 +14,13 @@ export async function openGallery(page: Page): Promise<void> {
 export const component = (page: Page, name: string): Locator =>
   page.getByRole('region', { name, exact: true });
 
+/** The place of the toasts in the window, which is there without one, too. */
+export const toasts = (page: Page): Locator =>
+  page.locator('[data-react-aria-top-layer]').getByRole('status');
+
+/** The toast itself, which fades in and moves. */
+export const toastIn = (page: Page): Locator => toasts(page).locator('[data-region] > div');
+
 /** One control of a component: the one above this caption in this group. */
 export const specimen = (
   part: Locator,

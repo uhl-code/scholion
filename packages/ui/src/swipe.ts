@@ -76,7 +76,9 @@ export function useSwipeDown(onAway: () => void) {
       return;
     }
     element.style.transitionTimingFunction = 'var(--ease-leave)';
-    element.style.transform = down(element.offsetHeight);
+    // Below the window, wherever it began.
+    const top = element.getBoundingClientRect().top - Math.max(0, way);
+    element.style.transform = down(window.innerHeight - top);
     // Nothing moves where the system asks for less motion. Something else may close it on its way.
     void Promise.allSettled(element.getAnimations().map(({ finished }) => finished)).then(onAway);
   };

@@ -3,6 +3,7 @@ import { type ReactNode, useContext, useId } from 'react';
 import { Popover } from 'react-aria-components/Popover';
 import { classes } from './classes.ts';
 import { InDialog } from './layer.ts';
+import { REGION } from './regions.ts';
 
 /** The surface, also for the gallery, which holds lists open. */
 export const POPOVER_LOOK = classes(
@@ -42,6 +43,7 @@ export function ListPopover({ name, align, children }: ListPopoverProps) {
   const inDialog = useContext(InDialog);
   return (
     <Popover
+      {...REGION}
       className={classes(
         POPOVER_LOOK,
         // React Aria writes a layer of its own on the element. The list of a dialog comes after the
