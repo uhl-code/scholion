@@ -24,7 +24,8 @@
 | Mod+Shift+C | Copy for AI (context pack of the selection or section) |
 | Mod+/ | Shortcut sheet |
 | Mod+Z / Mod+Shift+Z | Undo / redo (Mod+Y also redoes on Windows/Linux) |
-| Esc | Close overlay → leave zoom → leave focus mode (in that order) |
+| F6 / Shift+F6 | Next / previous region ([below](#focus-management)) |
+| Esc | Close overlay → leave zoom → leave focus mode (in that order); on a toast, close it alone |
 | — | Lock project (encrypted projects): palette "Lock" and project menu; no default shortcut, every candidate collides with browser or system shortcuts |
 
 ### Sketch
@@ -120,7 +121,7 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 ## Undo, toasts and confirmations
 
 - One undo stack per project and view context; structural operations are single undo steps; typing is undone a word at a time, and a pause of 500 ms, typing at another place or another device's change in the same section also ends a step; what an input method composes in one go is one step, however long it takes.
-- Destructive actions (delete block with children, delete section, remove source) happen immediately and show the toast "Deleted" with the action "Undo" for 8 s; the toast is reachable by keyboard (F6 cycles regions).
+- Destructive actions (delete block with children, delete section, remove source) happen immediately and show the toast "Deleted" with the action "Undo" for 8 s, unless a dialog opens before ([components.md](components.md#toast)); the toast is reachable by keyboard (F6 cycles regions).
 - Confirmation dialogs only for irreversible actions: emptying trash, deleting a project permanently, discarding an experiment, overwriting a file outside the app.
 - Undo after sync: undo only reverts the local user's own operations. Text that two devices deleted and both bring back stands twice; the app does not remove one unasked (ADR-0003, M00-11f).
 
@@ -140,7 +141,7 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 - Opening an overlay moves focus into it; closing returns focus to the trigger.
 - After moving a block via keyboard, focus stays on the moved block.
 - Skip links: "Skip to editor", "Skip to outline".
-- Region cycling: F6 / Shift+F6 cycles sidebar, main, inspector, toasts.
+- Region cycling: F6 / Shift+F6 cycles sidebar, main, inspector, toasts, and an open dialog or list instead of the page that it makes inert. A region gets the focus where it had it last, otherwise on the whole of it, with a ring; the bar is in no region, and from there F6 begins with the first. Where the focus is nowhere, F6 goes to an open toast first. With nowhere to go, F6 stays with the browser. A region is marked with `REGION` from `packages/ui` (`regions.ts`); `AppFrame` listens to the keys. React Aria's landmarks are not used for it, because they lead into an inert page.
 
 ## Text input, IME and performance
 

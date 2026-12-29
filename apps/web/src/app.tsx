@@ -2,7 +2,7 @@ import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { useLingui } from '@lingui/react/macro';
 import type { UiLocale } from '@scholion/i18n';
-import { LeaveProvider } from '@scholion/ui';
+import { LeaveProvider, Toasts } from '@scholion/ui';
 import { RouterProvider } from '@tanstack/react-router';
 import { LucideProvider } from 'lucide-react';
 import { StrictMode, useCallback, useEffect, useId, useState } from 'react';
@@ -38,7 +38,7 @@ function focusNewView(router: AppRouter): () => void {
 }
 
 function Shell({ router, languages, languageMissing }: AppProps) {
-  const { i18n: current } = useLingui();
+  const { i18n: current, t } = useLingui();
   const [languageFailed, setLanguageFailed] = useState(languageMissing);
   const problem = useId();
   useEffect(() => focusNewView(router), [router]);
@@ -67,6 +67,14 @@ function Shell({ router, languages, languageMissing }: AppProps) {
                   onFailed={setLanguageFailed}
                 />
               </AppBar>
+            }
+            toasts={
+              <Toasts
+                label={t({
+                  message: 'Notifications',
+                  comment: 'The place of messages such as “Block deleted”, read out before them',
+                })}
+              />
             }
           >
             {languageFailed && <LanguageProblem id={problem} />}

@@ -1,5 +1,5 @@
 import { expectNoAxeViolations } from '../support/axe.ts';
-import { component, openGallery, specimen } from '../support/gallery.ts';
+import { component, openGallery, specimen, toastIn, toasts } from '../support/gallery.ts';
 import { chooseLanguage, expectLanguage } from '../support/language.ts';
 import { expectOpen, expectShown, openDialog } from '../support/shown.ts';
 import { expect, test } from '../support/test.ts';
@@ -28,7 +28,16 @@ for (const [name, theme] of THEMES) {
     await expectLanguage(page, 'ar-XB', 'rtl');
     await expect(tooltip).toHaveCount(0);
     await expectNoAxeViolations(page);
+  });
 
+  test(`A11Y-01 axe finds no violations in the open lists and the toast of the gallery: ${name}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openGallery(page);
+    await showTheme(page, theme);
+    await chooseLanguage(page, 'Test: right to left');
+    await expectLanguage(page, 'ar-XB', 'rtl');
     for (const [name, group] of [
       ['Menu', 'In use'],
       ['Select', 'Beside other actions'],
@@ -41,6 +50,14 @@ for (const [name, theme] of THEMES) {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
     }
+
+    const inUse = component(page, 'Toast').getByRole('group', { name: 'In use' });
+    await inUse.getByRole('button').last().press('Enter');
+    // It stays for as long as it has the focus.
+    await page.keyboard.press('F6');
+    await expect(toasts(page).getByRole('button')).toBeFocused();
+    await expectShown(toastIn(page));
+    await expectNoAxeViolations(page);
   });
 
   test(`A11Y-01 axe finds no violations in the open dialogs of the gallery: ${name}`, async ({

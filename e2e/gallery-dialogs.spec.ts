@@ -1,7 +1,8 @@
 // The dialogs of packages/ui in the gallery, in real browsers: on phones sheets from below
 // (docs/ux/components.md, "Dialog and sheet", M00-06c).
 import type { Locator, Page } from '@playwright/test';
-import { component, look, openGallery, specimen } from './support/gallery.ts';
+import { realFinger, swipe } from './support/finger.ts';
+import { component, look, openGallery, specimen, toasts } from './support/gallery.ts';
 import { chooseLanguage, expectLanguage } from './support/language.ts';
 import { expectOpen, expectShown, openDialog as dialog } from './support/shown.ts';
 import { expect, test } from './support/test.ts';
@@ -53,7 +54,7 @@ test('A11Y-02 a dialog needs only the keyboard, keeps the focus and gives it bac
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toHaveCount(0);
-  await expect(component(page, 'Dialog').getByRole('status')).toHaveText('Deleted for good');
+  await expect(toasts(page)).toHaveText('Project deleted for good');
   await expect(opener(page, 'Delete the project')).toBeFocused();
 });
 
@@ -126,7 +127,7 @@ test('M00-06c Enter in a field does what the dialog is there for, which begins a
   await field.fill('Peace');
   await field.press('Enter');
   await expect(dialog(page)).toHaveCount(0);
-  await expect(component(page, 'Dialog').getByRole('status')).toHaveText('Exported');
+  await expect(toasts(page)).toHaveText('Exported as LaTeX');
   await opener(page, 'Export').press('Enter');
   await expect(field).toHaveValue('');
   await expect(format).toHaveAccessibleName('Format Word');
@@ -163,33 +164,6 @@ test('A11Y-02 going forward with a dialog open closes it, whatever it holds', as
   await expect(dialog(page)).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeFocused();
 });
-
-/** Moves a finger down over an element, in steps of 50 ms, and lifts it; in no time without any. */
-const swipe = (target: Locator, down: number, steps: number) =>
-  target.evaluate(
-    async (element, way) => {
-      const { left, top, width, height } = element.getBoundingClientRect();
-      const send = (type: string, moved: number) =>
-        element.dispatchEvent(
-          new PointerEvent(type, {
-            bubbles: true,
-            pointerId: 7,
-            pointerType: 'touch',
-            isPrimary: true,
-            clientX: left + width / 2,
-            clientY: top + height / 2 + moved,
-          }),
-        );
-      send('pointerdown', 0);
-      for (let step = 1; step <= way.steps; step += 1) {
-        await new Promise((resume) => setTimeout(resume, 50));
-        send('pointermove', (way.down * step) / way.steps);
-      }
-      if (way.steps === 0) send('pointermove', way.down);
-      send('pointerup', way.down);
-    },
-    { down, steps },
-  );
 
 test('M00-06c a swipe down closes the sheet of a phone, a short slow one does not', async ({
   page,
@@ -259,23 +233,6 @@ test('M00-06c a finger does not move a dialog in the middle of the window', asyn
   await expectOpen(dialog(page));
   expect(await box(dialog(page))).toEqual(before);
 });
-
-/** Moves a real finger from a place, which only Chromium can be told to do. */
-const realFinger = async (page: Page) => {
-  const cdp = await page.context().newCDPSession(page);
-  const pull = async (from: { x: number; y: number }, down: number) => {
-    const touchPoints = (way: number) => [{ x: from.x, y: from.y + way }];
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPoints(0) });
-    for (let step = 1; step <= 10; step += 1) {
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: touchPoints((down * step) / 10),
-      });
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-  return { cdp, pull };
-};
 
 test('M00-06c a real finger pulls the sheet down and scrolls the text in it, in Chromium', async ({
   page,

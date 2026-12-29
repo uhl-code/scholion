@@ -101,7 +101,7 @@ Rules:
 - On `selected` rows text is `ink`, `ink-muted` or `lapis`; pigments appear there only as glyphs, which need 3:1. Selected text (`::selection`) is always `ink`, because `ink-muted` and the pigments drop below 4.5:1 on `text-selection`; under forced colours it keeps the system's own pair, `Highlight` with `HighlightText`. A control inside a selected row draws its boundary with `ink-muted`, because `line-strong` drops below 3:1 there.
 - Pigments mark small things — glyphs, chips, thin accents, diff washes — never large areas.
 - Inputs and controls draw their boundary with `line-strong`; `line` is decoration only.
-- The focus ring is 2 px `lapis` with 2 px offset, following the element's radius.
+- The focus ring is 2 px `lapis` with 2 px offset, following the element's radius; on a toast it is `vellum`, because `lapis` hardly shows on `ink`.
 - On a filled button hover and press lay the colour of its label over the fill (`filled-hover`, `filled-pressed`), because `ink` hardly shows on `lapis` and `rubric`; the label keeps its minimum on both.
 - Every theme sets its `color-scheme`, so form controls and scrollbars match; scrollbars are thin (`scrollbar-width: thin`, `scrollbar-color: var(--color-line-strong) transparent`, because a thumb is a control and needs 3:1).
 - Images and PDFs keep their colours in dark mode; a setting dims them to 88 % brightness.
@@ -279,7 +279,7 @@ Layouts switch at 600, 1024 and 1440 px ([principles-and-layout.md](principles-a
 
 ## Motion
 
-- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers and menus, which fade in and are gone at once; segmented control), 240 ms (panels, column shift; dialogs and sheets, which are gone at once as well), 320 ms (Formulate).
+- **Durations**: 90 ms (press feedback), 120 ms (state changes), 180 ms (popovers and menus, which fade in and are gone at once, and toasts, which rise 8 px as well; segmented control), 240 ms (panels, column shift; dialogs and sheets, which are gone at once as well), 320 ms (Formulate).
 - **Easing**: entering `cubic-bezier(.2,0,0,1)`, leaving `cubic-bezier(.4,0,1,1)`, moving `cubic-bezier(.3,0,.2,1)`. Drag-and-drop settles with a critically damped spring (no overshoot).
 - **What moves**: only `transform` and `opacity`; layout never animates. Every animation is interruptible; a new action cancels the old animation from its current state.
 - Motion only answers user actions, with two deliberate moments:

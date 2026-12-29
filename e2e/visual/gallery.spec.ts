@@ -1,9 +1,9 @@
 // Every component in every state (docs/ux/components.md#gallery-and-visual-regression), a screen for
 // each, so that a new component leaves the baselines of the others alone.
 import type { Locator, Page } from '@playwright/test';
-import { component, GALLERY, openGallery } from '../support/gallery.ts';
+import { component, GALLERY, openGallery, toastIn, toasts } from '../support/gallery.ts';
 import { expectLanguage, rememberLanguage } from '../support/language.ts';
-import { expectOpen, openDialog } from '../support/shown.ts';
+import { expectOpen, expectShown, openDialog } from '../support/shown.ts';
 import { expectScreen } from '../support/visual.ts';
 import { expect, test } from '../support/test.ts';
 import { showTheme, THEMES } from '../support/themes.ts';
@@ -18,6 +18,7 @@ const COMPONENTS = [
   ['Select', 'select'],
   ['Menu', 'menu'],
   ['Dialog', 'dialog'],
+  ['Toast', 'toast'],
   ['EmptyState', 'empty-state'],
   ['AppMark', 'app-mark'],
 ] as const;
@@ -117,6 +118,19 @@ test('M00-06a an open menu matches its screen', async ({ page }) => {
   await expect(list.getByRole('menuitem', { name: 'Duplicate' })).toBeFocused();
 
   await expectScreen(page, 'gallery-menu-open', { viewportOnly: true });
+});
+
+test('M00-06d a toast matches its screen', async ({ page }) => {
+  await openGallery(page);
+  const buttons = component(page, 'Toast').getByRole('group', { name: 'In use' });
+  await buttons.scrollIntoViewIfNeeded();
+  await pressAtRest(page, buttons.getByRole('button', { name: 'Save a copy' }));
+  // It stays for as long as it has the focus.
+  await page.keyboard.press('F6');
+  await expect(toasts(page).getByRole('button', { name: 'Try again' })).toBeFocused();
+  await expectShown(toastIn(page));
+
+  await expectScreen(page, 'gallery-toast-open', { viewportOnly: true });
 });
 
 const EACH = ['question', 'form', 'long text'] as const;

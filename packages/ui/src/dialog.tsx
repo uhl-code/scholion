@@ -14,7 +14,9 @@ import { classes } from './classes.ts';
 import { type Scrolling, useScrolling } from './dialog-scroll.ts';
 import { InDialog } from './layer.ts';
 import { useOpen } from './open.tsx';
+import { REGION } from './regions.ts';
 import { useSwipeDown } from './swipe.ts';
+import { KEPT_FREE } from './toast.tsx';
 import { isZoomed as isEnlarged, useIsZoomed } from './zoom.ts';
 
 export type DialogSize = 'small' | 'medium' | 'large';
@@ -128,11 +130,14 @@ function Surface({
       </div>
       <AriaDialog
         ref={dialog}
+        {...REGION}
         aria-labelledby={titleId}
         {...(warns ? { role: 'alertdialog', 'aria-describedby': textId } : {})}
         {...(scrolling === 'everything' ? { 'data-scrolls': true } : {})}
         className={classes(
-          'flex min-h-0 flex-col overflow-auto pb-[max(16px,env(safe-area-inset-bottom))] outline-none tablet:py-(--edge)',
+          'flex min-h-0 flex-col overflow-auto pb-[max(16px,env(safe-area-inset-bottom))] tablet:py-(--edge)',
+          // It is plain to see when it opens, but not when F6 leads back to it.
+          '-outline-offset-2 not-data-reached:outline-none',
           contains,
           scrolling === 'everything' ? '' : finger,
         )}
@@ -158,7 +163,10 @@ function Surface({
             <div id={textId}>{children}</div>
           </div>
           {/* On a phone they fill their line, also where they need one each. */}
-          <div className="mt-4 flex shrink-0 flex-wrap justify-end gap-3 px-(--edge) max-tablet:*:grow">
+          <div
+            {...KEPT_FREE}
+            className="mt-4 flex shrink-0 flex-wrap justify-end gap-3 px-(--edge) max-tablet:*:grow"
+          >
             <Button ref={wayOut} onPress={onClose}>
               {dismiss}
             </Button>

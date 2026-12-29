@@ -12,6 +12,7 @@ const ROWS = [
   ['ButtonLink', 'Primary', 'default', ''],
   ['IconButton', 'Action', 'default', ''],
   ['IconButton', 'On and off', 'on', 'on, '],
+  ['Toast', 'Action', 'default', ''],
 ] as const;
 
 async function pressAt(page: Page, control: Locator): Promise<void> {
@@ -70,7 +71,7 @@ for (const forcedColors of ['none', 'active'] as const) {
       const part = component(page, name);
       const control = specimen(part, group, rest);
       const focused = await look(specimen(part, group, `${prefix}focus`));
-      expect(focused.outline, `${name}, ${group}`).toMatch(/^2px solid .+ 2px$/);
+      expect(focused.outline, `${name}, ${group}`).toMatch(/^2px solid .+ -?2px$/);
       await control.focus();
       await expect.poll(() => look(control), `${name}, ${group}`).toEqual(focused);
     }
@@ -116,8 +117,9 @@ test('A11Y-02 every control of the gallery is reached by the keyboard, in the or
   // Theme and text size; five kinds of button with four each (at rest, with an icon, loading,
   // compact), the one in use, two short and three long labels; the link; the action and the two that
   // switch; six fields and the button below one; three segmented controls with one stop each; four
-  // selects; two buttons with a menu; three with a dialog; the way on from the empty state.
-  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3 + 4 + 2 + 3 + 1);
+  // selects; two buttons with a menu; three with a dialog; the action of a toast and two buttons that
+  // show one; the way on from the empty state.
+  expect(count).toBe(2 + (5 * 4 + 6) + 1 + 3 + (6 + 1) + 3 + 4 + 2 + 3 + (1 + 2) + 1);
   await page.getByRole('banner').getByRole('button').focus();
   for (let index = 0; index < count; index += 1) {
     await page.keyboard.press('Tab');

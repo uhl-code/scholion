@@ -1,7 +1,7 @@
 import { availableLocales } from '@scholion/i18n';
 import { loadMessages } from '@scholion/i18n/catalogs';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import page from '../index.html?raw';
 import { App } from './app.tsx';
@@ -136,7 +136,7 @@ describe('a choice of language', () => {
     await choose('English');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button().hasAttribute('aria-describedby')).toBe(false);
-    expect(screen.getByRole('status').textContent).toBe('English');
+    expect(within(screen.getByRole('banner')).getByRole('status').textContent).toBe('English');
   });
 });
 

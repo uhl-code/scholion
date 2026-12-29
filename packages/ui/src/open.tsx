@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { closeToast } from './toast.tsx';
 
 /** Calls `close` before another view appears; the result stops that. */
 type OnLeave = (close: () => void) => () => void;
@@ -20,7 +21,7 @@ export function LeaveProvider({ onLeave, children }: LeaveProviderProps) {
   return <LeaveContext value={onLeave}>{children}</LeaveContext>;
 }
 
-/** Whether something over the page is open. It closes when the view goes. */
+/** Whether something over the page is open. It closes when the view goes, and takes the place of a toast. */
 export function useOpen(): readonly [isOpen: boolean, setIsOpen: (isOpen: boolean) => void] {
   const [isOpen, setIsOpen] = useState(false);
   const onLeave = useContext(LeaveContext);
@@ -30,5 +31,11 @@ export function useOpen(): readonly [isOpen: boolean, setIsOpen: (isOpen: boolea
       setIsOpen(false);
     });
   }, [isOpen, onLeave]);
-  return [isOpen, setIsOpen];
+  const change = useCallback((next: boolean) => {
+    // What the toast offers belongs to the page behind, and it would lie on the end of a list or on
+    // the buttons of a sheet.
+    if (next) closeToast();
+    setIsOpen(next);
+  }, []);
+  return [isOpen, change];
 }

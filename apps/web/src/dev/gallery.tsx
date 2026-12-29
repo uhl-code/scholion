@@ -20,6 +20,7 @@ import { SegmentedControls, TextFields } from './inputs.tsx';
 import { Appearance } from './appearance.tsx';
 import { Menus, Selects } from './lists.tsx';
 import { Group, HELD, Section, Specimen, useSample } from './parts.tsx';
+import { Toasts } from './toasts.tsx';
 
 const KINDS: readonly (readonly [title: string, kind: ButtonKind, label: string])[] = [
   ['Primary', 'primary', 'Export'],
@@ -293,6 +294,7 @@ export function Gallery() {
       <Selects />
       <Menus />
       <Dialogs />
+      <Toasts />
       <EmptyStates />
       <AppMarks />
     </div>
