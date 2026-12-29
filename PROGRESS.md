@@ -54,7 +54,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | Werkzeug | Version | Lizenz | Geprüft am |
 |---|---|---|---|
 | Node.js | 26.15.1 in `.node-version` (seit M00-14, damit die CI genau diese Version nutzt; von Renovate am 2026-12-22 angehoben, #48; die Cloud-Umgebung liest die Version von dort); lokal 26.13.1 aus dem CachyOS-Paket, bis es nachzieht – `engines` verlangt nur ≥ 26. LTS „Lithium“; ohne Corepack, pnpm daher über `packageManager` | MIT | 2026-12-22 |
-| pnpm | 12.30.1 (von Renovate am 2026-12-22 angehoben, #62) | MIT | 2026-12-22 |
+| pnpm | 12.31.0 (von Renovate am 2026-12-29 angehoben, #105) | MIT | 2026-12-29 |
 | Turborepo | 2.11.17 (von Renovate am 2026-12-22, #45) | MIT | 2026-12-22 |
 | TypeScript | 6.0.3 – nicht 7.0.2, weil typescript-eslint und eslint-plugin-lingui noch höchstens 6.0 können | Apache-2.0 | 2026-11-29 |
 | Vite | 8.4.6 (von Renovate am 2026-12-28 angehoben, #98; `@vitejs/plugin-react` 6.4.0, #89, seit M00-08a in der App) | MIT | 2026-12-28 |
