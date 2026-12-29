@@ -378,14 +378,20 @@ test('M00-06c a dialog keeps clear of what a phone on its side cuts out, in Chro
 
 test('M00-06c a dialog has its width in the middle, and is a sheet below 600 px', async ({
   page,
+  viewport,
 }) => {
   await openGallery(page);
-  for (const [width, height] of [
-    [1440, 900],
-    [600, 800],
-    [599, 800],
-    [390, 844],
-  ] as const) {
+  // The screen of a phone is three times as dense: a window as wide as on a desktop then has so many
+  // points that WebKit takes seconds to draw it.
+  const widestWindow = Math.max(600, viewport?.width ?? 0);
+  for (const [width, height] of (
+    [
+      [1280, 800],
+      [600, 800],
+      [599, 800],
+      [390, 844],
+    ] as const
+  ).filter(([width]) => width <= widestWindow)) {
     await page.setViewportSize({ width, height });
     for (const [name, , , widest] of DIALOGS) {
       const label = `${name} at ${String(width)} px`;
