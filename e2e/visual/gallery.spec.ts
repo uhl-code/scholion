@@ -1,6 +1,6 @@
 // Every component in every state (docs/ux/components.md#gallery-and-visual-regression), a screen for
 // each, so that a new component leaves the baselines of the others alone.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { component, GALLERY, openGallery } from '../support/gallery.ts';
 import { expectLanguage, rememberLanguage } from '../support/language.ts';
 import { expectOpen, openDialog } from '../support/shown.ts';
@@ -28,6 +28,18 @@ async function expectComponents(page: Page, variant: string): Promise<void> {
   for (const [name, file] of COMPONENTS) {
     await expectScreen(page, `gallery-${file}-${variant}`, { part: component(page, name) });
   }
+}
+
+/**
+ * Presses Enter on a control once the page has come to rest. WebKit scrolls to a focus a moment later,
+ * and then to whatever has it by that time: for a dialog that opens at once, the page behind moves.
+ */
+async function pressAtRest(page: Page, control: Locator): Promise<void> {
+  await control.focus();
+  await page.evaluate(
+    () => new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled))),
+  );
+  await page.keyboard.press('Enter');
 }
 
 const showLargeText = (page: Page) =>
@@ -89,7 +101,7 @@ test('M00-06a an open menu matches its screen', async ({ page }) => {
   await openGallery(page);
   const part = component(page, 'Menu').getByRole('group', { name: 'In use' });
   await part.scrollIntoViewIfNeeded();
-  await part.getByRole('button', { name: 'More actions' }).press('Enter');
+  await pressAtRest(page, part.getByRole('button', { name: 'More actions' }));
   const list = page.getByRole('dialog');
   await expect(list.getByRole('menuitem', { name: 'Duplicate' })).toBeFocused();
 
@@ -126,7 +138,7 @@ for (const [variant, devices, dialogs] of [
     await buttons.last().scrollIntoViewIfNeeded();
     for (const dialog of dialogs) {
       // In the order of the gallery.
-      await buttons.nth(EACH.indexOf(dialog)).press('Enter');
+      await pressAtRest(page, buttons.nth(EACH.indexOf(dialog)));
       await expectOpen(openDialog(page));
       const file = `gallery-dialog-${dialog}-${variant}`.toLowerCase().replaceAll(/\W+/g, '-');
       await expectScreen(page, file, { viewportOnly: true });
