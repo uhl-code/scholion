@@ -389,7 +389,7 @@ describe('Loro’s panic in undo', () => {
     type(other, 'c😀', 1, 1);
     a.import(b.export({ mode: 'update', from: a.oplogVersion() }));
     type(other, '', 2, 4);
-    // Without this letter Loro 1.21.2 panics no more (text-undo.test.ts).
+    // Without this letter Loro panics no more since 1.21.2 (text-undo.test.ts).
     type(prose, 'a', 1, 1);
     await undo(prose);
     expect(shown(prose)).toBe('c😀b');

@@ -84,14 +84,14 @@ describe('Loro’s merging of undo steps', () => {
 });
 
 describe('Loro’s undo of text edited on two devices', () => {
-  it('M00-10d after undoing a mark that an equal mark of the other device covers, doc.diff can report marks the text already had, so the undo names a step that changed nothing to see', () => {
+  it('M00-10d a mark that an equal mark of the other device covers changes nothing to see, so undo and redo pass over it to the step that did', () => {
     const [a, b] = devices('xyz', { em: { expand: 'after' }, strong: { expand: 'after' } });
     const [ta, tb] = [a.getText('text'), b.getText('text')];
     const history = new History({ doc: b, text: tb });
     const mark = (start: number, end: number, style: string): void => {
       history.run(({ doc, text }: { doc: LoroDoc; text: LoroText }) => {
         text.mark({ start, end }, style, true);
-        doc.commit({ origin: 'cmd:text.mark' });
+        doc.commit({ origin: `cmd:mark.${style}` });
       });
     };
     try {
@@ -104,9 +104,15 @@ describe('Loro’s undo of text edited on two devices', () => {
       const delta = tb.toDelta();
       mark(0, 1, 'em');
       expect(tb.toDelta()).toEqual(delta);
+      // Until Loro 1.21.2 the first undo named this mark and changed nothing.
+      expect(history.undo()).toEqual({ kind: 'undone', command: 'mark.strong' });
+      expect(tb.toDelta()).toEqual([{ insert: 'y', attributes: { em: true } }, { insert: 'z' }]);
+      expect(history.undo()).toEqual({ kind: 'nothing' });
       const before = b.frontiers();
-      expect(history.undo()).toEqual({ kind: 'undone', command: 'text.mark' });
+      expect(history.redo()).toEqual({ kind: 'redone', command: 'mark.strong' });
       expect(tb.toDelta()).toEqual(delta);
+      expect(history.redo()).toEqual({ kind: 'nothing' });
+      // `doc.diff` also reports the mark that the character already had.
       expect(b.diff(before, b.frontiers(), false).map(([, diff]) => diff)).toEqual([
         { type: 'text', diff: [{ retain: 1, attributes: { em: true, strong: true } }] },
       ]);
@@ -117,10 +123,10 @@ describe('Loro’s undo of text edited on two devices', () => {
     }
   });
 
-  it('M00-10d Loro 1.21.2 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
+  it('M00-10d Loro 1.21.3 panics in undo after the other device typed and deleted a character outside the BMP, and the document stays broken', () => {
     // With a BMP character in place of the emoji nothing happens; no cursors are involved. In
     // Loro 1.21.1 this happened without `more` too, the smallest case the anchor property found
-    // (seed -686956390). 1.21.2 takes that case, but not the author typing one letter more.
+    // (seed -686956390). Since 1.21.2 that case passes, but not the author typing one letter more.
     const run = (typed: string, more: string): string[] => {
       const [a, b] = devices('ab');
       const manager = new UndoManager(a, { mergeInterval: 0 });
