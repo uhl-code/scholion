@@ -24,6 +24,7 @@ export { checkNewPassphrase, type NewPassphraseError, normalizePassphrase } from
 export type { DerivationError, DerivationWorker, StartWorker } from './passphrase-key.ts';
 export type { ProjectKey } from './project-key.ts';
 export { type Bytes, failure, type Result, success } from './result.ts';
+export { sha256 } from './sha256.ts';
 export {
   type Changed,
   changePassphrase,
