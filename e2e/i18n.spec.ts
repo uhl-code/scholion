@@ -116,7 +116,9 @@ test('I18N-01 A11Y-02 the language can be chosen with the keyboard alone', async
     await page.keyboard.press('Enter');
     await expectLanguage(page, locale, direction);
     await focusOnButton(page);
-    await expect(page.getByRole('banner').getByRole('status')).toHaveText(name);
+    // The bar has a status for updates too, which says nothing here.
+    const said = page.getByRole('banner').getByRole('status').filter({ hasText: /\S/ });
+    await expect(said).toHaveText(name);
   }
 });
 
