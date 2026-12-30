@@ -70,7 +70,8 @@ describe('STO-02 the content of a data file', () => {
     view.setUint32(49 + 262_144 * 12 + 8, 1);
     const error = { code: 'invalid-record' };
     expect(await readContent(await withChecksum(larger), 'snapshot')).toEqual({ ok: false, error });
-  });
+    // Half a second of work, ten times that on a busy machine of the CI.
+  }, 30_000);
 
   it.each<[string, Partial<DataFile>]>([
     ['a peer that is no number', { peer: 'dev-0' }],
