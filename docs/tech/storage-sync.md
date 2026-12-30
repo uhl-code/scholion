@@ -2,19 +2,24 @@
 
 ## Storage adapters
 
-All persistence goes through one interface in `packages/vault`:
+All persistence goes through one interface in `packages/vault` (`src/storage.ts`):
 
 ```ts
 interface VaultFS {
   readonly kind: 'opfs' | 'fsa' | 'tauri' | 'memory';
-  read(path: string): Promise<Uint8Array>;
-  write(path: string, data: Uint8Array): Promise<void>;   // atomic: temp file + rename
-  list(dir: string): Promise<{ name: string; kind: 'file' | 'dir'; size: number; mtime: number }[]>;
-  remove(path: string): Promise<void>;
-  rename(from: string, to: string): Promise<void>;
-  watch?(dir: string, onChange: (paths: string[]) => void): () => void;
+  read(path: string, maxBytes: number): Promise<Result<Bytes, StorageError>>;
+  write(path: string, data: Uint8Array, mode: 'create' | 'replace'): Promise<Result<undefined, StorageError>>;
+  list(folder: string): Promise<Result<readonly StorageEntry[], StorageError>>;
+  remove(path: string): Promise<Result<undefined, StorageError>>;
+  rename(from: string, to: string): Promise<Result<undefined, StorageError>>;
+  tidy(folder: string, time: number): Promise<Result<undefined, StorageError>>;
+  watch?(folder: string, onChange: (paths: readonly string[]) => void): () => void;
   persistence(): Promise<'persistent' | 'best-effort' | 'unknown'>;
 }
+
+type StorageEntry =
+  | { kind: 'file'; name: string; bytes: number; modified: number }
+  | { kind: 'folder'; name: string };
 ```
 
 | Adapter | Where | Notes |
@@ -22,7 +27,35 @@ interface VaultFS {
 | `opfs` | All browsers (default) | Origin private file system; writes in the storage worker via synchronous access handles; projects under `/projects/<projectId>/` in the vault layout (mirror generated only on export) |
 | `fsa` | Chromium-based browsers with the File System Access API (Chrome, Edge, Opera, Samsung Internet; Chrome on Android) | User picks a folder; handle persisted in IndexedDB; permission re-requested on a user gesture; not in Firefox and Safari; Brave disables the API by default |
 | `tauri` | Desktop and mobile apps | Native file system limited to the folders the user chose; default `~/Documents/Scholion/`; native file watching |
-| `memory` | Tests | Deterministic, with fault injection (failed writes, partial writes, slow I/O) |
+| `memory` | Tests; the app where a browser offers no storage | Ends with the page. Takes a clock and a hook in front of every step of the device, through which tests inject faults without timers or chance: failed, partial and slow writes, and an app that ends in the middle (`createFaults` in `@scholion/vault/testing`) |
+
+### What every adapter promises
+
+One suite of tests, `describeStorage` in `@scholion/vault/testing`, holds every adapter to this:
+
+- **Failures are results**, never exceptions, so that they also survive the way from the storage worker to the page: `invalid-path`, `not-found`, `wrong-kind` (a folder where a file is expected, or the reverse), `exists`, `too-large`, `full`, `denied`, `failed`.
+- **A write is all or nothing.** The bytes go into a temporary file in the same folder, are flushed, and the file is renamed, or the system's own equivalent is used. Whoever reads the path sees what was there before or all of the new content, also after a crash at any moment. Of two simultaneous writes one wins whole.
+- **Nothing is replaced by accident.** Every write says whether it may replace a file (`replace`) or not (`create`; of two at the same time one gets `exists`). `rename` never replaces. Where other programs write into the same folder, a system may not be able to check and rename in one step; that moment remains.
+- **Temporary files** are called `.scholion-<id>.tmp`. Adapters do not list them, and no path may name one. What an interrupted write left behind goes only with `tidy`, for a folder and everything below it: the app calls it for what is older than a day when it opens a project for writing (until then another device or window may still be writing the file), and for all of it when encryption is turned on and before a project is deleted, because nothing else would find the plain text in it.
+- **Reading has a limit**, given with every call and compared with the size of the file before any of it is read. If the file grows in between, no more than the limit is read.
+- `write` and `rename` make the folders they need. An empty folder may remain and means nothing. `list` gives what is directly in a folder, in the order of the names, and nothing for a folder that is not there; a root that cannot be reached — a disk removed, a permission withdrawn — is an error, so that it never looks like an empty project.
+- `remove` and `rename` work on single files, never on folders.
+- **Symbolic links** that lead out of the root are not followed: a path through one is `denied`, and `list` leaves them out. Only the adapters for real folders meet any (M08), so their own tests cover this, as well as a root that has gone.
+
+### Paths
+
+Relative to the root of the adapter, with `/` between the parts. Every adapter checks every path itself, because it is the last place before the file system and paths also come from archives, synced folders and AI answers. A path is refused if one of its parts
+
+- is empty, `.` or `..`, so also if the path starts or ends with `/`;
+- ends with a dot or a space: Windows drops these, and `.. ` would become `..`;
+- has a control character, half of a surrogate pair, or one of `\ : * ? " < > |`: on Windows these are syntax or forbidden (`C:`, `file:stream`);
+- is a device on Windows, with or without an ending: `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, `COM0`–`COM9`, `LPT0`–`LPT9` (also with `¹`, `²`, `³`);
+- is another way into a file: a short name as Windows gives it (`SCHOLI~1`: up to six characters, `~`, digits, and an ending of at most three characters), or `..namedfork` (macOS);
+- is `.scholion` or `scholion.json` in any other spelling, compared after Unicode normalization form NFKC, without characters that show nothing (`Default_Ignorable_Code_Point`) and in lower case, because some systems open the real one under it;
+- has more than 255 bytes in UTF-8;
+- is the name of a temporary file.
+
+The same rules hold on every system, so that a project written on one opens on every other. A file that another program has put into the folder under such a name is listed but cannot be opened; the app reports it. Two paths that differ only in upper and lower case, or only in their Unicode normalization form, are the same file on some systems: the app never gives out two such names, and whoever takes over names from outside, an archive or a change set, refuses two of them.
 
 ## Persistence and browser realities
 
@@ -42,12 +75,60 @@ Inside a project, `.scholion/` holds the Loro data:
 
 The timestamp is UTC in the basic format of ISO 8601, `20261223T080000.000Z`: Windows allows no colon in a file name.
 
-File format: six bytes (magic `SCHL`, format version, encryption suite), then the content: a metadata record (kind `update|snapshot`, peer ID, counter, version vector, SHA-256 of payload) followed by the Loro payload (`doc.export({ mode: 'update', from })` or `{ mode: 'snapshot' }`). Suite 0 is plain; in encrypted projects (suite 1) the header goes on and the content — metadata record included — is inside the ciphertext ([encryption.md](encryption.md#file-format-suite-1), which specifies both headers byte by byte; `packages/crypto` reads and writes them). The byte layout of the metadata record is specified here with M00-09. Each kind of file has a size limit, checked before the file is read, so that a planted file cannot fill the memory.
+File format: six bytes (magic `SCHL`, format version, encryption suite), then the content: a [metadata record](#metadata-record) followed by the Loro payload (`doc.export({ mode: 'update', from })` or `{ mode: 'snapshot' }`). Suite 0 is plain; in encrypted projects (suite 1) the header goes on and the content — metadata record included — is inside the ciphertext ([encryption.md](encryption.md#file-format-suite-1), which specifies both headers byte by byte; `packages/crypto` reads and writes them). `packages/vault` reads and writes the whole file (`readDataFile`, `writeDataFile`).
+
+A plain file in an encrypted project is refused (`not-encrypted`), and so is an encrypted one in a project that is taken for a plain one (`encrypted`): then the project has to be asked [whether it is encrypted](encryption.md#encrypted-project-folder). Whoever writes always says which of the two the project is; nothing assumes a plain one.
+
+Checksum and encryption need Web Crypto, which browsers offer only in a secure context. In an insecure one the app writes no data file at all: the document lives in the page, and the app says so ([quality.md](quality.md#devices)).
+
+### Metadata record
+
+The content is the same in both suites. Numbers are unsigned and big-endian; offsets count from the start of the content.
+
+| Offset | Bytes | Field |
+|---|---|---|
+| 0 | 32 | checksum: SHA-256 of everything behind it, the record included |
+| 32 | 1 | kind: 1 update, 2 snapshot |
+| 33 | 8 | peer: Loro's ID of the session that wrote the file |
+| 41 | 4 | counter: the number of this peer's last update file whose operations are in here, counted from 1; for an update file its own, for a snapshot 0 if the session has not written any |
+| 45 | 4 | *n*, the number of entries in the version vector, at most 262,144 (ten sessions a day for seventy years) |
+| 49 | 12 × *n* | version vector: a peer ID (8 bytes) and the number of its operations up to the end of this file (4 bytes, from 1 to 2³¹ − 1), in ascending order of the peers, none twice |
+| 49 + 12 × *n* | rest | payload |
+
+The version vector of a snapshot names every peer; that of an update file only those that have operations in the payload, because a year of sessions would otherwise add some 15 KB to every update file of a few hundred bytes. A snapshot covers an update file if it names each of these peers with at least the same number.
+
+The checksum covers the record as well: with a changed version vector a snapshot would seem to cover update files that it does not have, and they would be passed over in silence. It finds damage, not forgery: anyone who can write into the folder of a plain project can also compute it. So the version vector of a record only helps to choose and to save time; what a document really has, Loro says after the import.
+
+A reader checks in this order and stops at the first failure. Whatever is wrong, the file stays as it is.
+
+1. the size (`too-large`);
+2. the header (`malformed`: not a data file, or cut off inside its header; `unsupported-version`, `unsupported-suite`; and, by the kind of project, `encrypted` or the errors of [suite 1](encryption.md#file-format-suite-1));
+3. the checksum (`damaged`: changed or cut off);
+4. the record (`invalid-record`: another kind than the folder says, a counter of 0 in an update file, more entries than allowed or than there are bytes, entries out of order or outside their range).
+
+A change to this layout is a new format version.
+
+### Size limits
+
+A file above the limit of its kind is not read (`too-large`), so that one planted in a synced folder cannot fill the memory, and it is not written either, so that the app never stores what it could not open again. They count the file as it is stored.
+
+| Kind | Limit |
+|---|---|
+| Snapshot | 256 MiB (that of a 300-page project has 7 MB) |
+| Update file | 64 MiB |
+| Attachment | 512 MiB |
+| Change set, mirror map | 16 MiB each |
+| Search index | 64 MiB |
+| [Key file](encryption.md#key-files) | 65,536 bytes |
+
+`scholion.json` and the files of the mirror get theirs with the tasks that read them; `read` demands one in any case.
+
+### Reading and writing them
 
 - **Persist**: the main thread exports the delta since the last persisted version vector (debounced 300 ms, max 1 s) and sends it to the storage worker, which writes the next counter file atomically.
-- **Load**: read the metadata record of every snapshot (in an encrypted project that means decrypting the whole file, since nothing of it counts before its last segment has passed: about 10 ms for the 7 MB of a 300-page project, measured in Node on the cloud machine) → import the snapshot covering the most operations → import all update files whose operations are not covered (import is idempotent, the check only saves time) → verify checksums; corrupted files are skipped and reported, never deleted → move sections out of withdrawn ones, as after every import ([data-model.md](data-model.md#invariants-tested-with-property-tests), invariant 6).
+- **Load**: read the metadata record of every snapshot (that means the whole file, since nothing of it counts before its checksum has passed: about 8 ms for the 7 MB of a 300-page project; in an encrypted project it is decrypted first, about 10 ms more; both measured in Node on the cloud machine) → import the snapshot that, by its record, covers the most operations → import all update files whose operations the document does not have yet, by the version Loro reports after the import and not by what the snapshot's record claims (import is idempotent, the check only saves time); corrupted files are skipped and reported, never deleted → move sections out of withdrawn ones, as after every import ([data-model.md](data-model.md#invariants-tested-with-property-tests), invariant 6).
 - **Snapshot**: each device writes a new snapshot when its own update files since the last snapshot exceed 200 files or 10 MB, and when the app goes idle or closes.
-- **Compaction**: a device deletes only its *own* update files, only when one of its own snapshots covers them, and only after a grace period of 7 days (so that sync tools have propagated the snapshot). Other devices' files are never deleted.
+- **Compaction**: a device deletes only its *own* update files, only when one of its own snapshots, read back and opened by Loro, covers them, and only after a grace period of 7 days (so that sync tools have propagated the snapshot). Other devices' files are never deleted.
 - **Single writer per device**: the Web Locks API ensures one tab writes a project; other tabs follow via BroadcastChannel.
 
 ## Backups

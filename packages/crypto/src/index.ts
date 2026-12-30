@@ -23,7 +23,7 @@ export type {
 export { checkNewPassphrase, type NewPassphraseError, normalizePassphrase } from './passphrase.ts';
 export type { DerivationError, DerivationWorker, StartWorker } from './passphrase-key.ts';
 export type { ProjectKey } from './project-key.ts';
-export type { Bytes, Result } from './result.ts';
+export { type Bytes, failure, type Result, success } from './result.ts';
 export {
   type Changed,
   changePassphrase,

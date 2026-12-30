@@ -195,7 +195,7 @@ Specifications live in the linked technical documents; this catalog is the index
 | ID | Feature | Prio | MS | AC |
 |---|---|---|---|---|
 | STO-01 | Local-first browser storage | P0 | M01 | Data in the origin private file system; persistent storage requested; quota and status shown. |
-| STO-02 | Storage adapters | P0 | M01/M08 | Browser storage, local folder (Chromium browsers), native file system (desktop/mobile apps), in-memory (tests). |
+| STO-02 | Storage adapters | P0 | M01/M08 | Browser storage, local folder (Chromium browsers), native file system (desktop/mobile apps), in-memory (tests, and where a browser offers no storage). |
 | STO-03 | Automatic backups | P0 | M09 | Rotating local backups with one-click restore; reminder to export an archive when no backup exists outside the device. |
 | STO-04 | iOS storage guidance | P0 | M01 | In Safari tabs on iOS/iPadOS, a calm banner explains installing to the Home Screen before serious work and offers moving existing data via archive. |
 | SYN-01 | Folder sync | P1 | M09 | Works through any folder sync (Syncthing, Nextcloud, Dropbox, iCloud Drive, Proton Drive, Google Drive) without conflicts. |

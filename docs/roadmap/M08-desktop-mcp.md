@@ -9,7 +9,7 @@
 ## Tasks
 
 - [ ] **M08-01 Tauri shell.** App around the web build; capabilities, CSP, menus, single instance, window state, deep links, file association `.scholion`.
-- [ ] **M08-02 Folder projects (desktop).** Tauri adapter; open/create project folders; default location; scope persistence.
+- [ ] **M08-02 Folder projects (desktop).** Tauri adapter, held to the [contract](../tech/storage-sync.md#what-every-adapter-promises) with tests of its own for symbolic links and a root that has gone; open/create project folders; default location; scope persistence.
 - [ ] **M08-03 Folder projects (web).** File System Access adapter for Chromium browsers with permission flows; graceful absence elsewhere.
 - [ ] **M08-04 Mirror writer.** Deterministic generation for folder projects, signatures, device mirror maps, atomic writes, "only on this device" option.
 - [ ] **M08-05 External edit detection.** Native watcher / polling, generated-file recognition, conflict-copy patterns, three-way merge into change sets; deleted and new files as proposals.
