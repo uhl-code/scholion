@@ -50,11 +50,13 @@ export type ContentError =
 
 export async function writeContent(file: DataFile): Promise<Bytes> {
   const { kind, peer, counter, versions, payload } = file;
+  if (versions.size > MAX_VERSIONS) {
+    throw new RangeError('A metadata record does not take that many versions.');
+  }
   const sorted = [...versions].map(([id, operations]) => ({ id: peerNumber(id), operations }));
   sorted.sort((one, other) => (one.id < other.id ? -1 : 1));
   if (
     !isCounter(kind, counter) ||
-    sorted.length > MAX_VERSIONS ||
     sorted.some(({ operations }) => !Number.isInteger(operations) || !isCount(operations))
   ) {
     throw new RangeError('A number does not fit into the metadata record.');
