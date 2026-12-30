@@ -101,7 +101,9 @@ jobs:
   e2e:
     name: End-to-end (${{ matrix.engine }})
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    # For a run that hangs. WebKit takes 14 to 20 minutes, depending on the machine. Parts of an
+    # engine as jobs of their own would be faster, but need their names in the ruleset of `main`.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
