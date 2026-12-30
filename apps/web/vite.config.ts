@@ -39,6 +39,13 @@ export default defineConfig({
     manifest: true,
     // Every font and image stays a file: the policy of the deployed app allows no fonts in `data:`.
     assetsInlineLimit: 0,
+    modulePreload: {
+      // Vite asks ahead for the parts of a script that is loaded later. For one that comes at a
+      // press, WebKit then warns now and then: three seconds after the page has loaded it looks
+      // whether everything asked for ahead was used, and may meet a part that is just arriving.
+      // The pseudo-locales come at a press, in two small parts because the gallery shares them.
+      resolveDependencies: (file, parts) => (file.includes('/pseudo-') ? [] : parts),
+    },
   },
   server: {
     fs: {

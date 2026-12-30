@@ -83,6 +83,20 @@ test('I18N-01 a chosen language is there on the next visit', async ({
 });
 
 /** Whether the focused element is the button that opens the list. */
+test('I18N-05 a language chosen later is fetched when it is needed, not ahead', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expectLanguage(page, 'en', 'ltr');
+  const ahead = page.locator('link[rel="modulepreload"]');
+  const before = await ahead.count();
+  await chooseLanguage(page, 'Test: longer text');
+  await expectLanguage(page, 'en-XA', 'ltr');
+  // WebKit looks three seconds after the page has loaded whether every script fetched ahead was
+  // used, and warns of one that has only just been asked for (vite.config.ts).
+  await expect(ahead).toHaveCount(before);
+});
+
 const focusOnButton = (page: Page) =>
   expect(page.getByRole('banner').getByRole('button')).toBeFocused();
 
