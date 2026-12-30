@@ -62,8 +62,8 @@ ignoredOptionalDependencies:
 
 # miniflare (through wrangler, apps/web) pins ws 8.21.0, which has GHSA-37g9-w4hg-h9qr (memory exhaustion
 # through automatic pong replies). The deployment never opens a WebSocket, but `pnpm audit` gates CI;
-# 8.23.0 fixes it; Renovate raises the pinned version like any other. Remove once miniflare requires
-# ws >= 8.23.0.
+# 8.23.0 fixes it, and 8.23.2 also GHSA-rx28-c24h-x234 (memory exhaustion through retained buffers);
+# Renovate raises the pinned version like any other. Remove once miniflare requires ws >= 8.23.2.
 overrides:
   miniflare>ws: 8.23.4
   # @lingui/core and @lingui/react list the Babel form of their macros as a production dependency, and
