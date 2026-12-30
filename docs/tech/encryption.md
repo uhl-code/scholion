@@ -266,7 +266,7 @@ Projekt/
 
 - No prompt at first run: encryption is never an entry barrier.
 - Offered in the "New project" dialog (collapsed "More options"), in project settings ("Protect with passphrase"), as an app setting "Encrypt new projects", and once as hint H10 after the first longer session.
-- Encrypting an existing project rewrites all its files encrypted and deletes the plain ones. Because storage media may keep traces of deleted data, the dialog recommends turning encryption on when a project is created when its content is confidential.
+- Encrypting an existing project rewrites all its files encrypted and deletes the plain ones, those among them that interrupted writes left behind ([`tidy`](storage-sync.md#what-every-adapter-promises)). Because storage media may keep traces of deleted data, the dialog recommends turning encryption on when a project is created when its content is confidential.
 - Turning encryption off requires the passphrase and a confirmation; it writes a decrypted project and deletes the encrypted files.
 
 ## Leaving the protection (ENC-05, ENC-06)

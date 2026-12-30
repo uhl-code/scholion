@@ -42,7 +42,7 @@ Hausarbeit-Strafrecht/
     └── cache/                                      rebuildable (search index …), not synced
 ```
 
-File names derived from titles (`01-strafbarkeit-des-t.md`) are regenerated when titles or order change; identity always comes from the `id` inside the file, never from the name.
+File names derived from titles (`01-strafbarkeit-des-t.md`) are regenerated when titles or order change; identity always comes from the `id` inside the file, never from the name. A name made from something the user chose — a title, a citation key such as `DBLP:conf/x`, the name of an attachment — is first made to fit [the rules for paths](storage-sync.md#paths) and to differ from its neighbours also without regard to upper and lower case.
 
 ## Manifest `scholion.json`
 
