@@ -12,9 +12,9 @@ export async function expectLanguage(
   await expect(page.getByRole('banner').getByRole('button')).toBeVisible();
 }
 
-/** Opens the list of languages and picks one by its own name. */
+/** Opens the list of languages, the last button of the bar, and picks one by its own name. */
 export async function chooseLanguage(page: Page, name: string): Promise<void> {
-  await page.getByRole('banner').getByRole('button').click();
+  await page.getByRole('banner').getByRole('button').last().click();
   await page.getByRole('option', { name, exact: true }).click();
   await expect(page.getByRole('banner').getByRole('button', { name })).toBeVisible();
 }

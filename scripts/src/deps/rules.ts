@@ -159,8 +159,8 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     comment: 'The import resolves to no file; a workspace package must be declared to be linked',
     severity: 'error',
     from: {},
-    // Vite plugin modules such as virtual:pwa-register (M00-07) exist only inside the build, and
-    // the resolver does not find an entry of `exports` once a Vite query follows it.
+    // Modules that a Vite plugin makes exist only inside the build, and the resolver does not find an
+    // entry of `exports` once a Vite query follows it.
     to: {
       couldNotResolve: true,
       pathNot: ['^virtual:', ARGON2ID_WORKER_URL],

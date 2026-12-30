@@ -30,10 +30,17 @@ interface TestFixtures {
    * whose definition of done allows no console error or warning. Set with `test.use`.
    */
   consoleExceptions: readonly ConsoleException[];
+  /**
+   * Whether the app may register its service worker. Only the tests of offline use do
+   * (support/offline.ts): it would answer before `page.route` sees a request, and load every file of
+   * the app for each test.
+   */
+  serviceWorker: boolean;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   consoleExceptions: [[], { option: true }],
+  serviceWorker: [false, { option: true }],
 
   networkTrap: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern; the trap has none
@@ -87,8 +94,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  context: async ({ context, consoleExceptions }, use) => {
+  context: async ({ context, consoleExceptions, serviceWorker }, use) => {
     const guard = watchConsole(context, consoleExceptions);
+    if (!serviceWorker) {
+      // Playwright's own `serviceWorkers: 'block'` logs a warning, which the guard would count.
+      await context.addInitScript(() => {
+        // No such thing on a page over plain HTTP elsewhere.
+        if (!('ServiceWorkerContainer' in globalThis)) return;
+        ServiceWorkerContainer.prototype.register = () => new Promise(() => undefined);
+      });
+    }
     await use(context);
     const report = guard.report();
     if (report.length > 0) throw new Error(report.join('\n'));

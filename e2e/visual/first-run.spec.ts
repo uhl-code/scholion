@@ -1,6 +1,7 @@
 import { expectLanguage, rememberLanguage } from '../support/language.ts';
 import { expectScreen } from '../support/visual.ts';
 import { expect, test } from '../support/test.ts';
+import { pretendUpdate } from '../support/update-notice.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`M00-05a the first page matches its screen in ${colorScheme}`, async ({ page }) => {
@@ -62,3 +63,24 @@ test('A11Y-01 the first page and its open list match their screens with text at 
   await expect(page.getByRole('option', { name: 'Deutsch' })).toBeVisible();
   await expectScreen(page, 'languages-large-text');
 });
+
+for (const [locale, colorScheme] of [
+  ['en', 'light'],
+  ['de', 'dark'],
+  ['ar-XB', 'light'],
+] as const) {
+  test(`PLT-05 the bar matches its screen while a newer version waits, ${locale}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await rememberLanguage(page, locale);
+    const arrive = await pretendUpdate(page);
+    await page.goto('/');
+    const bar = page.getByRole('banner');
+    await expect(bar.getByRole('button')).toBeVisible();
+    await arrive();
+    await expect(bar.getByRole('button')).toHaveCount(2);
+
+    await expectScreen(page, `update-${locale.toLowerCase()}`, { part: bar });
+  });
+}

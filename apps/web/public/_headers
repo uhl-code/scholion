@@ -24,7 +24,7 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# The page and, from M00-07, the service worker are checked with the server on every load, so that
+# The page and the service worker are checked with the server on every load, so that
 # a new version is never hidden behind an old copy.
 /
   Cache-Control: no-cache
