@@ -67,16 +67,17 @@ async function bundle(): Promise<string> {
 }
 
 export function serviceWorker(): Plugin {
-  let outDir = '';
+  let outDir: string | undefined;
   return {
     name: 'scholion:service-worker',
     apply: 'build',
     configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
+      // Tests build in memory (`write: false`): no folder then, or one from an earlier build.
+      if (config.build.write) outDir = path.resolve(config.root, config.build.outDir);
     },
     // After everything is on the disk, the files of `public/` included.
     async closeBundle(error) {
-      if (error !== undefined) return;
+      if (error !== undefined || outDir === undefined) return;
       const code = await bundle();
       // The list on a line of its own, as JSON: the tests of the deployment read it there.
       const version = `const __VERSION__ = ${JSON.stringify(builtVersion(outDir, code))};`;
