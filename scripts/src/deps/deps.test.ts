@@ -154,7 +154,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
       'uses-mcp.ts': "export { MCP } from '@scholion/mcp';",
       'uses-lab.ts': "export { LAB } from '@scholion/lab';",
-      'uses-virtual.ts': "export { registerSW } from 'virtual:pwa-register';",
+      'uses-virtual.ts': "export { made } from 'virtual:made-by-a-plugin';",
       '../vite.config.ts': "export { defineConfig } from 'vite';\nexport { URL } from 'node:url';",
     },
   },

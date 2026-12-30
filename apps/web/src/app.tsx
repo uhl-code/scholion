@@ -14,6 +14,8 @@ import { LanguageChoice, LanguageProblem } from './language-choice.tsx';
 import type { AppRouter } from './routes.ts';
 import { AppBar } from './shell/app-bar.tsx';
 import { AppFrame } from './shell/app-frame.tsx';
+import { UpdateNotice } from './update-notice.tsx';
+import type { Updates } from './updates.ts';
 
 interface AppProps {
   /** Has loaded the first address, or the first frame would be empty. */
@@ -21,6 +23,8 @@ interface AppProps {
   readonly languages: readonly UiLocale[];
   /** The visitor's language did not load, and the page is in English instead. */
   readonly languageMissing: boolean;
+  /** None where the browser keeps nothing for offline use. */
+  readonly updates?: Updates | undefined;
 }
 
 /**
@@ -37,7 +41,7 @@ function focusNewView(router: AppRouter): () => void {
   });
 }
 
-function Shell({ router, languages, languageMissing }: AppProps) {
+function Shell({ router, languages, languageMissing, updates }: AppProps) {
   const { i18n: current, t } = useLingui();
   const [languageFailed, setLanguageFailed] = useState(languageMissing);
   const problem = useId();
@@ -60,7 +64,7 @@ function Shell({ router, languages, languageMissing }: AppProps) {
         <LeaveProvider onLeave={onLeave}>
           <AppFrame
             bar={
-              <AppBar>
+              <AppBar notice={updates && <UpdateNotice updates={updates} />}>
                 <LanguageChoice
                   available={languages}
                   problem={languageFailed ? problem : undefined}

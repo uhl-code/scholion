@@ -201,7 +201,7 @@ for (const cause of ['no language arrives', 'the app does not start'] as const) 
     if (cause === 'no language arrives') await breakLanguages(page);
     // For the page the same as a script that never arrives. An open request would also keep the
     // page from loading, and Playwright's WebKit then draws no frame of it
-    // (docs/roadmap/M00-foundation.md, M00-07).
+    // (docs/roadmap/M00-foundation.md, M00-07b).
     else
       await page.route('**/assets/index-*.js', (route) =>
         route.fulfill({ contentType: 'text/javascript', body: '' }),

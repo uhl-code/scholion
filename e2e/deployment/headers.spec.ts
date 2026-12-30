@@ -2,7 +2,9 @@
 // every header the local model of the deployment sends — `vite preview` applying the same
 // `_headers` and `_redirects` (apps/web/config/headers.ts), under which every end-to-end test runs —
 // over HTTPS only, and adds no cookie and no address for the report group of the policy.
+import { createHash } from 'node:crypto';
 import type { APIResponse } from '@playwright/test';
+import { listedIn } from '../support/service-worker.ts';
 import {
   expectedOnDeployment,
   headerMap,
@@ -34,6 +36,8 @@ test('ENC-09 serves the security headers and HTTPS only', async ({
   for (const [path, status] of [
     ['/', 200],
     [build.script, 200],
+    ['/sw.js', 200],
+    ['/manifest.webmanifest', 200],
     ...build.addresses.map((address) => [address, 200] as const),
     ...MISSING.map((address) => [address, 404] as const),
     ['/index.html?from=deployment-test', 307],
@@ -62,6 +66,23 @@ test('ENC-09 serves the security headers and HTTPS only', async ({
       expect((await response.body()).equals(await model.body()), `${path}: body`).toBe(true);
     });
   }
+
+  // One file that arrives otherwise than it was built, and no browser keeps the app for offline use
+  // or ever gets an update, without a word (ADR-0018).
+  await test.step('PLT-01 every file of the service worker', async () => {
+    const { files } = listedIn(await (await deployed.get('/sw.js')).text());
+    const changed = await Promise.all(
+      Object.entries(files).map(async ([path, integrity]) => {
+        const response = await deployed.get(path);
+        const hash = createHash('sha256').update(await response.body());
+        return response.status() === 200 && `sha256-${hash.digest('base64')}` === integrity
+          ? []
+          : [path];
+      }),
+    );
+    expect(changed.length).toBeGreaterThan(20);
+    expect(changed.flat()).toEqual([]);
+  });
 
   for (const path of WITHHELD) {
     const response = await deployed.get(path);

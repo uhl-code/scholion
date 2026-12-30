@@ -155,7 +155,8 @@ describe('the workspace of this repository', () => {
 
   it('M00-03 every library package exports its TypeScript entry point', () => {
     // Subpath exports are allowed, but only as TypeScript source (`@scholion/test-utils/engines`)
-    // or as a stylesheet under its own name (`@scholion/ui/tokens.css`).
+    // or as a stylesheet under its own name (`@scholion/ui/tokens.css`), and the source of the design
+    // tokens, which stands beside `src/`.
     const offenders = appsAndPackages
       .filter(({ dir }) => dir.startsWith('packages/'))
       .filter(({ manifest }) => {
@@ -168,7 +169,8 @@ describe('the workspace of this repository', () => {
             ([key, target]) =>
               typeof target === 'string' &&
               ((/^\.(\/[a-z][\w-]*)*$/.test(key) && /^\.\/src\/[\w/-]+\.ts$/.test(target)) ||
-                (/^\.\/[a-z][\w-]*\.css$/.test(key) && target === `./src/${key.slice(2)}`)),
+                (/^\.\/[a-z][\w-]*\.css$/.test(key) && target === `./src/${key.slice(2)}`) ||
+                (key === './tokens.json' && target === key)),
           )
         );
       })

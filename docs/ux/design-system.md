@@ -328,7 +328,7 @@ Custom monochrome SVG glyphs on a 16 px grid, drawn as one coherent set (1.5 px 
 ## Imagery, app icon and sound
 
 - No illustrations, stock imagery or mascots. Empty states are typographic.
-- **App icon**: a vellum-white page with a single lapis margin mark on a gesso ground; maskable variant with the 80 % safe zone; monochrome variant for Android themed icons and the favicon.
+- **App icon**: a vellum-white page with a single lapis margin mark on a gesso ground; maskable variant with the 80 % safe zone; monochrome variant for Android themed icons. All of them and the mark in the bar are one drawing, `packages/ui/src/app-mark-shape.ts`; the icons give the page an edge in `line-strong`, which shows on any home screen, and the monochrome variant has heavier lines. The favicon alone has a drawing of its own on a grid of 16, whose edges fall on whole pixels: a page in `vellum` with an edge in `ink` and the lapis mark, which shows on light and dark tabs alike.
 - **Sound**: none. **Haptics** (native shells only): one light tick when a block indents, a drop lands, or a lock engages.
 
 ## Voice and microcopy

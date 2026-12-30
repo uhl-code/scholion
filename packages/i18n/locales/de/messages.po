@@ -12,6 +12,11 @@ msgstr ""
 msgid "{heading} – {APP_NAME}"
 msgstr "{heading} – {APP_NAME}"
 
+#. Read out by screen readers when the button “Update app” appears in the bar
+#: apps/web/src/update-notice.tsx
+msgid "An update of the app is ready."
+msgstr "Ein Update der App ist bereit."
+
 #. Button on a page that has nothing to show; it leads to the first page of the app
 #: apps/web/src/shell/dead-ends.tsx
 msgid "Go to the start page"
@@ -61,6 +66,16 @@ msgstr "Unter dieser Adresse gibt es keine Seite"
 #: apps/web/src/shell/dead-ends.tsx
 msgid "This project is not on this device"
 msgstr "Dieses Projekt ist nicht auf diesem Gerät"
+
+#. Button in the bar of the app: a newer version of the app has been loaded in the background and starts when this is pressed
+#: apps/web/src/update-notice.tsx
+msgid "Update app"
+msgstr "App aktualisieren"
+
+#. Name of an icon button in the bar of the app on a phone; it opens a menu with “Update app”
+#: apps/web/src/update-notice.tsx
+msgid "Update available"
+msgstr "Update verfügbar"
 
 #. The one large line on the first page, where the author later writes the research question of a new project
 #: apps/web/src/shell/first-run.tsx

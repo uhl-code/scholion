@@ -71,7 +71,7 @@ scholion/
 ### Workspace conventions
 
 - Every app and package — `e2e/` and `scripts/` included — is a private ES module with `"license": "MPL-2.0"`; a test in `scripts/` checks this for the whole workspace.
-- Packages are consumed as TypeScript source: `exports` points to `./src/index.ts` (a subpath such as `@scholion/test-utils/engines` or `@scholion/ui/tokens.css` points to another file in `src/`), and only apps and the spike lab have a build step (Vite bundles the packages they use). This keeps the graph free of stale build output and makes "go to definition" land in source.
+- Packages are consumed as TypeScript source: `exports` points to `./src/index.ts` (a subpath such as `@scholion/test-utils/engines` or `@scholion/ui/tokens.css` points to another file in `src/`; the one exception is `@scholion/ui/tokens.json`, the source of the design tokens, from which the web app makes its icons), and only apps and the spike lab have a build step (Vite bundles the packages they use). This keeps the graph free of stale build output and makes "go to definition" land in source.
 - Relative imports end in `.ts`, and only erasable TypeScript syntax is allowed (no `enum`, `namespace` or parameter properties). Node can then run any source file directly through type stripping — scripts and the MCP server in development need no extra loader. `tsconfig.base.json` enforces the syntax (`erasableSyntaxOnly`, `verbatimModuleSyntax`) and permits the endings (`allowImportingTsExtensions`). The endings are required by the type check wherever code runs in Node — `scripts/`, `e2e/`, `apps/mcp` and the Vite configuration use `module: nodenext`, which also covers every package source they import — and by the lint rule `scholion/import-extension` everywhere else.
 - `APP_NAME` lives in `packages/core`. `ui` and `i18n` must not import domain packages, so they receive the name as a prop or a message argument.
 - `tsconfig.base.json` is strict, with `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and `noPropertyAccessFromIndexSignature` (a key that may be missing is read as `record['key']`), and loads no global `@types` packages (`types: []`). `packages/core` compiles without DOM types, so a DOM API there is a type error; `apps/mcp` and `scripts/` get Node types instead. `packages/test-utils` gets both, because its helpers run in Node (engine choice, fixture loader) and in browsers (browser mode), and so does `e2e/`, whose specs run in Node and hand callbacks to `page.evaluate` that run in the browser. JSX compiles with the automatic runtime (`jsx: react-jsx`), so `.tsx` files need no React import.
@@ -139,7 +139,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Validation | zod; every module of the app that defines a schema calls `z.config({ jitless: true })` before it, because zod otherwise generates code, which the content security policy forbids and reports | — |
 | Encryption | Web Crypto (AES-256-GCM, HKDF, HMAC), Argon2id in WASM (hash-wasm) | ADR-0012 |
 | Internationalisation | Lingui 6 (ICU MessageFormat, PO catalogs) | ADR-009, ADR-0014, ADR-0017 |
-| Offline/PWA | vite-plugin-pwa 2 (Workbox 7) | ADR-005, ADR-0014 |
+| Offline/PWA | Own service worker, built with Vite, no library | ADR-005, ADR-0018 |
 | Desktop/mobile shell | Tauri 2.x (stay on 2.x until 3.0 is stable and its migration is documented) | ADR-005 |
 | MCP | `@modelcontextprotocol/sdk` (TypeScript), stdio transport | ADR-008 |
 | Tests | Vitest 5, Playwright, axe-core, fast-check | [quality.md](quality.md), ADR-0014 |

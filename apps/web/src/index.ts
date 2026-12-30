@@ -5,8 +5,14 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app.tsx';
 import { createAppRouter } from './routes.ts';
 import { startLanguage } from './ui-language.ts';
+import { watchUpdates } from './updates.ts';
 
 const languages = availableLocales(__TEST_AIDS__);
+// Not every browser offers it to every page, such as Firefox in private windows or a page on plain HTTP.
+const updates =
+  import.meta.env.PROD && 'serviceWorker' in navigator
+    ? watchUpdates(navigator.serviceWorker)
+    : undefined;
 const root = document.getElementById('root');
 if (root !== null) {
   const start = await startLanguage(languages);
@@ -19,7 +25,12 @@ if (root !== null) {
     });
     await router.load();
     createRoot(root).render(
-      createElement(App, { router, languages, languageMissing: start === 'english-instead' }),
+      createElement(App, {
+        router,
+        languages,
+        languageMissing: start === 'english-instead',
+        updates,
+      }),
     );
   }
 }

@@ -5,9 +5,11 @@ import { defineConfig } from 'vite';
 import { appName } from './config/app-name.ts';
 import { ariaLanguages } from './config/aria-languages.ts';
 import { deploymentHeaders } from './config/headers.ts';
+import { installable } from './config/installable.ts';
 import { messages } from './config/messages.ts';
 import { notFoundPages } from './config/not-found-pages.ts';
 import { notices } from './config/notices.ts';
+import { serviceWorker } from './config/service-worker.ts';
 import { hasTestAids } from './config/test-aids.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
@@ -16,6 +18,7 @@ export default defineConfig({
   // deploymentHeaders: `vite preview`, which the end-to-end tests use, serves what Cloudflare serves.
   plugins: [
     appName(),
+    installable(),
     messages(),
     ariaLanguages(),
     tailwindcss(),
@@ -23,6 +26,7 @@ export default defineConfig({
     deploymentHeaders(),
     notices(),
     notFoundPages(),
+    serviceWorker(),
   ],
   define: {
     // The pseudo-locales and the pages below /dev/ help whoever checks a screen, on the beta and in
