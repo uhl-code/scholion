@@ -90,7 +90,7 @@ scholion/
 | `core` | `loro-crdt`, `zod` and small pure utilities, each named in this row — nothing else |
 | `markdown` | `core` (types), micromark/remark |
 | `crypto` | Web Crypto, `zod` for the schema of the key file, and `hash-wasm` for Argon2id (ADR-0012) — nothing else |
-| `vault` | `core`, `markdown`, `crypto` |
+| `vault` | `core`, `markdown`, `crypto`, `zod` for the messages between windows |
 | `sync` | `core`, `vault`, `crypto` |
 | `editor` | `core`, `markdown`, ProseMirror/Tiptap |
 | `citations` | `core`, citeproc-js, citation-js |

@@ -147,7 +147,18 @@ A file above the limit of its kind is not read (`too-large`), so that one plante
 - **Load**: read the metadata record of every snapshot (that means the whole file, since nothing of it counts before its checksum has passed: about 8 ms for the 7 MB of a 300-page project; in an encrypted project it is decrypted first, about 10 ms more; both measured in Node on the cloud machine) → import the snapshot that, by its record, covers the most operations → import all update files whose operations the document does not have yet, by the version Loro reports after the import and not by what the snapshot's record claims (import is idempotent, the check only saves time); corrupted files are skipped and reported, never deleted → move sections out of withdrawn ones, as after every import ([data-model.md](data-model.md#invariants-tested-with-property-tests), invariant 6).
 - **Snapshot**: each device writes a new snapshot when its own update files since the last snapshot exceed 200 files or 10 MB, and when the app goes idle or closes.
 - **Compaction**: a device deletes only its *own* update files, only when one of its own snapshots, read back and opened by Loro, covers them, and only after a grace period of 7 days (so that sync tools have propagated the snapshot). Other devices' files are never deleted.
-- **Single writer per device**: the Web Locks API ensures one tab writes a project; other tabs follow via BroadcastChannel.
+- **Single writer per device**: only one window writes a project ([One window writes](#one-window-writes)).
+
+### One window writes
+
+Several windows (tabs, or the installed app and a tab) can have the same project open. `joinProject` in `@scholion/vault` gives each of them a seat, and at most one of them may write, whatever they do; tests in the three engines and with random sequences of steps hold it to that.
+
+- **The lock** is a Web Lock per project, `scholion-project-<projectId>`. The first window gets it, the others queue. When the writer leaves or crashes, the one that has waited longest writes from then on. A window that is only reading loads what the writer announces. One that becomes the writer first loads what is stored, because a writer that has crashed announced nothing. Where the browser gives no locks, as where it blocks all storage, nobody may write.
+- **Taking over**: a window asks with `takeOver`, over a BroadcastChannel of the same name. The writer stores everything first and then lets go; if it cannot store, it stays the writer and the window that asked is told so, because closing the writer would then lose work: the way out is to export or make room there. A window further up in the queue passes the lock on once to the one that asked last; if that one has gone meanwhile, somebody else writes.
+- **In the background** a window does not queue, because browsers, above all on phones and tablets, may freeze it there, and a frozen window that got the lock would keep it without writing. It queues again when it is visible, so among the visible windows one always writes. A writer that goes into the background stays the writer (what a frozen one does to the others: to be seen on the iPad, M00-09l).
+- **Never by force**: the lock is not stolen from a window that no longer answers, because what it has not stored yet would be lost, and it could go on writing. The app then asks the user to close that window. Should another version ever steal it, the window that lost it stops writing at once.
+- **Messages** are checked with zod, since two windows can run different versions of the app after an update. What a version does not know, it ignores.
+- After `onWriter(false)` a window writes nothing more. `leave` comes only after the last write has been answered; a window that leaves while it hands over keeps the lock until its work is stored.
 
 ## Backups
 

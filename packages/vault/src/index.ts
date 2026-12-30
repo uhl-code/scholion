@@ -11,5 +11,12 @@ export {
 export { connectStorage, type StorageConnection, type StorageWorker } from './connect-storage.ts';
 export { createMemoryFS, type MemoryFSOptions } from './memory.ts';
 export { isVaultFolder, isVaultPath } from './paths.ts';
+export {
+  joinProject,
+  type ProjectSeat,
+  type SeatError,
+  type SeatEvents,
+  type SeatRefusal,
+} from './project-seat.ts';
 export type { ContentError, DataFile, DataFileKind } from './record.ts';
 export type { StorageEntry, StorageError, VaultFS, WriteMode } from './storage.ts';

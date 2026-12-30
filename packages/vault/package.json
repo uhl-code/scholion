@@ -20,7 +20,8 @@
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
-    "@scholion/crypto": "workspace:*"
+    "@scholion/crypto": "workspace:*",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "catalog:",
