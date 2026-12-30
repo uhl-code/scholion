@@ -6,6 +6,10 @@ import { expect, test, visit } from './support/offline.ts';
 import { versionOf } from './support/site.ts';
 import { pressUpdate, updateNotice as notice } from './support/update-notice.ts';
 
+// A trace here has everything but its snapshots of the page: Playwright takes one right after a press,
+// in the middle of the reload that the press starts, and Firefox warns of a layout that comes early.
+test.use({ trace: { mode: 'retain-on-failure', snapshots: false } });
+
 /** Lets the browser look for a newer version, as it does by itself when the app is opened. */
 const lookForUpdate = (page: Page): Promise<void> =>
   page.evaluate(async () => {
