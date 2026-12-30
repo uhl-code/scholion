@@ -4,23 +4,29 @@
   "description": "Storage adapters, update logs, snapshots, the Markdown/YAML mirror and archives",
   "license": "MPL-2.0",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/storage-worker.ts"
+  ],
   "exports": {
     ".": "./src/index.ts",
+    "./storage-worker": "./src/storage-worker.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
-    "test:prop": "vitest run --config ../../scripts/src/vitest/config.ts --project prop"
+    "test:prop": "vitest run --config ../../scripts/src/vitest/config.ts --project prop",
+    "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
     "@scholion/crypto": "workspace:*"
   },
   "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
     "eslint": "catalog:",
     "fast-check": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

@@ -5,6 +5,10 @@
 /** What NTFS, ext4 and APFS all store. */
 const MAX_NAME_BYTES = 255;
 
+/** Of a whole path: what macOS takes, and more folders than any project has. */
+const MAX_PATH_BYTES = 1_024;
+const MAX_PARTS = 32;
+
 /** Control characters, halves of surrogate pairs, and what Windows forbids or reads as syntax. */
 const FORBIDDEN = /[\p{Cc}\p{Cs}"*:<>?\\|]/u;
 
@@ -30,7 +34,9 @@ const TEMPORARY = /^\.scholion-[0-9a-z]+\.tmp$/iu;
  * app's own `.scholion` and `scholion.json` is every other spelling refused.
  */
 export function isVaultPath(path: string): boolean {
-  return path.split('/').every(isPortableName);
+  if (bytesIn(path) > MAX_PATH_BYTES) return false;
+  const parts = path.split('/');
+  return parts.length <= MAX_PARTS && parts.every(isPortableName);
 }
 
 /** {@link isVaultPath}, or '' for the root. */
@@ -53,6 +59,11 @@ export function folderOf(path: string): string {
   return path.slice(0, Math.max(0, path.lastIndexOf('/')));
 }
 
+/** The last part of a path. */
+export function nameOf(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
+}
+
 export function inFolder(folder: string, name: string): string {
   return folder === '' ? name : `${folder}/${name}`;
 }
@@ -67,9 +78,11 @@ function isPortableName(name: string): boolean {
     !SECOND_NAME.test(name) &&
     !isTemporaryName(name) &&
     !(OWN_NAMES.includes(folded(name)) && !OWN_NAMES.includes(name)) &&
-    new TextEncoder().encode(name).length <= MAX_NAME_BYTES
+    bytesIn(name) <= MAX_NAME_BYTES
   );
 }
+
+const bytesIn = (text: string): number => new TextEncoder().encode(text).length;
 
 /** The same for all names that some file system takes for one. */
 function folded(name: string): string {

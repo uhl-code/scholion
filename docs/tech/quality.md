@@ -158,7 +158,7 @@ A synthetic project generator (`packages/core/src/testing/generate.ts`, exported
 
 ## Data-integrity tests
 
-- Kill-during-write simulation in the memory adapter; partial temp files; corrupted payloads; missing update files; duplicated files from sync tools.
+- Kill-during-write simulation in the memory adapter, and in the browser's storage with a worker that is really ended; partial temp files; corrupted payloads; missing update files; duplicated files from sync tools.
 - Load must always succeed with a report, never lose acknowledged edits (edits older than the persistence window).
 
 ## Devices

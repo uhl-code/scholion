@@ -42,7 +42,8 @@ export interface VaultFS {
 
   /**
    * Puts a file in place as a whole, with the folders it needs: whoever reads the path sees what
-   * was there before or all of `data`, also if the app or the device stops in between. `create`
+   * was there before or all of `data`, also if the app ends in between (after a power cut, that is up
+   * to the device). `create`
    * never touches a file that is there; of two at the same time only one succeeds. `data` stays the
    * caller's, who leaves it as it is until the answer.
    */
@@ -64,7 +65,8 @@ export interface VaultFS {
   /**
    * Removes what interrupted writes left in a folder and below it, if it was written before `time`
    * (as in `modified`): a day ago while others may be writing, `Infinity` for all of it. Nothing
-   * else shows these files. A write that is still going on fails, as any other failure.
+   * else shows these files. One that cannot be removed, as while it is being written, does not hold
+   * up the others, but the call fails. Whoever wants all of it gone sees to it that nobody writes.
    */
   tidy(folder: string, time: number): Promise<Result<undefined, StorageError>>;
 

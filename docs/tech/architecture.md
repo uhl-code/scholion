@@ -155,7 +155,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Index worker | Full-text index (MiniSearch), backlinks, citation usage |
 | Export worker | Building the document model, citeproc runs for long documents, docx/LaTeX/Typst generation, Typst and Pandoc WASM |
 
-The other workers communicate through a small typed RPC layer (Comlink or equivalent); binary data is transferred, not copied.
+The other workers communicate through a small typed RPC layer; binary data is transferred, not copied; only what is written is copied once before, because the caller keeps its bytes. For the storage worker the layer is our own (`connect-storage.ts` and `serve-storage.ts` in `packages/vault`, M00-09e) instead of Comlink: about a hundred lines, which also answer every call once the worker has failed with an error, where Comlink would wait for ever. A worker that ends without one is noticed from M01-03 on.
 
 ## Data flow of an edit
 
