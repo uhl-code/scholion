@@ -5,6 +5,7 @@ import { type FileKind, seal } from '../envelope.ts';
 import { writeKeyFile } from '../key-file.ts';
 import { attachmentName, keyFileName, keyIdentifier } from '../names.ts';
 import type { Bytes, Result } from '../result.ts';
+import { sha256 } from '../sha256.ts';
 import { changePassphrase, createProjectKey } from '../unlock.ts';
 import { argon2idHere } from './derivation-workers.ts';
 import { contentOfLength } from './files.ts';
@@ -34,7 +35,7 @@ export async function sampleProject(): Promise<SampleProject> {
   );
 
   const attachment = contentOfLength(300);
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', attachment));
+  const hash = await sha256(attachment);
   const plain: readonly (readonly [FileKind, string, Bytes])[] = [
     ['update', `sync/${DEVICE}/1-1.loro`, contentOfLength(0)],
     ['update', `sync/${DEVICE}/1-2.loro`, contentOfLength(1)],

@@ -2,6 +2,7 @@
 import type { WrappingUse } from './argon2id-protocol.ts';
 import { join, utf8 } from './bytes.ts';
 import { type Bytes, failure, type Result, success } from './result.ts';
+import { sha256 } from './sha256.ts';
 
 export const RECOVERY_KEY_BYTES = 32;
 const CHECKSUM_BYTES = 3;
@@ -68,7 +69,7 @@ export async function recoveryWrappingKey(
 }
 
 async function checksum(raw: Bytes): Promise<Bytes> {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', raw)).slice(0, CHECKSUM_BYTES);
+  return (await sha256(raw)).slice(0, CHECKSUM_BYTES);
 }
 
 /** Eight characters for five bytes; the 35 bytes here leave no rest. */
