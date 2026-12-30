@@ -68,6 +68,15 @@ test('M00-11c a console error that the spec names as known passes the console gu
   }
 });
 
+test('M00-13a a first navigation that WebKit loses is made again, and the report says so', () => {
+  for (const engine of enginesHere().engines) {
+    expect(
+      outcomeOf(engine, 'passes: a first navigation that WebKit loses is made again'),
+      engine,
+    ).toEqual({ status: 'expected', messages: [] });
+  }
+});
+
 interface Guarded {
   readonly name: string;
   readonly fixture: string;
