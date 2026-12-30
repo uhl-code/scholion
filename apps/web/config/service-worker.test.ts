@@ -1,7 +1,7 @@
 // The service worker of the build (ADR-0018): it knows every file that the host serves, and its
 // text changes with any of them, which is what tells a browser that there is a newer version.
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { build } from 'vite';
@@ -67,11 +67,12 @@ describe('the files of a version', () => {
 });
 
 describe('the build', () => {
-  const buildApp = (): Promise<unknown> =>
+  const buildApp = (write = true): Promise<unknown> =>
     build({
       root: dir,
       configFile: false,
       logLevel: 'silent',
+      build: { write },
       plugins: [notFoundPages(), serviceWorker()],
     });
 
@@ -94,6 +95,18 @@ describe('the build', () => {
     ]);
     // One script without imports, which every browser takes.
     expect(rest.join('\n')).not.toMatch(/\bimport\b|\bexport\b/);
+  });
+
+  it('PLT-01 a build in memory needs no folder, and leaves one from before alone', async () => {
+    write({
+      'index.html': '<!doctype html><script type="module" src="/start.js"></script>',
+      'start.js': 'document.title = "started";',
+    });
+    await buildApp(false);
+    expect(existsSync(path.join(dir, 'dist'))).toBe(false);
+    write({ 'dist/sw.js': 'the one from before' });
+    await buildApp(false);
+    expect(readFileSync(path.join(dir, 'dist/sw.js'), 'utf8')).toBe('the one from before');
   });
 
   it('PLT-01 a build that fails leaves its own error', async () => {
