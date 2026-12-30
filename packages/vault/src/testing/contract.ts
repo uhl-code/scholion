@@ -130,6 +130,9 @@ export function describeStorage(name: string, create: () => Promise<StorageUnder
       expect(await fs.rename('a', 'z')).toEqual(refusal('wrong-kind'));
       expect(await fs.write('a/b/c', bytesOf(1), 'replace')).toEqual(refusal('wrong-kind'));
       expect(await fs.list('a/b')).toEqual(refusal('wrong-kind'));
+      expect(await fs.read('a/b/c', NO_LIMIT)).toEqual(refusal('wrong-kind'));
+      expect(await fs.remove('a/b/c')).toEqual(refusal('wrong-kind'));
+      expect(await fs.rename('a/b/c', 'z')).toEqual(refusal('wrong-kind'));
       expect(await stored('a/b')).toEqual([...bytesOf(3)]);
     });
 

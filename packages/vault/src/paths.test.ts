@@ -14,6 +14,8 @@ describe('STO-02 the paths of a vault', () => {
     'a~1b/entwurf~2 (alt).docx',
     'Scholion/Scholion.md',
     `${'ü'.repeat(127)}a`,
+    `${`${'ü'.repeat(127)}/`.repeat(4)}1234`,
+    `${'a/'.repeat(31)}a`,
   ])('are taken: %s', (path) => {
     expect(isVaultPath(path)).toBe(true);
     expect(isVaultFolder(path)).toBe(true);
@@ -51,6 +53,8 @@ describe('STO-02 the paths of a vault', () => {
     ['a control character', 'a\u0000b'],
     ['half a character', 'a\ud800'],
     ['a name that is too long', 'ü'.repeat(128)],
+    ['a path that is too long', `${`${'ü'.repeat(127)}/`.repeat(4)}12345`],
+    ['too many folders', `${'a/'.repeat(32)}a`],
     ['a file that is still being written', 'sections/.scholion-0.tmp'],
   ])('are not %s', (_, path) => {
     expect(isVaultPath(path)).toBe(false);

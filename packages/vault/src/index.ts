@@ -8,6 +8,7 @@ export {
   readDataFile,
   writeDataFile,
 } from './data-file.ts';
+export { connectStorage, type StorageConnection, type StorageWorker } from './connect-storage.ts';
 export { createMemoryFS, type MemoryFSOptions } from './memory.ts';
 export { isVaultFolder, isVaultPath } from './paths.ts';
 export type { ContentError, DataFile, DataFileKind } from './record.ts';

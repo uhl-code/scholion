@@ -24,7 +24,7 @@ type StorageEntry =
 
 | Adapter | Where | Notes |
 |---|---|---|
-| `opfs` | All browsers (default) | Origin private file system; writes in the storage worker via synchronous access handles; projects under `/projects/<projectId>/` in the vault layout (mirror generated only on export) |
+| `opfs` | All browsers (default) | Origin private file system; runs in the storage worker, because only a worker may write with synchronous access handles; [what the browsers do differently](#the-browsers-private-file-system); projects under `/projects/<projectId>/` in the vault layout (mirror generated only on export) |
 | `fsa` | Chromium-based browsers with the File System Access API (Chrome, Edge, Opera, Samsung Internet; Chrome on Android) | User picks a folder; handle persisted in IndexedDB; permission re-requested on a user gesture; not in Firefox and Safari; Brave disables the API by default |
 | `tauri` | Desktop and mobile apps | Native file system limited to the folders the user chose; default `~/Documents/Scholion/`; native file watching |
 | `memory` | Tests; the app where a browser offers no storage | Ends with the page. Takes a clock and a hook in front of every step of the device, through which tests inject faults without timers or chance: failed, partial and slow writes, and an app that ends in the middle (`createFaults` in `@scholion/vault/testing`) |
@@ -34,13 +34,29 @@ type StorageEntry =
 One suite of tests, `describeStorage` in `@scholion/vault/testing`, holds every adapter to this:
 
 - **Failures are results**, never exceptions, so that they also survive the way from the storage worker to the page: `invalid-path`, `not-found`, `wrong-kind` (a folder where a file is expected, or the reverse), `exists`, `too-large`, `full`, `denied`, `failed`.
-- **A write is all or nothing.** The bytes go into a temporary file in the same folder, are flushed, and the file is renamed, or the system's own equivalent is used. Whoever reads the path sees what was there before or all of the new content, also after a crash at any moment. Of two simultaneous writes one wins whole.
+- **A write is all or nothing.** The bytes go into a temporary file in the same folder, are flushed, and the file is renamed, or the system's own equivalent is used. Whoever reads the path sees what was there before or all of the new content, also if the app or the browser ends at any moment. After a power cut it is up to the device; [in Chromium](#the-browsers-private-file-system) a file replaced in the last seconds can be gone. Of two simultaneous writes one wins whole.
 - **Nothing is replaced by accident.** Every write says whether it may replace a file (`replace`) or not (`create`; of two at the same time one gets `exists`). `rename` never replaces. Where other programs write into the same folder, a system may not be able to check and rename in one step; that moment remains.
-- **Temporary files** are called `.scholion-<id>.tmp`. Adapters do not list them, and no path may name one. What an interrupted write left behind goes only with `tidy`, for a folder and everything below it: the app calls it for what is older than a day when it opens a project for writing (until then another device or window may still be writing the file), and for all of it when encryption is turned on and before a project is deleted, because nothing else would find the plain text in it.
+- **Temporary files** are called `.scholion-<id>.tmp`. Adapters do not list them, and no path may name one. What an interrupted write left behind goes only with `tidy`, for a folder and everything below it: the app calls it for what is older than a day when it opens a project for writing (until then another device or window may still be writing the file), and for all of it when encryption is turned on and before a project is deleted, because nothing else would find the plain text in it. One that cannot be removed, as while it is being written, does not hold up the others, but `tidy` then fails. A write that has only just begun may escape it, so whoever wants all of it gone is the [single writer](#reading-and-writing-them) and has no write running.
 - **Reading has a limit**, given with every call and compared with the size of the file before any of it is read. If the file grows in between, no more than the limit is read.
 - `write` and `rename` make the folders they need. An empty folder may remain and means nothing. `list` gives what is directly in a folder, in the order of the names, and nothing for a folder that is not there; a root that cannot be reached — a disk removed, a permission withdrawn — is an error, so that it never looks like an empty project.
 - `remove` and `rename` work on single files, never on folders.
 - **Symbolic links** that lead out of the root are not followed: a path through one is `denied`, and `list` leaves them out. Only the adapters for real folders meet any (M08), so their own tests cover this, as well as a root that has gone.
+
+### The browser's private file system
+
+Measured in the engines of Playwright 1.66 for M00-09e (Chromium 161, Firefox 162, WebKit 27.2); the browser tests of the adapter hold it to the consequences.
+
+- **`move(folder, name)` replaces a file in one step** in all three. With the name alone, WebKit refuses.
+- **Nothing moves a file only if the name is free**, and moving onto a folder ends badly: Firefox replaces the folder with everything in it, WebKit puts the file inside it. So the adapter looks first and then moves, both under one Web Lock, `scholion-files`, that every window of the app takes before it changes what has a name. The content is written before that, without the lock.
+- **A file that is replaced while it is read** breaks the reading off in Chromium and Firefox; WebKit gives a mixture, as many bytes as the old file had with the content of the new one. So reading takes the same lock, shared.
+- **A window that hangs** while it holds the lock would hold up all others. A call that has waited for its turn for 30 seconds fails.
+- **A power cut in Chromium:** it notes the new place of a replaced file without waiting for the disk, and deletes the old content at once (read in its source on 2026-12-30: `OverwritingMoveFile` and its caller). If the power fails in the seconds after, both can be gone. Data files are never replaced, so at most the last seconds of work are lost. For what is replaced and cannot be made again, `scholion.json` and the key files, the version before stays under another name until a later start (M01-03, M01-22).
+- **Firefox lists a folder in portions** and passes over names if others go meanwhile, so `tidy` reads all names of a folder before it removes the first.
+- **When a worker ends in the middle**, the lock is free at once and its open file a few milliseconds later. What it left is removed by `tidy`, as above.
+- An open file cannot be moved or removed (WebKit replaces one all the same). `persist()` exists only on the page, not in a worker.
+- Upper and lower case and the Unicode normalization forms are different names in all three on Linux. On Apple's systems WebKit stores under the real names, so there they may not be (to be seen on the iPad, M00-09l); [the rules for paths](#paths) already ask the app never to rely on it.
+
+The page reaches the adapter with `connectStorage`, which has the same interface. If the worker does not start or fails with an error, it is ended, and every call that waits and every later one gets `failed`; whether those that waited were carried out, only the storage can tell. A worker that no longer answers is ended with `close` before another one starts, so that no write of the old one can come after those of the new one.
 
 ### Paths
 
@@ -53,7 +69,9 @@ Relative to the root of the adapter, with `/` between the parts. Every adapter c
 - is another way into a file: a short name as Windows gives it (`SCHOLI~1`: up to six characters, `~`, digits, and an ending of at most three characters), or `..namedfork` (macOS);
 - is `.scholion` or `scholion.json` in any other spelling, compared after Unicode normalization form NFKC, without characters that show nothing (`Default_Ignorable_Code_Point`) and in lower case, because some systems open the real one under it;
 - has more than 255 bytes in UTF-8;
-- is the name of a temporary file.
+- is the name of a temporary file;
+
+or if the whole path has more than 1,024 bytes (the limit of macOS) or more than 32 parts.
 
 The same rules hold on every system, so that a project written on one opens on every other. A file that another program has put into the folder under such a name is listed but cannot be opened; the app reports it. Two paths that differ only in upper and lower case, or only in their Unicode normalization form, are the same file on some systems: the app never gives out two such names, and whoever takes over names from outside, an archive or a change set, refuses two of them.
 

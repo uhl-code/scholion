@@ -8,6 +8,7 @@ import {
   isTemporaryName,
   isVaultFolder,
   isVaultPath,
+  nameOf,
   temporaryName,
 } from './paths.ts';
 import type { StorageEntry, StorageError, VaultFS, WriteMode } from './storage.ts';
@@ -71,7 +72,7 @@ export function createMemoryFS({
   };
 
   const missing = (path: string): StorageError => ({
-    code: isFolder(path) ? 'wrong-kind' : 'not-found',
+    code: isFolder(path) || isBelowFile(path) ? 'wrong-kind' : 'not-found',
   });
 
   const inTheWay = (path: string, mode: WriteMode): StorageError | undefined => {
@@ -171,10 +172,6 @@ export function createMemoryFS({
     // It is gone with the page, which no promise of the browser changes; `kind` says so.
     persistence: () => Promise.resolve('best-effort'),
   };
-}
-
-function nameOf(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1);
 }
 
 function entriesOf(
