@@ -113,13 +113,16 @@ describe('the regions of the frame', () => {
     const covered: string[] = [];
     for (const button of screen.getAllByRole('button').reverse()) {
       button.focus();
-      // WebKit scrolls with the next frame.
-      await new Promise((resolve) => {
-        requestAnimationFrame(resolve);
-      });
       // The ring stands 4 px around the element.
-      if (button.getBoundingClientRect().top - 4 < box('banner').bottom)
-        covered.push(button.textContent);
+      const isCovered = () => button.getBoundingClientRect().top - 4 < box('banner').bottom;
+      // WebKit scrolls by a timer of its own: mostly before the next frame, on a busy machine after
+      // it.
+      for (let frame = 0; frame < 30 && (frame === 0 || isCovered()); frame += 1) {
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
+      }
+      if (isCovered()) covered.push(button.textContent);
     }
     // The first one touches the bar where the page begins; nothing covers it there.
     expect(scrollY).toBe(0);
