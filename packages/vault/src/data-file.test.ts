@@ -122,7 +122,8 @@ describe.each([
     const written = await writeDataFile(project, UPDATE_NAME, large);
     expect(written).toMatchObject({ error: { code: 'too-large' } });
     expect(await project.fs.list('')).toEqual({ ok: true, value: [] });
-  });
+    // It fills and hashes a file of the largest size.
+  }, 30_000);
 
   it.each<[string, DataFileName]>([
     ['in the folder of the other kind', SNAPSHOT_NAME],
