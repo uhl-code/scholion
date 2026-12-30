@@ -69,9 +69,9 @@ const TWO_COPIES: [number[], boolean, boolean, Step[]] = [
 ];
 
 /**
- * Loro 1.21.2's panic in undo after the other device typed and deleted a character outside the
- * BMP (text-undo.test.ts): with 1.20.0 about one run in 4,500 that types such characters met it,
- * since 1.21.2 far fewer. The run ends there, its document broken.
+ * Loro's panic in undo (still in 1.21.3) after the other device typed and deleted a character
+ * outside the BMP (text-undo.test.ts): with 1.20.0 about one run in 4,500 that types such characters
+ * met it, since 1.21.2 far fewer. The run ends there, its document broken.
  */
 class KnownPanic extends Error {}
 const KNOWN_PANIC = /panicked at .*string_slice\.rs/;
