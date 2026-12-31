@@ -4,15 +4,20 @@
 // (history.ts, M00-11f).
 //
 // Like the sketch editor it takes content as JSON only and injects no stylesheet (editor.ts).
-import { Editor, Extension, type JSONContent } from '@tiptap/core';
+import { Editor, Extension, type Extensions, type JSONContent } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
 import type { EditorState, Plugin } from '@tiptap/pm/state';
-import type { ContainerID, LoroDoc } from 'loro-crdt/web';
+import type { ContainerID, LoroDoc, LoroText } from 'loro-crdt/web';
 import { LoroSyncPlugin, loroSyncPluginKey, LoroUndoPlugin } from 'loro-prosemirror';
 import { bindingDoc } from '../binding.ts';
 import { CompositionGate } from '../composition.ts';
 import { keysEndFocusWindow } from '../focus-window.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
+import { sectionBinding } from '../section/binding.ts';
+import { paragraphIds } from '../section/ids.ts';
+import { sectionExtensions, sectionSchema } from '../section/schema.ts';
+import { configureText, readSection } from '../section/text.ts';
+import { SectionUndo } from '../section/undo.ts';
 import type { ProseAnchors } from './anchors.ts';
 import { ProseHistory } from './history.ts';
 import { keepLaidOut } from './laid-out.ts';
@@ -20,7 +25,10 @@ import { proseExtensions } from './schema.ts';
 
 /** What the editor shows: a section stored in Loro, or JSON that no binding writes anywhere. */
 export type ProseSource =
-  { readonly doc: LoroDoc; readonly containerId: ContainerID } | { readonly content: JSONContent };
+  | { readonly doc: LoroDoc; readonly containerId: ContainerID }
+  // One Loro text for the whole section and a binding of our own (section/, M00-11k).
+  | { readonly doc: LoroDoc; readonly text: LoroText }
+  | { readonly content: JSONContent };
 
 export interface ProseEditorOptions {
   /** Where the editor goes; emptied first. */
@@ -34,8 +42,9 @@ export interface ProseEditorOptions {
   /** Sentence anchors to carry through what is typed here (anchors.ts). */
   readonly anchors?: ProseAnchors;
   /**
-   * Loro panicked in an undo: this editor and its document are unusable, and only what storage
-   * already has is to be trusted. Whoever opened the editor opens the document again from there.
+   * Loro panicked in an undo, or our own binding could not write or draw a change: this editor is
+   * unusable, and only what storage already has is to be trusted. Whoever opened the editor opens
+   * the document again from there.
    */
   readonly onBroken?: (error: unknown) => void;
 }
@@ -60,15 +69,20 @@ export const SKIP_OFF_SCREEN = 'prose-skip-off-screen';
 const EMPTY: JSONContent = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 interface Binding {
+  readonly extensions: Extensions;
+  readonly content: JSONContent;
   readonly history: ProseHistory | undefined;
   readonly plugins: Plugin[];
+  readonly ids: (random: RandomBytes) => Plugin;
   /** Before the editor is destroyed: loro-prosemirror leaves its subscription to Loro behind. */
   readonly unsubscribe: (state: EditorState) => void;
   /** After it: an undo manager records every commit until it is freed. */
   readonly free: () => void;
 }
 
-const UNBOUND: Binding = {
+const UNBOUND: Omit<Binding, 'content'> = {
+  extensions: proseExtensions,
+  ids: (random) => blockIds(random, 'paragraph', 'par'),
   history: undefined,
   plugins: [],
   unsubscribe: () => undefined,
@@ -76,10 +90,13 @@ const UNBOUND: Binding = {
 };
 
 function bind({ source, anchors, onBroken }: ProseEditorOptions): Binding {
-  if ('content' in source) return UNBOUND;
+  if ('content' in source) return { ...UNBOUND, content: source.content };
+  if ('text' in source) return bindText(source, onBroken);
   const { doc, containerId } = source;
   const history = new ProseHistory(doc, onBroken);
   return {
+    ...UNBOUND,
+    content: EMPTY,
     history,
     plugins: [
       keymap({ 'Mod-z': history.undo, 'Mod-Shift-z': history.redo }),
@@ -95,8 +112,51 @@ function bind({ source, anchors, onBroken }: ProseEditorOptions): Binding {
   };
 }
 
+function bindText(
+  { doc, text }: { readonly doc: LoroDoc; readonly text: LoroText },
+  onBroken?: (error: unknown) => void,
+): Binding {
+  configureText(doc);
+  let undo: SectionUndo | undefined;
+  const history = new ProseHistory(
+    doc,
+    onBroken,
+    (manager) => (undo = new SectionUndo(manager, doc, text)),
+  );
+  return {
+    ...UNBOUND,
+    extensions: sectionExtensions,
+    content: readSection(sectionSchema(), text.toDelta()).doc.toJSON() as JSONContent,
+    history,
+    plugins: [
+      keymap({ 'Mod-z': history.undo, 'Mod-Shift-z': history.redo }),
+      history.plugin(),
+      sectionBinding({
+        doc,
+        text,
+        beforeWrite: (state) => undo?.remember(state),
+        onBroken: (error) => {
+          history.break(error);
+        },
+      }),
+    ],
+    ids: paragraphIds,
+    free: () => {
+      history.free();
+    },
+  };
+}
+
 export function createProseEditor(options: ProseEditorOptions): ProseEditor {
-  const binding = bind(options);
+  const binding = bind({
+    ...options,
+    onBroken: (error) => {
+      // Loro takes nothing more, and no letter may stand on screen that nobody stores.
+      // loro-prosemirror throws before the editor shows one.
+      if ('text' in options.source) editor.setEditable(false);
+      options.onBroken?.(error);
+    },
+  });
   const gate = new CompositionGate();
   const Prose = Extension.create({
     name: 'prose',
@@ -106,7 +166,7 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
       keysEndFocusWindow(),
       ...gate.plugins(),
       ...binding.plugins,
-      blockIds(options.random, 'paragraph', 'par'),
+      binding.ids(options.random),
       keepLaidOut(),
     ],
   });
@@ -114,8 +174,8 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
   options.element.replaceChildren(mount);
   const editor = new Editor({
     element: mount,
-    extensions: [...proseExtensions, Prose],
-    content: 'content' in options.source ? options.source.content : EMPTY,
+    extensions: [...binding.extensions, Prose],
+    content: binding.content,
     injectCSS: false,
     editorProps: {
       attributes: {
