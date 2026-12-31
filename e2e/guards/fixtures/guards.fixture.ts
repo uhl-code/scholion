@@ -80,6 +80,28 @@ test('fails: console.error', async ({ page }) => {
   });
 });
 
+test.describe('in a window that is not private', () => {
+  test.use({ normalWindow: true });
+
+  test('passes: a file in the private file system', async ({ page }) => {
+    await page.goto(origin());
+    const kind = await page.evaluate(async () => (await navigator.storage.getDirectory()).kind);
+    expect(kind).toBe('directory');
+  });
+
+  test('fails: console.error in a window that is not private', async ({ page }) => {
+    await page.goto(origin());
+    await page.evaluate(() => {
+      console.error('M00-09l deliberate console error');
+    });
+  });
+
+  test('fails: a fetch to a remote address in a window that is not private', async ({ page }) => {
+    await page.goto(origin());
+    expect(await page.evaluate(fetchOutcome, `http://${REMOTE}/profile.json`)).toBe('stopped');
+  });
+});
+
 test.describe('with a console exception', () => {
   test.use({
     consoleExceptions: [

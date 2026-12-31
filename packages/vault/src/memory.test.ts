@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { createMemoryFS, type MemoryFile } from './memory.ts';
 import type { StorageError } from './storage.ts';
-import { bytesOf, describeStorage, type StorageUnderTest } from './testing/contract.ts';
+import { bytesOf, type StorageUnderTest } from './testing/contract.ts';
+import { describeStorage } from './testing/describe-storage.ts';
 import { createFaults } from './testing/faults.ts';
 
 describeStorage('Memory', () => {

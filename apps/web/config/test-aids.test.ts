@@ -11,16 +11,22 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** The scripts of a build. */
+/** All files of a build. */
 async function buildApp() {
   const result = await build({ root: ROOT, logLevel: 'silent', build: { write: false } });
   if (!('output' in result)) throw new Error('expected one build');
-  return result.output.filter((file) => file.type === 'chunk');
+  return result.output;
 }
-type Chunk = Awaited<ReturnType<typeof buildApp>>[number];
+type File = Awaited<ReturnType<typeof buildApp>>[number];
+type Chunk = Extract<File, { type: 'chunk' }>;
+
+const scripts = (files: readonly File[]): Chunk[] => files.filter((file) => file.type === 'chunk');
 
 const hasDevPage = (chunk: Chunk): boolean =>
   chunk.moduleIds.some((id) => id.replaceAll('\\', '/').includes('/apps/web/src/dev/'));
+
+/** The worker of the storage checks, which fails on purpose. */
+const isCheckWorker = (fileName: string): boolean => fileName.includes('opfs-worker');
 
 /** The scripts that load with the first page: the entry and all that it imports statically. */
 function firstPage(chunks: readonly Chunk[]): Chunk[] {
@@ -33,18 +39,23 @@ function firstPage(chunks: readonly Chunk[]): Chunk[] {
 }
 
 describe('the test aids of a build', () => {
-  it('M00-06 the gallery is a script of its own, which the first page does not load', async () => {
+  it('M00-06 the pages below /dev/ are scripts that the first page does not load', async () => {
     vi.stubEnv('SCHOLION_TEST_AIDS', undefined);
-    const chunks = await buildApp();
-    expect(chunks.filter(hasDevPage)).toHaveLength(1);
+    const files = await buildApp();
+    const chunks = scripts(files);
+    const starts = chunks.filter((chunk) => hasDevPage(chunk) && chunk.isDynamicEntry);
+    expect(starts.map(({ name }) => name).toSorted()).toEqual(['gallery', 'storage']);
+    expect(files.map(({ fileName }) => fileName).filter(isCheckWorker)).toHaveLength(1);
     expect(firstPage(chunks).length).toBeGreaterThan(0);
     expect(firstPage(chunks).filter(hasDevPage)).toEqual([]);
     expect(chunks.map((chunk) => chunk.code).join('\n')).not.toContain('__TEST_AIDS__');
   }, 60_000);
 
-  it('M00-06, I18N-05 a build for the public has neither the gallery nor the pseudo-locales', async () => {
+  it('M00-06, I18N-05 a build for the public has neither these pages nor the pseudo-locales', async () => {
     vi.stubEnv('SCHOLION_TEST_AIDS', 'off');
-    expect((await buildApp()).filter(hasDevPage)).toEqual([]);
+    const files = await buildApp();
+    expect(scripts(files).filter(hasDevPage)).toEqual([]);
+    expect(files.map(({ fileName }) => fileName).filter(isCheckWorker)).toEqual([]);
     const { define } = await resolveConfig({ root: ROOT, logLevel: 'silent' }, 'build');
     expect(define?.['__TEST_AIDS__']).toBe('false');
   }, 60_000);

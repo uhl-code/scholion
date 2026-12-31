@@ -31,7 +31,7 @@ type StorageEntry =
 
 ### What every adapter promises
 
-One suite of tests, `describeStorage` in `@scholion/vault/testing`, holds every adapter to this:
+One series of checks (`packages/vault/src/testing/contract.ts`) holds every adapter to this. `describeStorage` in `@scholion/vault/testing` makes tests of them; they need no test runner, so that the page `/dev/storage` can run them on a phone or a tablet (`@scholion/vault/device-check`), together with what only the browser's private file system can get wrong:
 
 - **Failures are results**, never exceptions, so that they also survive the way from the storage worker to the page: `invalid-path`, `not-found`, `wrong-kind` (a folder where a file is expected, or the reverse), `exists`, `too-large`, `full`, `denied`, `failed`.
 - **A write is all or nothing.** The bytes go into a temporary file in the same folder, are flushed, and the file is renamed, or the system's own equivalent is used. Whoever reads the path sees what was there before or all of the new content, also if the app or the browser ends at any moment. After a power cut it is up to the device; [in Chromium](#the-browsers-private-file-system) a file replaced in the last seconds can be gone. Of two simultaneous writes one wins whole.
@@ -53,10 +53,27 @@ Measured in the engines of Playwright 1.66 for M00-09e (Chromium 161, Firefox 16
 - **A power cut in Chromium:** it notes the new place of a replaced file without waiting for the disk, and deletes the old content at once (read in its source on 2026-12-30: `OverwritingMoveFile` and its caller). If the power fails in the seconds after, both can be gone. Data files are never replaced, so at most the last seconds of work are lost. For what is replaced and cannot be made again, `scholion.json` and the key files, the version before stays under another name until a later start (M01-03, M01-22).
 - **Firefox lists a folder in portions** and passes over names if others go meanwhile, so `tidy` reads all names of a folder before it removes the first.
 - **When a worker ends in the middle**, the lock is free at once and its open file a few milliseconds later. What it left is removed by `tidy`, as above.
+- **WebKit opens no private file system in a private window**, as Safari does not; `getDirectory()` fails there with an unspecific error. Chromium and Firefox give a private window one that goes with it.
 - An open file cannot be moved or removed (WebKit replaces one all the same). `persist()` exists only on the page, not in a worker.
-- Upper and lower case and the Unicode normalization forms are different names in all three on Linux. On Apple's systems WebKit stores under the real names, so there they may not be (to be seen on the iPad, M00-09l); [the rules for paths](#paths) already ask the app never to rely on it.
+- Upper and lower case and the Unicode normalization forms are different names in all three on Linux. On Apple's systems WebKit stores under the real names, so there they may not be (to be seen on the iPad, M00-09m); [the rules for paths](#paths) already ask the app never to rely on it.
 
 The page reaches the adapter with `connectStorage`, which has the same interface. If the worker does not start or fails with an error, it is ended, and every call that waits and every later one gets `failed`; whether those that waited were carried out, only the storage can tell. A worker that no longer answers is ended with `close` before another one starts, so that no write of the old one can come after those of the new one.
+
+### Where the browser offers no storage
+
+`openStorage` in `apps/web/src/storage.ts` opens the storage of the app. It takes the `memory` adapter where the page did not come over HTTPS or where the browser opens no private file system, and says which of the two it was, because the way out differs: the address with `https://`, or a normal window. The app has to tell the user in both cases that everything ends with the page (M01-16).
+
+WebKit's error in a private window does not differ from one that passes. As soon as projects are stored, the app must not open empty after such a failure: it tries again, and where it has stored something in this browser before it says that the storage cannot be reached instead of taking the memory (M01-03).
+
+### Checking a device
+
+The page `/dev/storage` ([test aid](platforms-release.md#test-aids), in English) shows for the device it is opened on:
+
+- where the storage is, whether the browser has promised to keep it, with a button that asks for it, and how much space there is;
+- whether it keeps every promise above: the checks of the adapters, one window at a time, on storage folders and with a lock of their own, so that a window with a project never waits for them, and whether upper and lower case and the normalization forms make different names. The folders are removed afterwards, or before the next check if the page was closed in the middle. The checks need `createWritable`, which the app does not; where it is missing, the page says so;
+- how two windows share a test project: which of them writes, how a take-over goes, and for how long the timers of a window in the background stood still. A browser that only slows them down still lets the window answer.
+
+The results can be copied as text. The page sends nothing.
 
 ### Paths
 
@@ -155,7 +172,7 @@ Several windows (tabs, or the installed app and a tab) can have the same project
 
 - **The lock** is a Web Lock per project, `scholion-project-<projectId>`. The first window gets it, the others queue. When the writer leaves or crashes, the one that has waited longest writes from then on. A window that is only reading loads what the writer announces. One that becomes the writer first loads what is stored, because a writer that has crashed announced nothing. Where the browser gives no locks, as where it blocks all storage, nobody may write.
 - **Taking over**: a window asks with `takeOver`, over a BroadcastChannel of the same name. The writer stores everything first and then lets go; if it cannot store, it stays the writer and the window that asked is told so, because closing the writer would then lose work: the way out is to export or make room there. A window further up in the queue passes the lock on once to the one that asked last; if that one has gone meanwhile, somebody else writes.
-- **In the background** a window does not queue, because browsers, above all on phones and tablets, may freeze it there, and a frozen window that got the lock would keep it without writing. It queues again when it is visible, so among the visible windows one always writes. A writer that goes into the background stays the writer (what a frozen one does to the others: to be seen on the iPad, M00-09l).
+- **In the background** a window does not queue, because browsers, above all on phones and tablets, may freeze it there, and a frozen window that got the lock would keep it without writing. It queues again when it is visible, so among the visible windows one always writes. A writer that goes into the background stays the writer (what a frozen one does to the others: to be seen on the iPad, M00-09m).
 - **Never by force**: the lock is not stolen from a window that no longer answers, because what it has not stored yet would be lost, and it could go on writing. The app then asks the user to close that window. Should another version ever steal it, the window that lost it stops writing at once.
 - **Messages** are checked with zod, since two windows can run different versions of the app after an update. What a version does not know, it ignores.
 - After `onWriter(false)` a window writes nothing more. `leave` comes only after the last write has been answered; a window that leaves while it hands over keeps the lock until its work is stored.

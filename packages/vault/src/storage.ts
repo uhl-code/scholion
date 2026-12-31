@@ -1,6 +1,6 @@
 // The one way to stored files (docs/tech/storage-sync.md#storage-adapters): every place that can hold
 // a project — browser storage, a folder, the desktop's file system, memory — is an adapter with
-// this interface. `describeStorage` in ./testing/contract.ts holds each of them to it.
+// this interface. The checks in ./testing/contract.ts hold each of them to it.
 import type { Bytes, Result } from '@scholion/crypto';
 
 export type StorageError =

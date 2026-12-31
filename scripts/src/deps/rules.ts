@@ -142,7 +142,12 @@ function rowRules(row: PackageRow): IForbiddenRuleType[] {
   return rules;
 }
 
-const ARGON2ID_WORKER_URL = String.raw`^@scholion/crypto/argon2id-worker\?worker&url$`;
+/** Pages below /dev/, which no build of the web app for the public contains (docs/tech/platforms-release.md). */
+const DEV_PAGE = String.raw`^apps/web/src/dev/`;
+
+/** The addresses of workers that an app starts, as Vite gives them to it. */
+const WORKER_URL = String.raw`^@scholion/(crypto/argon2id-worker|vault/storage-worker)\?worker&url$`;
+const CHECK_WORKER_URL = String.raw`^@scholion/vault/device-check-worker\?worker&url$`;
 
 /** Rules beyond the table: they keep the graph honest so that the table rules can hold. */
 const GENERAL_RULES: readonly IForbiddenRuleType[] = [
@@ -163,7 +168,7 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     // entry of `exports` once a Vite query follows it.
     to: {
       couldNotResolve: true,
-      pathNot: ['^virtual:', ARGON2ID_WORKER_URL],
+      pathNot: ['^virtual:', WORKER_URL, CHECK_WORKER_URL],
     },
   },
   {
@@ -222,11 +227,11 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
   },
   {
     // Test support may use development dependencies such as fast-check; imported from production
-    // code it would carry them into the app.
+    // code it would carry them into the app. A page below /dev/ runs checks on a device.
     name: 'not-to-test-support',
     comment: `Production code never imports test support (src/testing/, @scholion/<package>/testing) (${SPEC})`,
     severity: 'error',
-    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT] },
+    from: { path: '^(apps|packages)/', pathNot: [TEST_FILE, TEST_SUPPORT, DEV_PAGE] },
     to: { path: TEST_SUPPORT },
   },
   {
@@ -252,13 +257,20 @@ const GENERAL_RULES: readonly IForbiddenRuleType[] = [
     to: { path: String.raw`^packages/crypto/src/argon2id(-worker)?\.ts$` },
   },
   {
-    // The resolver does not find this URL (see not-to-unresolvable), so no other rule sees it.
-    name: 'argon2id-worker-url-only-in-apps',
+    // The resolver does not find these URLs (see not-to-unresolvable), so no other rule sees them.
+    name: 'worker-url-only-in-apps',
     comment:
-      'Only an app starts the Argon2id worker; packages take a function that does (docs/decisions/0012-encryption.md)',
+      'Only an app starts a worker of a package, which takes a function that does or the worker itself (docs/decisions/0012-encryption.md, docs/tech/storage-sync.md)',
     severity: 'error',
     from: { pathNot: '^(apps|spikes)/' },
-    to: { path: ARGON2ID_WORKER_URL },
+    to: { path: WORKER_URL },
+  },
+  {
+    name: 'check-worker-url-only-below-dev',
+    comment: 'The worker that fails on purpose belongs to the page /dev/storage alone',
+    severity: 'error',
+    from: { pathNot: DEV_PAGE },
+    to: { path: CHECK_WORKER_URL },
   },
   {
     // Build configuration is exempt from the npm and built-in limits of its row; imported from

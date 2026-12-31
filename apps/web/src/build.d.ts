@@ -9,6 +9,12 @@ interface ImportMeta {
 // A browser test imports the stylesheet for its effect; the bundler takes care of it.
 declare module '*.css';
 
+/** The address of a worker, which Vite builds as a script of its own. */
+declare module '*?worker&url' {
+  const address: string;
+  export default address;
+}
+
 /** A page as text, for the tests of its start. */
 declare module '*.html?raw' {
   const text: string;

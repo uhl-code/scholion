@@ -86,6 +86,8 @@ describe('the view at an address', () => {
 
 describe('the gallery of the components', () => {
   const GALLERY = '/dev/gallery';
+  const missing = () => Promise.reject(new Error('not asked for'));
+  const NONE = { gallery: missing, storage: missing };
 
   async function openWith(options: Parameters<typeof createAppRouter>[0]): Promise<void> {
     const history = createMemoryHistory({ initialEntries: [GALLERY] });
@@ -95,7 +97,9 @@ describe('the gallery of the components', () => {
   }
 
   it('M00-06 opens at its address where the build has it', async () => {
-    await openWith({ loadGallery: () => import('./dev/gallery.tsx') });
+    await openWith({
+      devPages: { ...NONE, gallery: async () => (await import('./dev/gallery.tsx')).Gallery },
+    });
     expect(heading().textContent).toBe('Gallery');
     expect(document.title).toBe(`Gallery – ${APP_NAME}`);
   });

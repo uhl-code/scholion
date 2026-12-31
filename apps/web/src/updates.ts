@@ -1,32 +1,10 @@
 // The page's side of the service worker: it asks the browser to keep the app for offline use, and
 // says when a newer version has arrived. The page never reloads by itself (PLT-05,
 // docs/tech/platforms-release.md#web-app-pwa).
+import { scriptAddress } from './script-address.ts';
 import { TAKE_OVER } from './service-worker/contract.ts';
 
 const SERVICE_WORKER = '/sw.js';
-
-/** The part of Trusted Types used here (not in TypeScript's DOM types). */
-interface TrustedTypes {
-  createPolicy: (
-    name: string,
-    rules: { readonly createScriptURL: (url: string) => string },
-  ) => { readonly createScriptURL: (url: string) => unknown };
-}
-
-/**
- * Where a browser knows Trusted Types, a service worker is registered with an address from a named
- * policy (docs/tech/security-privacy-legal.md); this one passes the address of ours and no other.
- */
-function serviceWorkerAddress(): string {
-  const { trustedTypes } = globalThis as { trustedTypes?: TrustedTypes };
-  const policy = trustedTypes?.createPolicy('service-worker', {
-    createScriptURL: (url) => {
-      if (url !== SERVICE_WORKER) throw new TypeError(`no service worker of the app: ${url}`);
-      return url;
-    },
-  });
-  return (policy?.createScriptURL(SERVICE_WORKER) ?? SERVICE_WORKER) as string;
-}
 
 /** Whether a newer version is there, for `useSyncExternalStore`, and the step to it. */
 export interface Updates {
@@ -79,7 +57,7 @@ export function watchUpdates(
 
   const register = async (): Promise<ServiceWorkerRegistration> => {
     await pageLoaded();
-    return container.register(serviceWorkerAddress());
+    return container.register(scriptAddress('service-worker', SERVICE_WORKER));
   };
   register().then(
     (registered) => {

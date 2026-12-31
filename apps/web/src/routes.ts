@@ -41,29 +41,37 @@ function stringifySearch(values: Record<string, string>): string {
   return query === '' ? '' : `?${query}`;
 }
 
-const GALLERY = '/dev/gallery';
+type LoadPage = () => Promise<() => ReactNode>;
+
+/** What helps whoever checks the app, below /dev/ (docs/tech/platforms-release.md#test-aids). */
+export interface DevPages {
+  /** The components. */
+  readonly gallery: LoadPage;
+  /** The storage on this device. */
+  readonly storage: LoadPage;
+}
+
+// Not the router's `lazyRouteComponent`, which reloads the page by itself when a script is missing
+// (docs/tech/platforms-release.md#web-app-pwa).
+const devPage = (path: '/dev/gallery' | '/dev/storage', load: LoadPage) =>
+  createRoute({ getParentRoute: () => root, path }).lazy(async () =>
+    createLazyRoute(path)({ component: await load() }),
+  );
 
 interface RouterOptions {
   /** The browser's own, except in tests. */
   readonly history?: RouterHistory | undefined;
-  /** Loads the gallery of the components, where the build has it. */
-  readonly loadGallery?: (() => Promise<{ readonly Gallery: () => ReactNode }>) | undefined;
+  /** Where the build has them. */
+  readonly devPages?: DevPages | undefined;
 }
 
-export function createAppRouter({ history, loadGallery }: RouterOptions = {}) {
-  const gallery =
-    loadGallery === undefined
+export function createAppRouter({ history, devPages }: RouterOptions = {}) {
+  const pages =
+    devPages === undefined
       ? []
-      : [
-          // Not the router's `lazyRouteComponent`, which reloads the page by itself when a script is
-          // missing (docs/tech/platforms-release.md#web-app-pwa).
-          createRoute({ getParentRoute: () => root, path: GALLERY }).lazy(async () => {
-            const { Gallery } = await loadGallery();
-            return createLazyRoute(GALLERY)({ component: Gallery });
-          }),
-        ];
+      : [devPage('/dev/gallery', devPages.gallery), devPage('/dev/storage', devPages.storage)];
   return createRouter({
-    routeTree: root.addChildren([...views, ...gallery]),
+    routeTree: root.addChildren([...views, ...pages]),
     parseSearch,
     stringifySearch,
     ...(history === undefined ? {} : { history }),

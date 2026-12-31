@@ -1,10 +1,11 @@
-// The storage worker for tests: with a folder of its own as the root, and with a device that fails
-// or an app that ends where a test wants it.
+// The storage worker for tests: with a folder and a lock of its own, so that no window of the app has
+// to wait for it, and with a device that fails or an app that ends where a test wants it.
 import { createOpfsFS } from '../opfs.ts';
 import { serveStorage, type StorageWorkerScope } from '../serve-storage.ts';
 
 export interface OpfsTestOptions {
   readonly folder: string;
+  readonly lock: string;
   readonly patience?: number;
   readonly fault?:
     /** Says `stopped` once so many bytes of a write are stored, and does nothing any more. */
@@ -46,7 +47,7 @@ interface Access {
   close: (this: Access) => void;
 }
 
-const { folder, patience, fault } = JSON.parse(scope.name) as OpfsTestOptions;
+const { folder, lock, patience, fault } = JSON.parse(scope.name) as OpfsTestOptions;
 const access = scope.FileSystemSyncAccessHandle.prototype;
 const file = scope.FileSystemFileHandle.prototype;
 const { write, flush } = access;
@@ -130,6 +131,7 @@ switch (fault?.kind) {
 serveStorage(
   scope,
   createOpfsFS({
+    lock,
     ...(patience !== undefined && { patience }),
     root: async () => {
       if (fault?.kind === 'no-root') throw new DOMException('no storage', fault.error);

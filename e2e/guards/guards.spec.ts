@@ -77,6 +77,15 @@ test('M00-13a a first navigation that WebKit loses is made again, and the report
   }
 });
 
+test('M00-09l a window that is not private has the private file system, in every engine', () => {
+  for (const engine of enginesHere().engines) {
+    expect(outcomeOf(engine, 'passes: a file in the private file system'), engine).toEqual({
+      status: 'expected',
+      messages: [],
+    });
+  }
+});
+
 interface Guarded {
   readonly name: string;
   readonly fixture: string;
@@ -88,6 +97,18 @@ interface Guarded {
 }
 
 const GUARDED: readonly Guarded[] = [
+  {
+    name: 'M00-09l a console error fails its test in a window that is not private, too',
+    fixture: 'fails: console.error in a window that is not private',
+    guard: 'Console',
+    line: 'console.error: M00-09l deliberate console error',
+  },
+  {
+    name: 'M00-09l a request to a remote address fails its test in a window that is not private, too',
+    fixture: 'fails: a fetch to a remote address in a window that is not private',
+    guard: 'Network',
+    line: 'GET http://192.0.2.1/profile.json',
+  },
   {
     name: 'M00-13a a page that logs a console error fails its test',
     fixture: 'fails: console.error',
