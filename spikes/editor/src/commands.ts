@@ -2,7 +2,6 @@
 // (edits.ts): prosemirror-flat-list's commands assume a looser schema (ADR-0004, gaps). Each key
 // is a plain ProseMirror command, so tests run it on an EditorState.
 import { type Command, Selection } from '@tiptap/pm/state';
-import { redo, undo } from 'loro-prosemirror';
 import { collapse, expand } from './collapse.ts';
 import { enter, indent, joinBackward, joinForward, moveDown, moveUp, outdent } from './edits.ts';
 import { findBlock, leaveZoom, zoomedId, zoomIntoBlock } from './zoom.ts';
@@ -33,8 +32,7 @@ const toEdge =
 /** Apple devices, where Mod is Cmd and Cmd+Y is not redo (interaction.md). */
 const apple = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
 
-/** Keys of interaction.md; Mod is Ctrl, or Cmd on Apple devices. */
-export const sketchKeys: Readonly<Record<string, Command>> = {
+const KEYS: Readonly<Record<string, Command>> = {
   Enter: enter,
   Backspace: joinBackward,
   Delete: joinForward,
@@ -48,7 +46,19 @@ export const sketchKeys: Readonly<Record<string, Command>> = {
   'Mod-ArrowDown': expand,
   'Mod-Shift-.': zoomIntoBlock,
   Escape: leaveZoom,
+};
+
+export interface Steps {
+  readonly undo: Command;
+  readonly redo: Command;
+  /** Makes a command an undo step of its own. */
+  readonly step: (command: Command) => Command;
+}
+
+/** Keys of interaction.md; Mod is Ctrl, or Cmd on Apple devices. */
+export const sketchKeys = ({ undo, redo, step }: Steps): Record<string, Command> => ({
+  ...Object.fromEntries(Object.entries(KEYS).map(([key, command]) => [key, step(command)])),
   'Mod-z': undo,
   'Mod-Shift-z': redo,
   ...(apple ? {} : { 'Mod-y': redo }),
-};
+});

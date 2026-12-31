@@ -1,41 +1,41 @@
-// One sketch editor (editor.md, "Editor instances"): a Tiptap editor bound with loro-prosemirror to
-// the Loro map of a sketch, with the outliner's keys, its touch gestures and keyboard accessory bar,
-// block IDs, zoom and what screen readers need.
+// One sketch editor (editor.md, "Editor instances"): a Tiptap editor bound to a sketch in Loro
+// (sketch-binding.ts), with the outliner's keys, its touch gestures and keyboard accessory bar, block
+// IDs, zoom and what screen readers need.
 // Tiptap's core extensions stay (editable state, focus events, clipboard text); its injected
 // stylesheet does not, because the lab's policy allows no inline styles (outliner.css has the
 // rules).
 import { Editor, Extension, type JSONContent } from '@tiptap/core';
 import { keymap } from '@tiptap/pm/keymap';
-import type { ContainerID, LoroDoc } from 'loro-crdt/web';
-import { LoroSyncPlugin, LoroUndoPlugin, redo, undo } from 'loro-prosemirror';
 import {
   createListClipboardPlugin,
   createSafariInputMethodWorkaroundPlugin,
 } from 'prosemirror-flat-list';
 import { createAccessoryBar } from './accessory-bar.ts';
-import { bindingDoc } from './binding.ts';
 import { compositionPlugin } from './composition.ts';
 import { collapsePlugin } from './collapse.ts';
 import { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
 import { keysEndFocusWindow } from './focus-window.ts';
-import { blockIds, type RandomBytes } from './ids.ts';
+import type { RandomBytes } from './ids.ts';
 import { ENGLISH_LABELS, ItemView, type SketchLabels } from './item-view.ts';
 import { sketchNodes } from './schema.ts';
+import { bindSketch, type SketchSource } from './sketch-binding.ts';
 import { structurePlugin } from './structure.ts';
 import { swipePlugin } from './touch.ts';
-import { createUndoManager, grouped, groupedKeys } from './undo.ts';
 import { setZoom, zoomPath, zoomPlugin } from './zoom.ts';
 
 export interface SketchEditorOptions {
   /** Where the breadcrumb and the editor go; emptied first. */
   readonly element: HTMLElement;
-  readonly doc: LoroDoc;
-  /** The Loro map of `sketch:<secId>`. */
-  readonly containerId: ContainerID;
+  readonly source: SketchSource;
   readonly random: RandomBytes;
   readonly labels?: SketchLabels;
   /** Content language of the project, for spelling and speech. */
   readonly lang?: string;
+  /**
+   * Our own binding could not write or draw a change, or Loro panicked in an undo: this editor is
+   * unusable. Whoever opened it opens the document again from storage.
+   */
+  readonly onBroken?: (error: unknown) => void;
 }
 
 export interface SketchEditor {
@@ -47,10 +47,10 @@ export interface SketchEditor {
   load(content: JSONContent): void;
   /** Takes the last step back; false when there is none. */
   undo(): boolean;
+  /** Takes the last undo back; false when there is none. */
+  redo(): boolean;
   destroy(): void;
 }
-
-const EMPTY_SKETCH = { type: 'doc', content: [{ type: 'item', content: [{ type: 'line' }] }] };
 
 function breadcrumb(
   nav: HTMLElement,
@@ -102,13 +102,18 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
   nav.hidden = true;
   const mount = document.createElement('div');
   options.element.replaceChildren(nav, mount);
-  const undoManager = createUndoManager(options.doc);
+  const binding = bindSketch(options.source, (error) => {
+    // No letter may stand on screen that nobody stores.
+    editor.setEditable(false);
+    options.onBroken?.(error);
+  });
+  const { step, undo, redo } = binding;
   // Gestures and the accessory bar run the keys' commands, each an undo step of its own as a key's.
   const touchCommands = {
-    indent: grouped(undoManager, indent),
-    outdent: grouped(undoManager, outdent),
-    moveUp: grouped(undoManager, moveUp),
-    moveDown: grouped(undoManager, moveDown),
+    indent: step(indent),
+    outdent: step(outdent),
+    moveUp: step(moveUp),
+    moveDown: step(moveDown),
     undo,
     redo,
   };
@@ -120,17 +125,16 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     addProseMirrorPlugins() {
       return [
         keysEndFocusWindow(),
-        keymap(groupedKeys(undoManager, sketchKeys)),
+        keymap(sketchKeys(binding)),
         compositionPlugin(),
         swipePlugin(touchCommands),
-        blockIds(options.random),
+        binding.ids(options.random),
         structurePlugin(),
         zoomPlugin(),
         collapsePlugin(),
         createListClipboardPlugin(this.editor.schema),
         createSafariInputMethodWorkaroundPlugin(),
-        LoroSyncPlugin({ doc: bindingDoc(options.doc), containerId: options.containerId }),
-        LoroUndoPlugin({ doc: options.doc, undoManager }),
+        ...binding.plugins,
       ];
     },
   });
@@ -149,7 +153,7 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     extensions: [doc, ItemWithView, ...rest, Outliner],
     // As JSON: Tiptap parses string content, the empty default included, with DOMParser, which
     // enforced Trusted Types block (ADR-0004, gaps). Pasted and dropped HTML still meet that sink.
-    content: EMPTY_SKETCH,
+    content: binding.content,
     injectCSS: false,
     editorProps: {
       attributes: {
@@ -190,16 +194,17 @@ export function createSketchEditor(options: SketchEditorOptions): SketchEditor {
     ready,
     zoomTo,
     load: (content) => {
-      // loro-prosemirror commits while the transaction is dispatched, so the load is on the undo
-      // stack now; one tap on Undo would empty the sketch.
-      editor.commands.setContent(content);
-      undoManager.clear();
+      binding.load(() => {
+        editor.commands.setContent(content);
+      });
     },
-    undo: () => undo(editor.state, editor.view.dispatch),
+    undo: () => undo(editor.state, editor.view.dispatch, editor.view),
+    redo: () => redo(editor.state, editor.view.dispatch, editor.view),
     destroy: () => {
       editor.off('transaction', onTransaction);
       accessoryBar.destroy();
       editor.destroy();
+      binding.free();
       options.element.replaceChildren();
     },
   };
