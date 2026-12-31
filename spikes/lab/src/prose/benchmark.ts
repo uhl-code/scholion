@@ -7,13 +7,20 @@ import {
   createProseEditor,
   type JSONContent,
   type ProseEditor,
+  type ProseSource,
   SKIP_OFF_SCREEN,
 } from '@scholion/spike-editor/prose';
 import { LoroDoc } from 'loro-crdt/web';
 import type { ResultTable } from '../shared/page.ts';
 import type { Timing } from '../shared/stats.ts';
 import { type HandTiming, watchTyping } from './hand.ts';
-import { SECTION_WORDS, type SectionStats, writeSection } from './section.ts';
+import {
+  SECTION_WORDS,
+  sectionAsText,
+  type SectionStats,
+  wordsOf,
+  writeSection,
+} from './section.ts';
 import { placeCaret, type PlaceTiming, typeByScript, type TypingSurface } from './typing.ts';
 
 export const SURFACES = ['loro', 'prosemirror', 'plain'] as const;
@@ -28,17 +35,23 @@ export interface ProseSettings {
    * (`content-visibility`, prose.css), with `all` it lays out and paints the whole section.
    */
   readonly layout: 'visible' | 'all';
+  /**
+   * How the editor is bound to Loro: `tree` with loro-prosemirror, `text` with a binding of our own
+   * on one Loro text for the section (M00-11k).
+   */
+  readonly binding: 'tree' | 'text';
 }
 
 export const PROSE_DEFAULTS: ProseSettings = {
   words: SECTION_WORDS,
   characters: 80,
   layout: 'visible',
+  binding: 'tree',
 };
 
 /**
  * `?words=2000` measures a section of usual length, `?layout=all` the whole section laid out, and
- * `?characters=20` types less, for a quick look; the criterion of ADR-0003 uses the defaults.
+ * `?characters=20` types less, for a quick look; `?binding=text` measures the binding of M00-11k. The criterion of ADR-0003 uses the defaults.
  */
 export function settingsFrom(search: string): ProseSettings {
   const asked = new URLSearchParams(search);
@@ -50,6 +63,7 @@ export function settingsFrom(search: string): ProseSettings {
     words: one('words', [2000], PROSE_DEFAULTS.words),
     characters: one('characters', [10, 20, 40], PROSE_DEFAULTS.characters),
     layout: asked.get('layout') === 'all' ? 'all' : PROSE_DEFAULTS.layout,
+    binding: asked.get('binding') === 'text' ? 'text' : PROSE_DEFAULTS.binding,
   };
 }
 
@@ -143,14 +157,17 @@ export async function benchmarkProse(
   stage.classList.toggle(SKIP_OFF_SCREEN, settings.layout === 'visible');
   progress('Writing the section…');
   await startLoro(now);
-  const doc = new LoroDoc();
+  const tree = new LoroDoc();
   const name = 'prose:sec-0000000a';
-  const { containerId, stats } = writeSection(doc, name, settings.words);
+  const { containerId, stats } = writeSection(tree, name, settings.words);
+  const source: ProseSource =
+    settings.binding === 'text' ? sectionAsText(tree, name) : { doc: tree, containerId };
 
   progress('Typing by script: editor with Loro (1 of 3)…');
-  const bound = await open(environment, { doc, containerId });
+  const bound = await open(environment, source);
   const loro = await typeByScript(bound.surface, settings.characters, typing);
-  if (storedText(doc.getMap(name).toJSON()) !== bound.prose.editor.state.doc.textContent) {
+  const stored = 'text' in source ? wordsOf(source.text) : storedText(tree.getMap(name).toJSON());
+  if (stored !== bound.prose.editor.state.doc.textContent) {
     throw new Error('Loro does not hold what was typed');
   }
   const content: JSONContent = bound.prose.editor.getJSON();
@@ -166,7 +183,7 @@ export async function benchmarkProse(
   const alone = await typeByScript(plain(stage, original), settings.characters, typing);
 
   progress('Now you (1 of 3): type two sentences into the text below, then press “Next”.');
-  const boundAgain = await open(environment, { doc, containerId });
+  const boundAgain = await open(environment, source);
   const handLoro = await byHand('loro', boundAgain.surface, environment);
   boundAgain.prose.destroy();
   progress('Again (2 of 3): two sentences into the text below, then “Next”.');

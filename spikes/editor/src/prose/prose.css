@@ -61,6 +61,11 @@
   content: counter(footnote);
 }
 
+/* What a newer version of the app wrote: to be seen, so that nobody deletes it unawares. */
+.prose-unknown::after {
+  content: '\25A8';
+}
+
 .prose-editor .ProseMirror-selectednode {
   outline: 2px solid Highlight;
 }

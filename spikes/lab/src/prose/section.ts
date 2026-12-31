@@ -11,7 +11,15 @@ import {
   rootNode,
   sentenceWords,
 } from '@scholion/spike-crdt';
-import type { ContainerID, LoroDoc, LoroList, LoroText } from 'loro-crdt/web';
+import {
+  ATOM,
+  ATOM_CHARACTER,
+  type Attributes,
+  configureText,
+  PARAGRAPH,
+  PARAGRAPH_CHARACTER,
+} from '@scholion/spike-editor/prose';
+import { type ContainerID, LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt/web';
 
 /** The section of ADR-0003's typing criterion. */
 export const SECTION_WORDS = 20_000;
@@ -112,3 +120,61 @@ export function writeSection(
   doc.commit();
   return { containerId: root.map.id, stats: counts };
 }
+
+interface Run {
+  readonly insert: string;
+  readonly attributes?: Attributes;
+}
+
+/** The nodes below one of loro-prosemirror's; a run of text is a LoroText. */
+function childrenOf(node: LoroMap): (LoroMap | LoroText)[] {
+  const children = node.get('children');
+  return children instanceof LoroList
+    ? children.toArray().filter((child) => child instanceof LoroMap || child instanceof LoroText)
+    : [];
+}
+
+const attributesOf = (node: LoroMap): Attributes => {
+  const attributes = node.get('attributes');
+  return attributes instanceof LoroMap ? (attributes.toJSON() as Attributes) : {};
+};
+
+function runOf(child: LoroMap | LoroText): Run[] {
+  if (child instanceof LoroMap) {
+    const atom = { type: child.get('nodeName') as string, ...attributesOf(child) };
+    return [{ insert: ATOM_CHARACTER, attributes: { [ATOM]: atom } }];
+  }
+  return child.toDelta().map(({ insert = '', attributes = {} }) => ({
+    insert,
+    attributes: Object.fromEntries(Object.keys(attributes).map((mark) => [mark, true])),
+  }));
+}
+
+/**
+ * The same section as one Loro text (M00-11k), in a document of its own; a footnote is one character
+ * of it, without its words.
+ */
+export function sectionAsText(tree: LoroDoc, name: string): { doc: LoroDoc; text: LoroText } {
+  const doc = new LoroDoc();
+  configureText(doc);
+  const text = doc.getText(name);
+  text.applyDelta(
+    childrenOf(tree.getMap(name)).flatMap((paragraph): Run[] =>
+      paragraph instanceof LoroMap
+        ? [
+            {
+              insert: PARAGRAPH_CHARACTER,
+              attributes: { [PARAGRAPH]: attributesOf(paragraph) },
+            },
+            ...childrenOf(paragraph).flatMap(runOf),
+          ]
+        : [],
+    ),
+  );
+  doc.commit();
+  return { doc, text };
+}
+
+/** The words of a section stored as one text: without the characters of paragraphs and atoms. */
+export const wordsOf = (text: LoroText): string =>
+  text.toString().replaceAll(PARAGRAPH_CHARACTER, '').replaceAll(ATOM_CHARACTER, '');

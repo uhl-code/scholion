@@ -47,8 +47,23 @@ function typedAt(tr: Transaction, caret: number | undefined): Typed | undefined 
   return { end: from + text.length, startsWord };
 }
 
+/** What the history needs from the binding between Loro and the editor. */
+export interface UndoBinding {
+  /** What Loro told the editor, not the author's change. */
+  readonly isForeign: (tr: Transaction) => boolean;
+  readonly undo: Command;
+  readonly redo: Command;
+}
+
+const loroProsemirror = (): UndoBinding => ({
+  isForeign: (tr) => tr.getMeta(loroSyncPluginKey) !== undefined,
+  undo,
+  redo,
+});
+
 export class ProseHistory {
   readonly manager: UndoManager;
+  readonly #binding: UndoBinding;
   readonly #onBroken: ((error: unknown) => void) | undefined;
   #broken = false;
   /** A command or an undo is running; what the editor dispatches meanwhile belongs to it. */
@@ -62,10 +77,15 @@ export class ProseHistory {
     | undefined;
   #open = false;
 
-  constructor(doc: LoroDoc, onBroken?: (error: unknown) => void) {
+  constructor(
+    doc: LoroDoc,
+    onBroken?: (error: unknown) => void,
+    bindingOf: (manager: UndoManager) => UndoBinding = loroProsemirror,
+  ) {
     this.#onBroken = onBroken;
     // No merging by time: every change is in a group.
     this.manager = new UndoManager(doc, { mergeInterval: 0, excludeOriginPrefixes: ['sys:'] });
+    this.#binding = bindingOf(this.manager);
   }
 
   /** Runs a command, in the editor or elsewhere in the document, as one undo step. */
@@ -80,10 +100,14 @@ export class ProseHistory {
     }
   }
 
-  readonly undo: Command = (state, dispatch) =>
-    dispatch ? this.#perform(() => undo(state, dispatch)) : !this.#broken && undo(state);
-  readonly redo: Command = (state, dispatch) =>
-    dispatch ? this.#perform(() => redo(state, dispatch)) : !this.#broken && redo(state);
+  readonly undo: Command = (state, dispatch, view) =>
+    dispatch
+      ? this.#perform(() => this.#binding.undo(state, dispatch, view))
+      : !this.#broken && this.#binding.undo(state);
+  readonly redo: Command = (state, dispatch, view) =>
+    dispatch
+      ? this.#perform(() => this.#binding.redo(state, dispatch, view))
+      : !this.#broken && this.#binding.redo(state);
 
   /**
    * Opens the group a transaction belongs to. It stands before the binding's plugin, which commits
@@ -105,9 +129,19 @@ export class ProseHistory {
     if (!this.#broken) this.manager.free();
   }
 
+  /** Touches Loro no more and tells the owner: after its panic, or when the binding gave up. */
+  break(error: unknown): void {
+    if (this.#broken) return;
+    this.#broken = true;
+    // loro-prosemirror takes its callbacks back when the editor closes; the manager would throw.
+    this.manager.setOnPush = () => undefined;
+    this.manager.setOnPop = () => undefined;
+    this.#onBroken?.(error);
+  }
+
   #changed(tr: Transaction): void {
     if (this.#busy || this.#broken) return;
-    const isForeign = (one: Transaction): boolean => one.getMeta(loroSyncPluginKey) !== undefined;
+    const { isForeign } = this.#binding;
     const root = tr.getMeta('appendedTransaction') as Transaction | undefined;
     // What Loro told the editor: another device's change, which may have ended the group.
     if (isForeign(tr)) {
@@ -152,11 +186,7 @@ export class ProseHistory {
     try {
       return run();
     } catch (error) {
-      this.#broken = true;
-      // loro-prosemirror takes its callbacks back when the editor closes; the manager would throw.
-      this.manager.setOnPush = () => undefined;
-      this.manager.setOnPop = () => undefined;
-      this.#onBroken?.(error);
+      this.break(error);
       return true;
     } finally {
       this.#busy = false;

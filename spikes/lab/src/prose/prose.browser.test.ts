@@ -30,53 +30,56 @@ function stage(): HTMLElement {
 }
 
 describe('typing in a section', () => {
-  it('M00-11a measures the editor with and without Loro and the plain element, by script and by hand', async () => {
-    const asked: string[] = [];
-    const environment: ProseEnvironment = {
-      stage: stage(),
-      now,
-      schedule: messageScheduler(),
-      progress: () => undefined,
-      finished: async (surface) => {
-        asked.push(surface);
-        const paragraph = document.getSelection()?.anchorNode?.parentElement?.closest('p');
-        const before = paragraph?.textContent.length ?? 0;
-        await userEvent.keyboard('sechs!');
-        expect(paragraph?.textContent.length).toBe(before + 6);
-      },
-    };
-    const results = await benchmarkProse(
-      { words: 600, characters: 4, layout: 'visible' },
-      environment,
-    );
+  it.each(['tree', 'text'] as const)(
+    'M00-11a, M00-11k measures the editor with and without Loro and the plain element, by script and by hand, bound as a %s',
+    async (binding) => {
+      const asked: string[] = [];
+      const environment: ProseEnvironment = {
+        stage: stage(),
+        now,
+        schedule: messageScheduler(),
+        progress: () => undefined,
+        finished: async (surface) => {
+          asked.push(surface);
+          const paragraph = document.getSelection()?.anchorNode?.parentElement?.closest('p');
+          const before = paragraph?.textContent.length ?? 0;
+          await userEvent.keyboard('sechs!');
+          expect(paragraph?.textContent.length).toBe(before + 6);
+        },
+      };
+      const results = await benchmarkProse(
+        { words: 600, characters: 4, layout: 'visible', binding },
+        environment,
+      );
 
-    expect(results.section.words).toBeGreaterThanOrEqual(600);
-    expect(results.section.footnotes).toBeGreaterThan(0);
-    expect(results.section.citations).toBeGreaterThan(0);
-    for (const surface of SURFACES) {
-      expect(results.byScript[surface].map(({ place }) => place)).toEqual([
-        'start',
-        'middle',
-        'end',
-      ]);
-      for (const { work } of results.byScript[surface]) expect(work.runs).toBe(4);
-    }
-    expect(asked).toEqual([...SURFACES]);
-    for (const hand of SURFACES.map((surface) => results.byHand[surface])) {
-      expect(hand?.keystrokes).toBe(6);
-      expect(hand?.handled?.runs).toBe(6);
-      expect(hand?.painted?.runs).toBe(6);
-      // Painted after it was written, never before.
-      expect(hand?.painted?.minMs ?? 0).toBeGreaterThanOrEqual(hand?.handled?.minMs ?? 0);
-    }
-    const table = proseTable(results);
-    expect(table.rows).toHaveLength(9 + 9 + 2);
-    expect(table.rows.every((row) => row.length === table.head.length)).toBe(true);
-  });
+      expect(results.section.words).toBeGreaterThanOrEqual(600);
+      expect(results.section.footnotes).toBeGreaterThan(0);
+      expect(results.section.citations).toBeGreaterThan(0);
+      for (const surface of SURFACES) {
+        expect(results.byScript[surface].map(({ place }) => place)).toEqual([
+          'start',
+          'middle',
+          'end',
+        ]);
+        for (const { work } of results.byScript[surface]) expect(work.runs).toBe(4);
+      }
+      expect(asked).toEqual([...SURFACES]);
+      for (const hand of SURFACES.map((surface) => results.byHand[surface])) {
+        expect(hand?.keystrokes).toBe(6);
+        expect(hand?.handled?.runs).toBe(6);
+        expect(hand?.painted?.runs).toBe(6);
+        // Painted after it was written, never before.
+        expect(hand?.painted?.minMs ?? 0).toBeGreaterThanOrEqual(hand?.handled?.minMs ?? 0);
+      }
+      const table = proseTable(results);
+      expect(table.rows).toHaveLength(9 + 9 + 2);
+      expect(table.rows.every((row) => row.length === table.head.length)).toBe(true);
+    },
+  );
 
   it('M00-11a a phase in which nobody types says so', async () => {
     const results = await benchmarkProse(
-      { words: 200, characters: 1, layout: 'all' },
+      { words: 200, characters: 1, layout: 'all', binding: 'tree' },
       {
         stage: stage(),
         now,

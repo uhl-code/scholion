@@ -291,3 +291,23 @@ The maintainer ran the lab page `prose/` (build `88abec0`, the section of 20,029
 - **Reading the PC's p95 "until handled":** 69 and 86 ms without Loro beside 24 and 32 ms by Event Timing. Presumably the page counts from the Shift key of a capital letter, whose `keydown` starts its clock; Event Timing does not. The medians are unaffected.
 - An earlier run on the phone the same day gave the same numbers by script, but nobody had typed into two of the three surfaces; it is not in the table.
 - Seen by the maintainer on the iPad: placing the caret near the top or bottom edge of the screen makes the text jump, and the overview is lost. The cause is not known; M02-02 looks into it.
+
+### Typing latency with a binding of our own (M00-11k)
+
+The section of 20,029 words as one `LoroText` with the binding of [ADR-0004](0004-editor-prosemirror.md#spike-results-m00-11k-a-section-of-prose-as-one-loro-text), measured like M00-11a (`e2e/perf/prose-typing.spec.ts`, now for both bindings): Chromium on the cloud machine, 4× throttled, three runs per binding one after the other on 2026-12-31. Ranges are over the runs; "by script" also over the three places in the section.
+
+| Milliseconds | `loro-prosemirror` | Our binding | ProseMirror alone | Plain element |
+|---|---|---|---|---|
+| by script, median | 12.8–22.1 | 9.1–13.0 | 6.4–9.8 | 3.2–4.6 |
+| added to ProseMirror in the same run | 5.3–13.0 | 1.3–5.2 | – | – |
+| by keys, until handled, median | 16.0–21.8 | 11.0–13.9 | 9.6–12.3 | 5.9–7.9 |
+| by keys, until painted, median | 25.6–34.1 | 20.7–25.0 | 19.7–25.9 | 13.0–17.0 |
+| Event Timing, p95 | 40–64 | 32–40 | 32–40 | 24 |
+| opening the section | 284–313 | 232–287 | 56–86 | – |
+
+- **The binding's share falls to less than half,** and what is left on top of ProseMirror is 1–5 ms on this throttled machine. By Event Timing the editor with Loro can no longer be told from ProseMirror alone.
+- **The limit of 16 ms is still missed,** by the plain element too (24 ms). That repeats M00-11e: the limit does not measure our share, and M00-11j needs one that does.
+- **Loro itself takes little.** In Node, without throttling (one-off scripts, not kept), a letter with its commit takes 0.03 ms in a text of 120,840 characters (p95 0.13; 0.1 ms, p95 0.26, for the whole of our part, ProseMirror's state included), another device's letter 0.07 ms to import, undo 0.05 ms.
+- **Opening gains less,** and stays about three to five times ProseMirror alone at this throttling. Part of the gain is that a footnote is only a mark here: its text is not in the section. Reading the text from Loro takes about 9 ms of it in Node; the rest was not taken apart.
+
+Not measured on the devices. The lab page takes `prose/?binding=text` once this is on `main`.
