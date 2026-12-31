@@ -13,11 +13,11 @@ import { bindingDoc } from '../binding.ts';
 import { CompositionGate } from '../composition.ts';
 import { keysEndFocusWindow } from '../focus-window.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
-import { sectionBinding } from '../section/binding.ts';
+import { isForeign, sectionBinding, sectionPlaces } from '../section/binding.ts';
 import { paragraphIds } from '../section/ids.ts';
 import { sectionExtensions, sectionSchema } from '../section/schema.ts';
 import { configureText, readSection } from '../section/text.ts';
-import { SectionUndo } from '../section/undo.ts';
+import { UndoSteps } from '../undo-steps.ts';
 import type { ProseAnchors } from './anchors.ts';
 import { ProseHistory } from './history.ts';
 import { keepLaidOut } from './laid-out.ts';
@@ -117,11 +117,11 @@ function bindText(
   onBroken?: (error: unknown) => void,
 ): Binding {
   configureText(doc);
-  let undo: SectionUndo | undefined;
+  let undo: UndoSteps | undefined;
   const history = new ProseHistory(
     doc,
     onBroken,
-    (manager) => (undo = new SectionUndo(manager, doc, text)),
+    (manager) => (undo = new UndoSteps({ manager, doc, places: sectionPlaces(text), isForeign })),
   );
   return {
     ...UNBOUND,

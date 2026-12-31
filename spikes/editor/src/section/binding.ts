@@ -1,22 +1,20 @@
-// Binds a ProseMirror view to a section stored as one Loro text (M00-11k). Local transactions are
-// written step by step once the view has them; every other change of the text – another device, an
-// undo, a command elsewhere – arrives as an event and becomes a transaction. Loro 1.21 reports a
-// change before the call that made it returns, so the two never drift apart.
+// Binds a ProseMirror view to a section stored as one Loro text (M00-11k). What every binding needs
+// is in ../loro-binding.ts; here is how a change of the text becomes steps, and the other way round.
 import {
   type EditorState,
-  Plugin,
+  type Plugin,
   PluginKey,
   TextSelection,
   type Transaction,
 } from '@tiptap/pm/state';
-import type { EditorView } from '@tiptap/pm/view';
-import type { LoroDoc, LoroText } from 'loro-crdt/web';
+import type { LoroDoc, LoroEventBatch, LoroText } from 'loro-crdt/web';
 import { blockIdsKey } from '../ids.ts';
+import { type BindingState, bindingPlugin, type LoroBinding } from '../loro-binding.ts';
+import type { Places } from '../undo-steps.ts';
 import { applyDelta, replaceSection } from './read.ts';
 import {
   attributesAt,
   isInStep,
-  type NameMark,
   markNames,
   offsetAt,
   positionAt,
@@ -25,21 +23,16 @@ import {
 } from './text.ts';
 import { startParagraph, writeTransaction } from './write.ts';
 
-/** A local transaction on its way to Loro. The next one links to it until it is written. */
-interface Pending {
-  readonly tr: Transaction;
-  /** The first paragraph had no line feed in Loro before it (text.ts). */
+/** What the editor has to know about the section beside its document. */
+interface Told {
+  /** The first paragraph has no line feed in Loro before it (text.ts). */
   readonly bare: boolean;
-  earlier: Pending | undefined;
-  isWritten: boolean;
 }
 
-interface SectionState {
-  readonly bare: boolean;
-  readonly pending: Pending | undefined;
-}
+export const sectionKey = new PluginKey<BindingState<Told>>('section');
 
-export const sectionKey = new PluginKey<SectionState>('section');
+export const isBare = (state: EditorState): boolean =>
+  sectionKey.getState(state)?.told.bare ?? false;
 
 /** What Loro told the editor: not the author's change, and never written back. */
 export const isForeign = (tr: Transaction): boolean => tr.getMeta(sectionKey) !== undefined;
@@ -59,9 +52,6 @@ function keepCaret(tr: Transaction, { selection }: EditorState): void {
   const [anchor, head] = mapped;
   if (anchor && head) tr.setSelection(TextSelection.between(anchor, head));
 }
-
-const isPending = (state: EditorState): boolean =>
-  sectionKey.getState(state)?.pending?.isWritten === false;
 
 /** Where a place in the text is after a change of it; what is inserted there comes behind it. */
 function offsetAfter(delta: readonly TextDelta[], offset: number): number {
@@ -91,16 +81,16 @@ export interface SectionSource {
 }
 
 /** The transaction for a change of the text that did not come from this editor. */
-export function foreignTransaction(
-  state: EditorState,
-  text: LoroText,
-  delta: Parameters<typeof applyDelta>[1],
-): Transaction {
-  // Its places are those of the text, which does not have the author's change yet.
-  if (isPending(state)) throw new Error('a change arrived before one not written yet');
-  const wasBare = sectionKey.getState(state)?.bare ?? false;
+function readChange(state: EditorState, text: LoroText, { events }: LoroEventBatch): Transaction {
+  const [delta = [], ...more] = events.flatMap(({ diff }) =>
+    diff.type === 'text' ? [diff.diff] : [],
+  );
+  const wasBare = isBare(state);
   let { tr } = state;
-  let bare = applyDelta(tr, delta, wasBare, (offset) => attributesAt(text, offset));
+  let bare =
+    more.length > 0
+      ? undefined
+      : applyDelta(tr, delta, wasBare, (offset) => attributesAt(text, offset));
   // Not in step: Loro told of several changes at once, and the text is ahead of this one.
   if (bare === undefined || !isInStep(text, tr.doc, bare)) {
     ({ tr } = state);
@@ -115,97 +105,46 @@ export function foreignTransaction(
     });
     if (from && to) tr.setSelection(TextSelection.between(from, to));
   } else keepCaret(tr, state);
-  return tr.setMeta(sectionKey, { bare }).setMeta('addToHistory', false);
+  return tr.setMeta(sectionKey, { told: { bare } }).setMeta('addToHistory', false);
 }
+
+/** Where the undo steps find the selection (../undo-steps.ts). */
+export const sectionPlaces = (text: LoroText): Places => ({
+  inLoro: (state, position) => ({ text, offset: offsetAt(state.doc, position, isBare(state)) }),
+  inEditor: (state, _text, offset) => positionAt(state.doc, offset, isBare(state)),
+});
 
 /** Commits with this origin are no undo steps (../prose/history.ts). */
 const REPAIR = 'sys:ids';
 
-/** Writes the local transactions that `state` has and the text does not. */
-export function writePending(
-  { doc, text }: SectionSource,
-  state: EditorState,
-  nameMark: NameMark = markNames(doc),
-): void {
-  const transactions: Pending[] = [];
-  for (let one = sectionKey.getState(state)?.pending; one?.isWritten === false;) {
-    transactions.unshift(one);
-    one = one.earlier;
-  }
-  const [first] = transactions;
-  if (first?.bare === true) startParagraph(text, first.tr.before, nameMark);
-  for (const { tr } of transactions) {
-    // An ID the editor gives out is no step of the author's: undo leaves it where it is.
-    const isRepair = tr.getMeta(blockIdsKey) === true;
-    if (isRepair) {
+export function sectionOf({ doc, text, beforeWrite, onBroken }: SectionSource): LoroBinding<Told> {
+  const nameMark = markNames(doc);
+  return {
+    key: sectionKey,
+    container: text,
+    init: ({ schema }) => ({ bare: readSection(schema, text.toDelta()).bare }),
+    afterWrite: { bare: false },
+    read: (state, event) => readChange(state, text, event),
+    write: (pending, state) => {
+      const [first] = pending;
+      if (first?.told.bare === true) startParagraph(text, first.tr.before, nameMark);
+      for (const { tr } of pending) {
+        // An ID the editor gives out is no step of the author's: undo leaves it where it is.
+        const isRepair = tr.getMeta(blockIdsKey) === true;
+        if (isRepair) {
+          doc.commit();
+          doc.setNextCommitOrigin(REPAIR);
+        }
+        writeTransaction(text, tr, nameMark);
+        if (isRepair) doc.commit({ origin: REPAIR });
+      }
       doc.commit();
-      doc.setNextCommitOrigin(REPAIR);
-    }
-    writeTransaction(text, tr, nameMark);
-    if (isRepair) doc.commit({ origin: REPAIR });
-  }
-  doc.commit();
-  if (!isInStep(text, state.doc, false)) throw new Error('the text is not what the editor shows');
-  for (const one of transactions) {
-    one.isWritten = true;
-    // Or the chain would keep every transaction since the editor opened.
-    one.earlier = undefined;
-  }
+      if (!isInStep(text, state.doc, false))
+        throw new Error('the text is not what the editor shows');
+    },
+    beforeWrite,
+    onBroken,
+  };
 }
 
-export function sectionBinding(source: SectionSource): Plugin<SectionState> {
-  const { doc, text, onBroken } = source;
-  let isWriting = false;
-  let isBroken = false;
-  const guard = (run: () => void): void => {
-    if (isBroken) return;
-    try {
-      run();
-    } catch (error) {
-      isBroken = true;
-      if (!onBroken) throw error;
-      onBroken(error);
-    }
-  };
-  return new Plugin<SectionState>({
-    key: sectionKey,
-    state: {
-      init: (_, { schema }) => ({
-        bare: readSection(schema, text.toDelta()).bare,
-        pending: undefined,
-      }),
-      apply: (tr, state) => {
-        const told = tr.getMeta(sectionKey) as { bare: boolean } | undefined;
-        if (told) return { bare: told.bare, pending: state.pending };
-        if (!tr.docChanged) return state;
-        const { bare, pending: earlier } = state;
-        return { bare: false, pending: { tr, bare, earlier, isWritten: false } };
-      },
-    },
-    view: (view: EditorView) => {
-      const unsubscribe = text.subscribe(({ events }) => {
-        if (isWriting) return;
-        guard(() => {
-          for (const { diff } of events)
-            if (diff.type === 'text')
-              view.dispatch(foreignTransaction(view.state, text, diff.diff));
-        });
-      });
-      return {
-        update: ({ state }, previous) => {
-          if (!isPending(state)) return;
-          guard(() => {
-            source.beforeWrite?.(previous);
-            isWriting = true;
-            try {
-              writePending({ doc, text }, state);
-            } finally {
-              isWriting = false;
-            }
-          });
-        },
-        destroy: unsubscribe,
-      };
-    },
-  });
-}
+export const sectionBinding = (source: SectionSource): Plugin => bindingPlugin(sectionOf(source));

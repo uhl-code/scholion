@@ -8,7 +8,8 @@ import { type EditorState, TextSelection, type Transaction } from '@tiptap/pm/st
 import { LoroDoc, UndoManager } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
 import type { CitationRef } from '../prose/schema.ts';
-import { Device, schema, shown, sync } from './testing.ts';
+import { sync } from '../testing/bound-device.ts';
+import { Device, schema, shown } from './testing.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
 const TIMEOUT_MS = RUNS * 60;

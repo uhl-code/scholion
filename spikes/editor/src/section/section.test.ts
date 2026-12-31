@@ -4,10 +4,13 @@ import { splitBlock } from '@tiptap/pm/commands';
 import { Slice } from '@tiptap/pm/model';
 import { Plugin, TextSelection } from '@tiptap/pm/state';
 import { ReplaceAroundStep } from '@tiptap/pm/transform';
-import { type Cursor, LoroDoc, UndoManager, type Value } from 'loro-crdt';
+import { type Cursor, LoroDoc, type LoroEventBatch, UndoManager, type Value } from 'loro-crdt';
 import { describe, expect, it, vi } from 'vitest';
-import { foreignTransaction, sectionKey, writePending } from './binding.ts';
-import { Device, schema, SECTION, shown, sync } from './testing.ts';
+import { foreignTransaction } from '../loro-binding.ts';
+import { UndoSteps } from '../undo-steps.ts';
+import { sync } from '../testing/bound-device.ts';
+import { isForeign, sectionKey, sectionPlaces } from './binding.ts';
+import { Device, schema, SECTION, shown } from './testing.ts';
 import {
   ATOM_CHARACTER,
   type Attributes,
@@ -16,7 +19,6 @@ import {
   ownMark,
   readAttributes,
 } from './text.ts';
-import { SectionUndo } from './undo.ts';
 
 let seed = 0;
 const random = (bytes: Uint8Array<ArrayBuffer>): Uint8Array =>
@@ -233,20 +235,19 @@ describe('what must not happen', () => {
     const [a, b] = devices('One.');
     type(b, 'One', ' more');
     // Drawing the letter failed, so that the binding never got to write it.
-    a.state = a.state.apply(a.state.tr.insertText('X', 1));
-    expect(() => foreignTransaction(a.state, a.text, [{ retain: 1 }, { insert: 'Y' }])).toThrow(
-      'not written',
-    );
+    a.apply(a.state.tr.insertText('X', 1));
+    const event: LoroEventBatch = { by: 'import', from: [], to: [], events: [] };
+    expect(() => foreignTransaction(a.binding, a.state, event)).toThrow('not written');
   });
 
   it('M00-11k a transaction counts as written only once Loro has it', () => {
     const [a] = devices('One.');
-    a.state = a.state.apply(a.state.tr.insertText('X', 1));
+    a.apply(a.state.tr.insertText('X', 1));
     vi.spyOn(a.text, 'applyDelta').mockImplementationOnce(() => {
       throw new Error('no');
     });
     expect(() => {
-      writePending({ doc: a.doc, text: a.text }, a.state);
+      a.dispatch(a.state.tr);
     }).toThrow('no');
     expect(sectionKey.getState(a.state)?.pending?.isWritten).toBe(false);
     a.dispatch(a.state.tr);
@@ -476,11 +477,17 @@ describe('sentence anchors', () => {
     const steps: unknown[] = [];
     let anchor = anchorAt();
     let command = 'delete a sentence';
-    const undo = new SectionUndo(manager, a.doc, a.text, {
-      push: () => ({ value: command, cursors: anchor ? [anchor] : [] }),
-      pop: ({ value, cursors }) => {
-        steps.push(value);
-        [anchor] = cursors;
+    const undo = new UndoSteps({
+      manager,
+      doc: a.doc,
+      places: sectionPlaces(a.text),
+      isForeign,
+      owner: {
+        push: () => ({ value: command, cursors: anchor ? [anchor] : [] }),
+        pop: ({ value, cursors }) => {
+          steps.push(value);
+          [anchor] = cursors;
+        },
       },
     });
     const words = (): string => {

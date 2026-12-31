@@ -6,15 +6,19 @@ import { createSketchEditor } from '@scholion/spike-editor';
 import { LoroDoc } from 'loro-crdt/web';
 import { EXAMPLE } from './example.ts';
 
+/** With `?blocks=tree` the blocks are nodes of a Loro tree with our own binding (M00-11l). */
+const isTree = new URLSearchParams(location.search).get('blocks') === 'tree';
 const container = document.getElementById('lab');
 if (container === null) throw new Error('outliner/index.html has no element #lab');
 
 await startLoro(() => performance.now());
 const doc = new LoroDoc();
+const SECTION = 'sketch:sec-0000000a';
 const sketch = createSketchEditor({
   element: container,
-  doc,
-  containerId: doc.getMap('sketch:sec-0000000a').id,
+  source: isTree
+    ? { doc, tree: doc.getTree(SECTION) }
+    : { doc, containerId: doc.getMap(SECTION).id },
   random: (bytes) => crypto.getRandomValues(bytes),
   lang: 'en',
 });

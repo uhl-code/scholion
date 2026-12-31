@@ -8,8 +8,9 @@ import { places } from './structure.ts';
 import { caretBlock, idOf, outline, run, sketch, stateAt } from './testing/sketch.ts';
 import { findBlock, leaveZoom, setZoom, zoomedId, zoomIntoBlock, zoomPath } from './zoom.ts';
 
+const keys = sketchKeys({ undo: () => false, redo: () => false, step: (command) => command });
 const key = (name: string) => {
-  const command = sketchKeys[name];
+  const command = keys[name];
   if (command === undefined) throw new Error(`no command for ${name}`);
   return command;
 };

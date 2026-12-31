@@ -123,8 +123,7 @@ async function openSketch(host: HTMLElement, start: string): Promise<Stage> {
   const open = (element: HTMLElement, source: LoroDoc): ReturnType<typeof createSketchEditor> =>
     createSketchEditor({
       element,
-      doc: source,
-      containerId: source.getMap(SKETCH).id,
+      source: { doc: source, containerId: source.getMap(SKETCH).id },
       random,
       lang: 'de',
     });

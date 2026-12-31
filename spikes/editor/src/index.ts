@@ -1,5 +1,6 @@
 export { collapse, expand } from './collapse.ts';
 export { indent, moveDown, moveUp, outdent, sketchKeys } from './commands.ts';
+export type { SketchSource } from './sketch-binding.ts';
 export type { JSONContent } from '@tiptap/core';
 export { createSketchEditor, type SketchEditor, type SketchEditorOptions } from './editor.ts';
 export { isBlockId, newBlockId, type RandomBytes } from './ids.ts';

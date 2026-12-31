@@ -1,7 +1,8 @@
-// Undo and redo for a section stored as one Loro text (M00-11k). What an undo changes reaches the
-// editor like any other change of the text (binding.ts); left to do here is the selection, which
-// each step carries as Loro cursors: where it was before the change, and, for redo, where it was
-// when the author pressed undo.
+// Undo and redo for an editor whose content lies in Loro texts with a binding of our own: a section
+// that is one text (section/, M00-11k), a sketch with a text per block (outline/, M00-11l). What an
+// undo changes reaches the editor like any other change (the bindings); left to do here is the
+// selection, which each step carries as Loro cursors: where it was before the change, and, for redo,
+// where it was when the author pressed undo.
 //
 // The undo manager has one place for what a step carries, and it belongs to the command layer
 // (data-model.md, Commands), which names its commands there and keeps sentence anchors. So the
@@ -10,11 +11,9 @@
 // Loro 1.21 moves such a cursor one place too far for every character outside the BMP that another
 // device typed in front of it (ADR-0003, M00-10d). So a step also carries the characters behind each
 // cursor, and the place is corrected where they stand that much further to the front.
-import { type Command, type EditorState, TextSelection } from '@tiptap/pm/state';
-import type { Cursor, LoroDoc, LoroText, UndoManager, Value } from 'loro-crdt/web';
-import type { UndoBinding } from '../prose/history.ts';
-import { isForeign, sectionKey } from './binding.ts';
-import { offsetAt, positionAt } from './text.ts';
+import { type Command, type EditorState, TextSelection, type Transaction } from '@tiptap/pm/state';
+import type { ContainerID, Cursor, LoroDoc, LoroText, UndoManager, Value } from 'loro-crdt/web';
+import type { UndoBinding } from './prose/history.ts';
 
 /** Enough to tell places apart that lie a few characters from each other. */
 const CARRIED = 12;
@@ -25,6 +24,15 @@ function corrected(text: string, place: number, behind: string): number {
   for (let shift = 0; shift <= outsideBmp; shift += 1)
     if (text.startsWith(behind, place - shift)) return place - shift;
   return place;
+}
+
+/** Where the editor's positions lie in Loro's texts. */
+export interface Places {
+  readonly inLoro: (
+    state: EditorState,
+    position: number,
+  ) => { readonly text: LoroText; readonly offset: number } | undefined;
+  readonly inEditor: (state: EditorState, text: ContainerID, offset: number) => number | undefined;
 }
 
 interface Place {
@@ -50,19 +58,29 @@ const NOBODY: StepOwner = {
   pop: () => undefined,
 };
 
-export class SectionUndo implements UndoBinding {
-  readonly isForeign = isForeign;
+export interface UndoStepsOptions {
+  readonly manager: UndoManager;
+  readonly doc: LoroDoc;
+  readonly places: Places;
+  /** What Loro told the editor, not the author's change. */
+  readonly isForeign: (tr: Transaction) => boolean;
+  readonly owner?: StepOwner;
+}
+
+export class UndoSteps implements UndoBinding {
+  readonly isForeign: (tr: Transaction) => boolean;
   readonly undo: Command;
   readonly redo: Command;
   readonly #doc: LoroDoc;
-  readonly #text: LoroText;
+  readonly #places: Places;
   /** The selection before the change that is being written. */
   #before: Place[] = [];
   #restored: Place[] = [];
 
-  constructor(manager: UndoManager, doc: LoroDoc, text: LoroText, owner: StepOwner = NOBODY) {
+  constructor({ manager, doc, places, isForeign, owner = NOBODY }: UndoStepsOptions) {
     this.#doc = doc;
-    this.#text = text;
+    this.#places = places;
+    this.isForeign = isForeign;
     manager.setOnPush(() => {
       const { value, cursors } = owner.push();
       return {
@@ -86,7 +104,7 @@ export class SectionUndo implements UndoBinding {
         this.remember(state);
         this.#restored = [];
         run();
-        // The view has the text's change by now.
+        // The view has the change by now.
         if (view) this.#select(view.state, view.dispatch.bind(view));
         return true;
       };
@@ -100,26 +118,26 @@ export class SectionUndo implements UndoBinding {
     );
   }
 
-  /** Takes the selection of `state`, while the text still says what `state` says. */
+  /** Takes the selection of `state`, while Loro still says what `state` says. */
   remember(state: EditorState): void {
-    const bare = sectionKey.getState(state)?.bare;
     const { anchor, head } = state.selection;
     this.#before = [anchor, head].flatMap((position) => {
-      const offset = offsetAt(state.doc, position, bare);
-      const cursor = this.#text.getCursor(offset);
-      const end = Math.min(offset + CARRIED, this.#text.length);
-      return cursor ? [{ cursor, behind: this.#text.slice(offset, end) }] : [];
+      const place = this.#places.inLoro(state, position);
+      const cursor = place?.text.getCursor(place.offset);
+      if (!place || !cursor) return [];
+      const end = Math.min(place.offset + CARRIED, place.text.length);
+      return [{ cursor, behind: place.text.slice(place.offset, end) }];
     });
   }
 
-  #select(state: EditorState, dispatch: (tr: EditorState['tr']) => void): void {
-    const bare = sectionKey.getState(state)?.bare;
-    const text = this.#text.toString();
+  #select(state: EditorState, dispatch: (tr: Transaction) => void): void {
     const [anchor, head] = this.#restored.map(({ cursor, behind }) => {
       const place = this.#doc.getCursorPos(cursor);
       if (!place) return undefined;
-      const offset = corrected(text, place.offset, behind);
-      return state.doc.resolve(positionAt(state.doc, offset, bare));
+      const id = cursor.containerId();
+      const offset = corrected(this.#doc.getText(id).toString(), place.offset, behind);
+      const position = this.#places.inEditor(state, id, offset);
+      return position === undefined ? undefined : state.doc.resolve(position);
     });
     if (anchor === undefined || head === undefined) return;
     dispatch(state.tr.setSelection(TextSelection.between(anchor, head)).scrollIntoView());
