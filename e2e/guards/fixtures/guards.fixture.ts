@@ -8,7 +8,10 @@ import { expect, test } from '../../support/test.ts';
 const REMOTE = '192.0.2.1';
 
 const PAGE = '<!doctype html><html lang="en"><title>Guards</title><main><h1>Guards</h1></main>';
-const server = createServer((_request, response) => {
+let timesAsked = 0;
+const server = createServer((request, response) => {
+  // Seen from outside, a navigation that WebKit loses is one that gets no answer.
+  if (request.url === '/lost-once' && ++timesAsked === 1) return;
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
   response.end(PAGE);
 });
@@ -56,6 +59,18 @@ test('passes: pages, data and requests on loopback', async ({ page, request }) =
   expect(local).toEqual(['data', 'blob']);
   expect(fromTest.map((response) => response.status())).toEqual([200, 200]);
   expect(fromNode.map((response) => response.status)).toEqual([200, 200]);
+});
+
+test('passes: a first navigation that WebKit loses is made again', async ({
+  page,
+  browserName,
+}, testInfo) => {
+  const isWebKit = browserName === 'webkit';
+  timesAsked = isWebKit ? 0 : 1;
+  await page.goto(`${origin()}/lost-once`);
+  await expect(page.getByRole('heading', { name: 'Guards' })).toBeVisible();
+  expect(timesAsked).toBe(2);
+  expect(testInfo.annotations).toHaveLength(isWebKit ? 1 : 0);
 });
 
 test('fails: console.error', async ({ page }) => {

@@ -11,6 +11,7 @@ import {
   startNetworkTrap,
 } from '@scholion/test-utils/network';
 import { type ConsoleException, watchConsole } from './console-guard.ts';
+import { repeatLostNavigation } from './lost-navigation.ts';
 
 // A spec's own Node code (a plain fetch, an npm client) bypasses the browser's proxy; this guard
 // stops it in the process itself, from the moment a spec imports this file.
@@ -94,8 +95,15 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  context: async ({ context, consoleExceptions, serviceWorker }, use) => {
+  context: async ({ browserName, context, consoleExceptions, serviceWorker }, use, testInfo) => {
     const guard = watchConsole(context, consoleExceptions);
+    if (browserName === 'webkit') {
+      context.on('page', (page) => {
+        repeatLostNavigation(page, () => {
+          testInfo.annotations.push({ type: 'WebKit lost a navigation', description: page.url() });
+        });
+      });
+    }
     if (!serviceWorker) {
       // Playwright's own `serviceWorkers: 'block'` logs a warning, which the guard would count.
       await context.addInitScript(() => {
