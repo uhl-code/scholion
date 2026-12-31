@@ -121,6 +121,8 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'index.ts': "export { view } from 'react';",
       'uses-core.ts': "export { APP } from '@scholion/core';",
       'worker-url.ts': "export { default } from '@scholion/crypto/argon2id-worker?worker&url';",
+      'storage-worker-url.ts':
+        "export { default } from '@scholion/vault/storage-worker?worker&url';",
       'core-testing.test.ts': "export { APP } from '@scholion/core/testing';",
     },
   },
@@ -151,6 +153,14 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
         "export { VAULT } from '@scholion/vault';",
         'export const WEB = 1;',
       ].join('\n'),
+      'storage-worker-url.ts':
+        "export { default } from '@scholion/vault/storage-worker?worker&url';",
+      'check-worker-url.ts':
+        "export { default } from '@scholion/vault/device-check-worker?worker&url';",
+      'dev/check-worker-url.ts':
+        "export { default } from '@scholion/vault/device-check-worker?worker&url';",
+      'uses-core-testing.ts': "export { APP } from '@scholion/core/testing';",
+      'dev/uses-core-testing.ts': "export { APP } from '@scholion/core/testing';",
       'uses-test-utils.ts': "export { fake } from '@scholion/test-utils';",
       'uses-mcp.ts': "export { MCP } from '@scholion/mcp';",
       'uses-lab.ts': "export { LAB } from '@scholion/lab';",
@@ -164,6 +174,7 @@ const FIXTURE: Readonly<Record<string, FixturePackage>> = {
       'index.ts': "export { APP } from '@scholion/core';\nexport const MCP = 1;",
       'uses-vault.ts': "export { VAULT } from '@scholion/vault';",
       'uses-ui.ts': "export { view } from '@scholion/ui';",
+      'dev/uses-core-testing.ts': "export { APP } from '@scholion/core/testing';",
     },
   },
   e2e: {
@@ -356,8 +367,31 @@ describe('the dependency rules on a fixture workspace', () => {
     expect(reported('packages/crypto/src/argon2id-worker.ts')).toEqual([]);
     expect(reported('apps/web/src/worker-url.ts')).toEqual([]);
     expect(reported('packages/ui/src/worker-url.ts')).toEqual([
-      'argon2id-worker-url-only-in-apps → @scholion/crypto/argon2id-worker?worker&url',
+      'worker-url-only-in-apps → @scholion/crypto/argon2id-worker?worker&url',
     ]);
+  });
+
+  it('M00-09l only an app starts the storage worker, and only a page below /dev/ the one of the checks', () => {
+    expect(reported('apps/web/src/storage-worker-url.ts')).toEqual([]);
+    expect(reported('packages/ui/src/storage-worker-url.ts')).toEqual([
+      'worker-url-only-in-apps → @scholion/vault/storage-worker?worker&url',
+    ]);
+    expect(reported('apps/web/src/dev/check-worker-url.ts')).toEqual([]);
+    expect(reported('apps/web/src/check-worker-url.ts')).toEqual([
+      'check-worker-url-only-below-dev → @scholion/vault/device-check-worker?worker&url',
+    ]);
+  });
+
+  it('M00-09l only a page below /dev/ takes test support into the app', () => {
+    expect(reported('apps/web/src/dev/uses-core-testing.ts')).toEqual([]);
+    for (const file of [
+      'apps/web/src/uses-core-testing.ts',
+      'apps/mcp/src/dev/uses-core-testing.ts',
+    ]) {
+      expect(reported(file), file).toEqual([
+        'not-to-test-support → packages/core/src/testing/index.ts',
+      ]);
+    }
   });
 
   it('M00-03b rejects Node built-ins in core outside its tests', () => {
@@ -574,6 +608,10 @@ describe('the dependency rules on a fixture workspace', () => {
       'packages/crypto/src/uses-argon2id.ts',
       'packages/crypto/src/uses-worker.ts',
       'packages/ui/src/worker-url.ts',
+      'packages/ui/src/storage-worker-url.ts',
+      'apps/web/src/check-worker-url.ts',
+      'apps/mcp/src/dev/uses-core-testing.ts',
+      'apps/web/src/uses-core-testing.ts',
       'apps/web/src/uses-worker.ts',
       'packages/crypto/src/uses-hash-wasm.ts',
       'packages/vault/src/uses-hash-wasm.ts',

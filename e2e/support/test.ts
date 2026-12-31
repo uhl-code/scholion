@@ -37,11 +37,17 @@ interface TestFixtures {
    * the app for each test.
    */
   serviceWorker: boolean;
+  /**
+   * Opens the test's window in a new profile, which goes with the test. Playwright's own windows are
+   * private, and WebKit, like Safari, gives a private window no private file system.
+   */
+  normalWindow: boolean;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   consoleExceptions: [[], { option: true }],
   serviceWorker: [false, { option: true }],
+  normalWindow: [false, { option: true }],
 
   networkTrap: [
     // eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern; the trap has none
@@ -95,7 +101,22 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  context: async ({ browserName, context, consoleExceptions, serviceWorker }, use, testInfo) => {
+  context: async (
+    {
+      context: privateWindow,
+      normalWindow,
+      playwright,
+      browserName,
+      consoleExceptions,
+      serviceWorker,
+    },
+    use,
+    testInfo,
+  ) => {
+    // Playwright gives it the options of the project, the proxy of the network guard included.
+    const context = normalWindow
+      ? await playwright[browserName].launchPersistentContext('')
+      : privateWindow;
     const guard = watchConsole(context, consoleExceptions);
     if (browserName === 'webkit') {
       context.on('page', (page) => {
@@ -113,6 +134,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       });
     }
     await use(context);
+    if (normalWindow) await context.close();
     const report = guard.report();
     if (report.length > 0) throw new Error(report.join('\n'));
   },

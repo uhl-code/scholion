@@ -21,7 +21,12 @@ if (root !== null) {
     document.getElementById('not-loaded')?.classList.remove('appear-late');
   } else {
     const router = createAppRouter({
-      loadGallery: __TEST_AIDS__ ? () => import('./dev/gallery.tsx') : undefined,
+      devPages: __TEST_AIDS__
+        ? {
+            gallery: async () => (await import('./dev/gallery.tsx')).Gallery,
+            storage: async () => (await import('./dev/storage.tsx')).StoragePage,
+          }
+        : undefined,
     });
     await router.load();
     createRoot(root).render(

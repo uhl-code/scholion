@@ -5,10 +5,13 @@
   "license": "MPL-2.0",
   "type": "module",
   "sideEffects": [
-    "./src/storage-worker.ts"
+    "./src/storage-worker.ts",
+    "./src/testing/opfs-worker.ts"
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./device-check": "./src/testing/device-check.ts",
+    "./device-check-worker": "./src/testing/opfs-worker.ts",
     "./storage-worker": "./src/storage-worker.ts",
     "./testing": "./src/testing/index.ts"
   },

@@ -37,18 +37,21 @@ export interface OpfsOptions {
   readonly root?: () => Promise<FileSystemDirectoryHandle>;
   /** How long a call waits for its turn, in milliseconds, before it fails. */
   readonly patience?: number;
+  /** The Web Lock of everybody who uses this root: one for the whole app, except in tests. */
+  readonly lock?: string;
 }
 
 export function createOpfsFS({
   root = () => navigator.storage.getDirectory(),
   // Far more than other windows need, unless one of them hangs.
   patience = 30_000,
+  lock = LOCK,
 }: OpfsOptions = {}): VaultFS {
   const turn = (mode: LockMode) => ({ mode, signal: AbortSignal.timeout(patience) });
   const changing = <T>(step: () => Promise<T>): Promise<T> =>
-    navigator.locks.request(LOCK, turn('exclusive'), step);
+    navigator.locks.request(lock, turn('exclusive'), step);
   const looking = <T>(step: () => Promise<T>): Promise<T> =>
-    navigator.locks.request(LOCK, turn('shared'), step);
+    navigator.locks.request(lock, turn('shared'), step);
 
   async function openFolder(folder: string, create = false): Promise<FileSystemDirectoryHandle> {
     let handle = await root().catch((error: unknown) => {
