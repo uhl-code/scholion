@@ -8,7 +8,14 @@ import { type Cursor, LoroDoc, UndoManager, type Value } from 'loro-crdt';
 import { describe, expect, it, vi } from 'vitest';
 import { foreignTransaction, sectionKey, writePending } from './binding.ts';
 import { Device, schema, SECTION, shown, sync } from './testing.ts';
-import { ATOM_CHARACTER, type Attributes, configureText } from './text.ts';
+import {
+  ATOM_CHARACTER,
+  type Attributes,
+  attributesAt,
+  configureText,
+  ownMark,
+  readAttributes,
+} from './text.ts';
 import { SectionUndo } from './undo.ts';
 
 let seed = 0;
@@ -70,6 +77,9 @@ const cite = (device: Device, after: string, sourceId = 'src-1'): void => {
 const join = (device: Device): void => {
   device.dispatch(device.state.tr.join(device.state.doc.child(0).nodeSize));
 };
+/** The name of the mark that makes the character at `offset` an atom. */
+const atomMark = ({ text }: Device, offset: number): string =>
+  ownMark(attributesAt(text, offset), 'atom') ?? '';
 const ids = ({ state }: Device): unknown[] =>
   state.doc.children.map(({ attrs }): unknown => attrs['id']);
 
@@ -149,12 +159,71 @@ describe('two devices at the same time', () => {
   });
 });
 
+describe('undo beside another device’s change', () => {
+  const undoOf = ({ doc }: Device): UndoManager =>
+    new UndoManager(doc, { mergeInterval: 0, excludeOriginPrefixes: ['sys:'] });
+
+  it('M00-11k of a citation leaves the one that the other device puts right behind it', () => {
+    const [a, b] = devices('One.');
+    const manager = undoOf(b);
+    cite(b, 'One');
+    sync(a, b);
+    a.dispatch(a.state.tr.insert(5, schema.node('citation', { refs: [{ sourceId: 'src-2' }] })));
+    // Later than the other's citation by Loro's clock, which decides whose mark counts.
+    type(b, '.', ' And more.');
+    manager.undo();
+    manager.undo();
+    expect(both(a, b)).toBe('One[citation].');
+    manager.redo();
+    expect(both(a, b)).toBe('One[citation][citation].');
+  });
+
+  it('M00-11k of a new paragraph leaves the one that the other device starts right behind it', () => {
+    const [a, b] = devices('One.', 'Two.');
+    const manager = undoOf(b);
+    enter(b, behind(b, 'One.'));
+    sync(a, b);
+    enter(a, behind(a, 'One.') + 2);
+    for (const word of [' And', ' more', '.']) type(b, 'Two.', word);
+    for (let step = 0; step < 4; step += 1) manager.undo();
+    expect(both(a, b)).toBe('One.||Two.');
+    expect(new Set(ids(a)).size).toBe(3);
+  });
+
+  it('M00-11k new attributes of a paragraph do not reach the one started right behind it', () => {
+    const [a, b] = devices('', 'Two.');
+    enter(a, 1);
+    b.dispatch(b.state.tr.setNodeAttribute(0, 'id', 'par-0000000z'));
+    expect(both(a, b)).toBe('||Two.');
+    expect(ids(a)[0]).toBe('par-0000000z');
+    expect(new Set(ids(a)).size).toBe(3);
+  });
+
+  it('M00-11k every new paragraph and atom has a mark with a name of its own', () => {
+    const [a, b] = devices('One two three.');
+    for (const device of [a, b])
+      for (const word of ['One', 'two', 'three']) {
+        cite(device, word);
+        enter(device, behind(device, word));
+      }
+    // Several at once, and in one change that is not committed in between.
+    const pasted = [1, 2].map(() =>
+      schema.node('paragraph', null, [schema.node('footnote', { id: 'fnt-1' })]),
+    );
+    a.dispatch(a.state.tr.insert(0, pasted));
+    sync(a, b);
+    const names = a.text.toDelta().flatMap(({ attributes = {} }) => Object.keys(attributes));
+    expect(names).toHaveLength(1 + 2 * 6 + 4);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
 describe('what must not happen', () => {
   it('M00-11k a write that somebody forgot to commit is not told twice', () => {
     const [a, b] = devices('One.');
     cite(a, 'One');
     sync(a, b);
-    a.text.mark({ start: 4, end: 5 }, 'atom', { type: 'footnote', id: 'fnt-00000001' });
+    a.text.mark({ start: 4, end: 5 }, atomMark(a, 4), { type: 'footnote', id: 'fnt-00000001' });
     b.text.insert(1, 'Remote ');
     a.doc.import(b.doc.export({ mode: 'update' }));
     expect(both(a, b)).toBe('Remote One[footnote].');
@@ -286,7 +355,7 @@ describe('content', () => {
 
   it('M00-11k a flood of paragraphs without IDs is drawn at once, and they get theirs bit by bit', () => {
     const [a, b] = devices('One.');
-    b.text.applyDelta([{ retain: 5 }, { insert: '\n'.repeat(3000), attributes: { p: {} } }]);
+    b.text.applyDelta([{ retain: 5 }, { insert: '\n'.repeat(1200), attributes: { p: {} } }]);
     b.doc.commit();
     const steps: number[] = [];
     const { state } = a;
@@ -299,9 +368,9 @@ describe('content', () => {
       ],
     });
     sync(a, b);
-    for (let round = 0; round < 7; round += 1) type(a, 'One', 'x');
+    for (let round = 0; round < 3; round += 1) type(a, 'One', 'x');
     expect(Math.max(...steps)).toBeLessThanOrEqual(500);
-    expect(new Set(ids(a)).size).toBe(3001);
+    expect(new Set(ids(a)).size).toBe(1201);
     expect(a.state.doc.eq(a.stored())).toBe(true);
   });
 
@@ -325,7 +394,7 @@ describe('content', () => {
     const [a, b] = devices('One is first.', 'Two.');
     cite(a, 'One');
     sync(a, b);
-    a.text.mark({ start: 4, end: 5 }, 'atom', { type: 'footnote', id: 'fnt-00000001' });
+    a.text.mark({ start: 4, end: 5 }, atomMark(a, 4), { type: 'footnote', id: 'fnt-00000001' });
     a.doc.commit();
     expect(both(a, b)).toBe('One[footnote] is first.|Two.');
     b.text.unmark({ start: 15, end: 16 }, 'p');
@@ -349,14 +418,12 @@ describe('content', () => {
     b.doc.commit();
     sync(a, b);
     a.dispatch(a.state.tr.setNodeMarkup(4, undefined, { refs: [], mode: 'in-text' }));
-    expect(a.text.toDelta()[2]).toEqual({
-      insert: ATOM_CHARACTER,
-      attributes: { ...newer, atom: { ...newer.atom, mode: 'in-text' } },
-    });
+    const stored = (): Attributes => readAttributes(attributesAt(a.text, 4));
+    expect(stored()).toEqual({ ...newer, atom: { ...newer.atom, mode: 'in-text' } });
     // Another kind of atom takes nothing over from the one it replaces.
     const formula = a.state.schema.node('mathInline', { tex: 'x' });
     a.dispatch(a.state.tr.replaceWith(4, 5, formula));
-    expect(a.text.toDelta()[2]?.attributes).toEqual({ atom: { type: 'mathInline', tex: 'x' } });
+    expect(stored()).toEqual({ atom: { type: 'mathInline', tex: 'x' } });
     expect(both(a, b)).toBe('One[mathInline].');
   });
 

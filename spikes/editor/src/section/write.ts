@@ -11,9 +11,13 @@ import {
   type Attributes,
   attributesAt,
   isKnownMark,
+  isMarkOf,
   isRecord,
+  type NameMark,
   offsetAt,
+  ownMark,
   PARAGRAPH,
+  readAttributes,
   type Run,
   runsBetween,
 } from './text.ts';
@@ -38,11 +42,14 @@ const lengthOf = (runs: readonly Run[]): number =>
 const charactersOf = (runs: readonly Run[]): string => runs.map(({ insert }) => insert).join('');
 const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** A paragraph keeps the attributes that this version does not know. */
-const merged = (text: LoroText, offset: number, value: Value): Value => ({
-  ...(attributesAt(text, offset)[PARAGRAPH] as object),
-  ...(value as object),
-});
+/** What Loro gets for the attributes of new characters. */
+const stored = (attributes: Attributes, nameMark: NameMark): Attributes =>
+  Object.fromEntries(
+    Object.entries(attributes).map(([name, value]) => [
+      name === PARAGRAPH || name === ATOM ? nameMark(name) : name,
+      value,
+    ]),
+  );
 const typeOf = (atom: Value | undefined): Value | undefined =>
   isRecord(atom) ? atom['type'] : undefined;
 
@@ -53,13 +60,32 @@ const typeOf = (atom: Value | undefined): Value | undefined =>
 function replaced(text: LoroText, offset: number, was: Run, run: Run): Attributes {
   const type = typeOf(run.attributes[ATOM]);
   if (type === undefined || typeOf(was.attributes[ATOM]) !== type) return run.attributes;
-  const stored = attributesAt(text, offset);
-  const unknown = Object.entries(stored).filter(([key]) => !(key in was.attributes));
+  const { [ATOM]: atom, ...old } = readAttributes(attributesAt(text, offset));
+  const unknown = Object.entries(old).filter(([name]) => !isKnownMark(name));
   return {
     ...Object.fromEntries(unknown),
     ...run.attributes,
-    [ATOM]: { ...(stored[ATOM] as object), ...(run.attributes[ATOM] as object) },
+    [ATOM]: { ...(atom as object), ...(run.attributes[ATOM] as object) },
   };
+}
+
+/** Gives a line feed the attributes of a paragraph, or takes them away; unknown ones stay. */
+function formatParagraph(
+  text: LoroText,
+  offset: number,
+  value: Value | undefined,
+  nameMark: NameMark,
+): void {
+  const range = { start: offset, end: offset + 1 };
+  const before = attributesAt(text, offset);
+  const own = ownMark(before, PARAGRAPH);
+  if (value !== undefined)
+    text.mark(range, own ?? nameMark(PARAGRAPH), {
+      ...(own === undefined ? {} : (before[own] as object)),
+      ...(value as object),
+    });
+  else
+    for (const name of Object.keys(before)) if (isMarkOf(PARAGRAPH, name)) text.unmark(range, name);
 }
 
 /** Gives the characters from `offset` on the attributes of `after`; all but atoms stay the same. */
@@ -68,6 +94,7 @@ function format(
   offset: number,
   before: readonly Run[],
   after: readonly Run[],
+  nameMark: NameMark,
 ): void {
   const old = [...before];
   let position = offset;
@@ -84,13 +111,16 @@ function format(
         if (key === ATOM) {
           text.applyDelta([
             ...(position > 0 ? [{ retain: position }] : []),
-            { insert: run.insert, attributes: replaced(text, position, was, run) },
+            {
+              insert: run.insert,
+              attributes: stored(replaced(text, position, was, run), nameMark),
+            },
             { delete: length },
           ]);
           break;
         }
-        if (value === undefined) text.unmark(range, key);
-        else if (key === PARAGRAPH) text.mark(range, key, merged(text, position, value));
+        if (key === PARAGRAPH) formatParagraph(text, position, value, nameMark);
+        else if (value === undefined) text.unmark(range, key);
         else text.mark(range, key, value);
       }
       position += length;
@@ -117,12 +147,18 @@ function unknownAround(text: LoroText, start: number, end: number): Attributes {
   );
 }
 
-function replace(text: LoroText, before: Node, after: Node, range: Range): void {
+function replace(
+  text: LoroText,
+  before: Node,
+  after: Node,
+  range: Range,
+  nameMark: NameMark,
+): void {
   const offset = offsetAt(before, range.oldStart);
   const old = runsBetween(before, range.oldStart, range.oldEnd);
   const fresh = runsBetween(after, range.newStart, range.newEnd);
   if (charactersOf(old) === charactersOf(fresh)) {
-    format(text, offset, old, fresh);
+    format(text, offset, old, fresh, nameMark);
     return;
   }
   const length = lengthOf(old);
@@ -131,26 +167,27 @@ function replace(text: LoroText, before: Node, after: Node, range: Range): void 
     ...(offset > 0 ? [{ retain: offset }] : []),
     ...fresh.map(({ insert, attributes }) => ({
       insert,
-      attributes: { ...unknown, ...attributes },
+      attributes: { ...unknown, ...stored(attributes, nameMark) },
     })),
     ...(length > 0 ? [{ delete: length }] : []),
   ]);
 }
 
 /** Gives the bare first paragraph its line feed, before anything else is written. */
-export function startParagraph(text: LoroText, doc: Node): void {
+export function startParagraph(text: LoroText, doc: Node, nameMark: NameMark): void {
   const [first] = runsBetween(doc, 0, 1);
-  if (first) text.applyDelta([first]);
+  if (first)
+    text.applyDelta([{ insert: first.insert, attributes: stored(first.attributes, nameMark) }]);
 }
 
 /** Writes what a transaction did; the text and `tr.before` say the same, with no bare paragraph. */
-export function writeTransaction(text: LoroText, tr: Transaction): void {
+export function writeTransaction(text: LoroText, tr: Transaction, nameMark: NameMark): void {
   tr.steps.forEach((step, index) => {
     const before = tr.docs[index] ?? tr.before;
     const after = tr.docs[index + 1] ?? tr.doc;
     const ranges = rangesOf(step.getMap());
     // From the back, so that the offsets in front stay those of `before`.
-    for (const range of ranges.toReversed()) replace(text, before, after, range);
+    for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
     if (ranges.length > 0) return;
     // Marks and attributes: nothing moves.
     const start = before.content.findDiffStart(after.content);
@@ -162,6 +199,7 @@ export function writeTransaction(text: LoroText, tr: Transaction): void {
       offsetAt(before, start),
       runsBetween(before, start, to),
       runsBetween(after, start, to),
+      nameMark,
     );
   });
 }

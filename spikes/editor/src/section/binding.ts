@@ -13,7 +13,16 @@ import type { EditorView } from '@tiptap/pm/view';
 import type { LoroDoc, LoroText } from 'loro-crdt/web';
 import { blockIdsKey } from '../ids.ts';
 import { applyDelta, replaceSection } from './read.ts';
-import { isInStep, offsetAt, positionAt, readSection, type TextDelta } from './text.ts';
+import {
+  attributesAt,
+  isInStep,
+  type NameMark,
+  markNames,
+  offsetAt,
+  positionAt,
+  readSection,
+  type TextDelta,
+} from './text.ts';
 import { startParagraph, writeTransaction } from './write.ts';
 
 /** A local transaction on its way to Loro. The next one links to it until it is written. */
@@ -91,7 +100,7 @@ export function foreignTransaction(
   if (isPending(state)) throw new Error('a change arrived before one not written yet');
   const wasBare = sectionKey.getState(state)?.bare ?? false;
   let { tr } = state;
-  let bare = applyDelta(tr, delta, wasBare);
+  let bare = applyDelta(tr, delta, wasBare, (offset) => attributesAt(text, offset));
   // Not in step: Loro told of several changes at once, and the text is ahead of this one.
   if (bare === undefined || !isInStep(text, tr.doc, bare)) {
     ({ tr } = state);
@@ -113,14 +122,18 @@ export function foreignTransaction(
 const REPAIR = 'sys:ids';
 
 /** Writes the local transactions that `state` has and the text does not. */
-export function writePending({ doc, text }: SectionSource, state: EditorState): void {
+export function writePending(
+  { doc, text }: SectionSource,
+  state: EditorState,
+  nameMark: NameMark = markNames(doc),
+): void {
   const transactions: Pending[] = [];
   for (let one = sectionKey.getState(state)?.pending; one?.isWritten === false;) {
     transactions.unshift(one);
     one = one.earlier;
   }
   const [first] = transactions;
-  if (first?.bare === true) startParagraph(text, first.tr.before);
+  if (first?.bare === true) startParagraph(text, first.tr.before, nameMark);
   for (const { tr } of transactions) {
     // An ID the editor gives out is no step of the author's: undo leaves it where it is.
     const isRepair = tr.getMeta(blockIdsKey) === true;
@@ -128,7 +141,7 @@ export function writePending({ doc, text }: SectionSource, state: EditorState): 
       doc.commit();
       doc.setNextCommitOrigin(REPAIR);
     }
-    writeTransaction(text, tr);
+    writeTransaction(text, tr, nameMark);
     if (isRepair) doc.commit({ origin: REPAIR });
   }
   doc.commit();

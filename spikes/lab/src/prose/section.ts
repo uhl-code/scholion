@@ -16,6 +16,8 @@ import {
   ATOM_CHARACTER,
   type Attributes,
   configureText,
+  markNames,
+  type NameMark,
   PARAGRAPH,
   PARAGRAPH_CHARACTER,
 } from '@scholion/spike-editor/prose';
@@ -139,10 +141,10 @@ const attributesOf = (node: LoroMap): Attributes => {
   return attributes instanceof LoroMap ? (attributes.toJSON() as Attributes) : {};
 };
 
-function runOf(child: LoroMap | LoroText): Run[] {
+function runOf(child: LoroMap | LoroText, nameMark: NameMark): Run[] {
   if (child instanceof LoroMap) {
     const atom = { type: child.get('nodeName') as string, ...attributesOf(child) };
-    return [{ insert: ATOM_CHARACTER, attributes: { [ATOM]: atom } }];
+    return [{ insert: ATOM_CHARACTER, attributes: { [nameMark(ATOM)]: atom } }];
   }
   return child.toDelta().map(({ insert = '', attributes = {} }) => ({
     insert,
@@ -158,15 +160,16 @@ export function sectionAsText(tree: LoroDoc, name: string): { doc: LoroDoc; text
   const doc = new LoroDoc();
   configureText(doc);
   const text = doc.getText(name);
+  const nameMark = markNames(doc);
   text.applyDelta(
     childrenOf(tree.getMap(name)).flatMap((paragraph): Run[] =>
       paragraph instanceof LoroMap
         ? [
             {
               insert: PARAGRAPH_CHARACTER,
-              attributes: { [PARAGRAPH]: attributesOf(paragraph) },
+              attributes: { [nameMark(PARAGRAPH)]: attributesOf(paragraph) },
             },
-            ...childrenOf(paragraph).flatMap(runOf),
+            ...childrenOf(paragraph).flatMap((child) => runOf(child, nameMark)),
           ]
         : [],
     ),
