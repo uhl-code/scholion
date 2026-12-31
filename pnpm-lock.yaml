@@ -770,6 +770,9 @@ importers:
       '@scholion/crypto':
         specifier: workspace:*
         version: link:../crypto
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@vitest/browser-playwright':
         specifier: 'catalog:'
