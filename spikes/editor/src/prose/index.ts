@@ -13,6 +13,8 @@ export {
   ATOM_CHARACTER,
   type Attributes,
   configureText,
+  markNames,
+  type NameMark,
   PARAGRAPH,
   PARAGRAPH_CHARACTER,
 } from '../section/text.ts';

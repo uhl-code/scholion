@@ -6,12 +6,14 @@ import {
   ATOM,
   type Attributes,
   inlineNode,
+  isMarkOf,
   isParagraph,
   isRecord,
   PARAGRAPH,
   PARAGRAPH_CHARACTER,
   paragraphAttrs,
   positionAt,
+  readAttributes,
   runsOf,
   type TextDelta,
 } from './text.ts';
@@ -31,6 +33,8 @@ export function applyDelta(
   tr: Transaction,
   delta: readonly TextDelta[],
   wasBare: boolean,
+  /** What Loro has at a character after the change. */
+  attributesAfter: (offset: number) => Attributes,
 ): boolean | undefined {
   const { schema } = tr.doc.type;
   const paragraph = schema.node('paragraph').type;
@@ -56,7 +60,8 @@ export function applyDelta(
     } else if (deleted !== undefined) {
       tr.delete(at(offset), at(offset + deleted));
     } else {
-      if (attributes && !format(tr, at, offset, retain, attributes)) return undefined;
+      if (attributes && !format(tr, at, offset, retain, attributes, attributesAfter))
+        return undefined;
       offset += retain;
     }
   }
@@ -73,6 +78,7 @@ function format(
   offset: number,
   length: number,
   attributes: Attributes,
+  attributesAfter: (offset: number) => Attributes,
 ): boolean {
   const { schema } = tr.doc.type;
   const paragraph = schema.nodes['paragraph'];
@@ -81,15 +87,17 @@ function format(
     if (mark) {
       if (value === true) tr.addMark(at(offset), at(offset + length), mark.create());
       else tr.removeMark(at(offset), at(offset + length), mark);
-    } else if (key === ATOM) {
+    } else if (isMarkOf(ATOM, key)) {
       return false;
-    } else if (key === PARAGRAPH) {
+    } else if (isMarkOf(PARAGRAPH, key)) {
       for (let index = offset; index < offset + length; index += 1) {
         const pos = at(index + 1) - 1;
         const node = tr.doc.nodeAt(pos);
         if (node?.type === paragraph) {
-          if (!isRecord(value)) return false;
-          tr.setNodeMarkup(pos, undefined, paragraphAttrs(value));
+          // The one that changed may be a neighbour's.
+          const own = readAttributes(attributesAfter(index))[PARAGRAPH];
+          if (!isRecord(own)) return false;
+          tr.setNodeMarkup(pos, undefined, paragraphAttrs(own));
         } else if (tr.doc.textBetween(pos, pos + 1) === PARAGRAPH_CHARACTER) {
           return false;
         }

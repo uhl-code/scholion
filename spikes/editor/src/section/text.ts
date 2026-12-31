@@ -2,16 +2,19 @@
 // lists and texts and loses words when two devices change its shape at once; here the shape is made
 // of characters, which Loro merges one by one:
 //
-// - a paragraph starts with a line feed that carries the mark `p`, the paragraph's attributes; Enter
+// - a paragraph starts with a line feed that carries a mark `p:…`, the paragraph's attributes; Enter
 //   inserts one, joining two paragraphs deletes the second one's;
-// - a citation, footnote or formula is one object replacement character with the mark `atom`;
+// - a citation, footnote or formula is one object replacement character with a mark `atom:…`;
 // - bold and italic are marks of the same name.
 //
 // The mark decides, not the character: a pasted line feed without it is text. And the character
-// decides, too: when one device changes a mark while another inserts something right behind it, Loro
-// extends the mark over the new characters, whatever its `expand` says (section.test.ts). So `p`
-// counts on a line feed only, and an atom's mark is written once, with the atom: one that changes
-// is replaced by a new character, or its neighbour could end up as its copy.
+// decides, too: when one device changes a mark, or takes it away, while another inserts something
+// right behind it, Loro does the same to the new characters, whatever the mark's `expand` says
+// (section.test.ts). Undo of a citation or of Enter is such a case: it takes the mark away before it
+// deletes the character. So every paragraph and atom has a mark with a name of its own, which what
+// happens to its neighbour's does not touch; where a character has several, its own is the newest.
+// A paragraph's mark counts on a line feed only. An atom's is written once, with the atom: one that
+// changes is replaced by a new character, or its neighbour could end up as its copy.
 //
 // Text in front of the first line feed belongs to a paragraph without attributes. It exists while a
 // section is empty, and where an undo took away the line feed another device relied on.
@@ -30,8 +33,29 @@ const TEXT_STYLES = {
   italic: { expand: 'after' },
 } as const;
 
+/** What a mark is about: `atom` for `atom:…`. Loro looks its style up the same way. */
+const kindOf = (name: string): string => name.split(':', 1)[0] ?? name;
+
+export const isMarkOf = (kind: string, name: string): boolean => kindOf(name) === kind;
+
 /** The marks this version writes; of all others it says nothing (write.ts). */
-export const isKnownMark = (name: string): boolean => Object.hasOwn(TEXT_STYLES, name);
+export const isKnownMark = (name: string): boolean => Object.hasOwn(TEXT_STYLES, kindOf(name));
+
+/** Names the mark of a new paragraph or atom. */
+export type NameMark = (kind: string) => string;
+
+/**
+ * Names that no other mark of the document has, a later one sorting behind an earlier one: how much
+ * the device knew when it wrote the mark, and the device.
+ */
+export function markNames(doc: LoroDoc): NameMark {
+  let last = -1;
+  return (kind) => {
+    const known = [...doc.oplogVersion().toJSON().values()].reduce((sum, count) => sum + count, 0);
+    last = Math.max(last + 1, known + doc.getPendingTxnLength());
+    return `${kind}:${last.toString(36).padStart(8, '0')}-${doc.peerId.toString(36)}`;
+  };
+}
 
 /** For every document, the same on every device. */
 export function configureText(doc: LoroDoc): void {
@@ -42,7 +66,28 @@ export function configureText(doc: LoroDoc): void {
 
 export type TextDelta = Delta<string>;
 export type Attributes = Record<string, Value>;
-/** Characters that share their attributes. */
+
+/** The name of a character's own mark of a kind, among those its neighbours left on it. */
+export const ownMark = (stored: Attributes, kind: string): string | undefined =>
+  Object.keys(stored)
+    .filter((name) => kindOf(name) === kind && isRecord(stored[name]))
+    .sort()
+    .at(-1);
+
+/** What Loro has at a character, with its own paragraph's or atom's mark as `p` or `atom`. */
+export function readAttributes(stored: Attributes): Attributes {
+  // As entries: Loro makes the value of a mark called `__proto__` the prototype, left behind here.
+  const attributes = Object.entries(stored).filter(
+    ([name]) => ![PARAGRAPH, ATOM].includes(kindOf(name)),
+  );
+  for (const kind of [PARAGRAPH, ATOM]) {
+    const name = ownMark(stored, kind);
+    if (name !== undefined) attributes.push([kind, stored[name] ?? null]);
+  }
+  return Object.fromEntries(attributes);
+}
+
+/** Characters that share their attributes, a paragraph's as `p` and an atom's as `atom`. */
 export interface Run {
   readonly insert: string;
   readonly attributes: Attributes;
@@ -58,8 +103,7 @@ export const isAtom = ({ insert, attributes }: Run): boolean =>
 
 /** Splits the run of a delta so that every paragraph and every atom is a run of its own. */
 export function* runsOf(insert: string, told: Attributes = {}): Generator<Run> {
-  // Loro makes the value of a mark called `__proto__` the prototype. Left behind, it hides nothing.
-  const attributes: Attributes = Object.fromEntries(Object.entries(told));
+  const attributes = readAttributes(told);
   const special = [
     ...(isRecord(attributes[PARAGRAPH]) ? [PARAGRAPH_CHARACTER] : []),
     ...(isRecord(attributes[ATOM]) ? [ATOM_CHARACTER] : []),
