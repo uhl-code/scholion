@@ -8,10 +8,10 @@ export {
 } from './editor.ts';
 export { type CitationRef, proseSchema } from './schema.ts';
 export type { JSONContent } from '@tiptap/core';
+export type { Attributes } from '../section/lines.ts';
 export {
   ATOM,
   ATOM_CHARACTER,
-  type Attributes,
   configureText,
   markNames,
   type NameMark,

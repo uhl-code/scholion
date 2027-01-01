@@ -84,7 +84,7 @@ async function plainEditor(doc: LoroDoc, manager?: UndoManager): Promise<EditorV
       plugins: [
         LoroSyncPlugin({ doc: bindingDoc(doc), containerId }),
         ...(manager ? [LoroUndoPlugin({ doc, undoManager: manager })] : []),
-        blockIds((bytes) => crypto.getRandomValues(bytes), 'paragraph', 'par'),
+        blockIds((bytes) => crypto.getRandomValues(bytes), { paragraph: 'par' }),
       ],
     }),
   });

@@ -24,7 +24,7 @@ export const isForeign = (tr: Transaction): boolean => tr.getMeta(sketchKey) !==
 
 /** IDs for blocks the author makes, all at once: the binding finds blocks by them. */
 export const sketchIds = (random: RandomBytes): Plugin =>
-  blockIds(random, 'item', 'blk', (tr) => !isForeign(tr), true);
+  blockIds(random, { item: 'blk' }, (tr) => !isForeign(tr), true);
 
 interface Place {
   readonly id: string;

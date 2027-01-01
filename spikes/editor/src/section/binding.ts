@@ -12,15 +12,8 @@ import { blockIdsKey } from '../ids.ts';
 import { type BindingState, bindingPlugin, type LoroBinding } from '../loro-binding.ts';
 import type { Places } from '../undo-steps.ts';
 import { applyDelta, replaceSection } from './read.ts';
-import {
-  attributesAt,
-  isInStep,
-  markNames,
-  offsetAt,
-  positionAt,
-  readSection,
-  type TextDelta,
-} from './text.ts';
+import { offsetAt, positionAt } from './lines.ts';
+import { attributesAt, isInStep, markNames, readSection, type TextDelta } from './text.ts';
 import { startParagraph, writeTransaction } from './write.ts';
 
 /** What the editor has to know about the section beside its document. */

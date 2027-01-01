@@ -3,13 +3,22 @@
 // Loro holds, and no character disappears that nobody deleted.
 import * as fc from 'fast-check';
 import { toggleMark } from '@tiptap/pm/commands';
-import { Fragment, type Node, Slice } from '@tiptap/pm/model';
+import { Fragment, Slice } from '@tiptap/pm/model';
 import { type EditorState, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { LoroDoc, UndoManager } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
-import type { CitationRef } from '../prose/schema.ts';
 import { sync } from '../testing/bound-device.ts';
-import { Device, schema, shown } from './testing.ts';
+import {
+  caretAt,
+  check,
+  Device,
+  expectLetters,
+  Letters,
+  lettersOf,
+  ORIGIN,
+  schema,
+  shown,
+} from './testing.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
 const TIMEOUT_MS = RUNS * 60;
@@ -54,47 +63,6 @@ const undoStep = fc.oneof(
   { weight: 1, arbitrary: fc.constant('sync' as const) },
 );
 const steps = { minLength: 1, maxLength: 24, size: 'max' as const };
-
-/**
- * Letters nobody types twice, so that each can be followed: one from each device's own range. Those
- * from 0x20000 on take two places in the text.
- */
-class Letters {
-  #next: number;
-  readonly deleted: Set<string>;
-  typed: string[] = [];
-  constructor(first: number, deleted: Set<string>) {
-    this.#next = first;
-    this.deleted = deleted;
-  }
-  take(length: number): string {
-    let letters = '';
-    for (let index = 0; index < length; index += 1) {
-      const letter = String.fromCodePoint(this.#next);
-      this.#next += 1;
-      this.typed.push(letter);
-      letters += letter;
-    }
-    return letters;
-  }
-}
-
-/** Every letter between two positions; a citation has one in its source. */
-const lettersOf = (doc: Node, from = 0, to = doc.content.size): string =>
-  doc.textBetween(from, to, '', ({ attrs }) =>
-    typeof attrs['tex'] === 'string'
-      ? attrs['tex']
-      : ((attrs['refs'] as CitationRef[])[0]?.sourceId ?? ''),
-  );
-
-/** A place for the caret, which no browser puts inside a character. */
-function caretAt({ doc }: EditorState, seed: number): number {
-  const { from } = TextSelection.near(doc.resolve(seed % (doc.content.size + 1)));
-  const isInside = /^[\uDC00-\uDFFF]/.test(
-    doc.textBetween(from, Math.min(from + 1, doc.content.size)),
-  );
-  return isInside ? from - 1 : from;
-}
 
 function transactionFor(state: EditorState, one: Edit, letters: Letters): Transaction | undefined {
   const from = caretAt(state, one.at);
@@ -155,17 +123,6 @@ function transactionFor(state: EditorState, one: Edit, letters: Letters): Transa
   }
 }
 
-/** Every letter of `letters` that nobody deleted stands in the section. */
-function expectLetters(doc: Node, letters: readonly Letters[]): void {
-  const left = lettersOf(doc);
-  for (const { typed, deleted } of letters)
-    for (const letter of [...ORIGIN, ...typed])
-      if (!deleted.has(letter)) expect(left.includes(letter), `${letter} of ${left}`).toBe(true);
-}
-
-/** What stands in the section before either device writes. */
-const ORIGIN = ['a', 'b', 'c', 'd', 'e', 'f'];
-
 /** Loro panics in undo after characters that take two places (M00-10d), so there are none then. */
 function start(isUndone: boolean): { devices: [Device, Device]; letters: [Letters, Letters] } {
   let seed = 0;
@@ -188,11 +145,6 @@ function start(isUndone: boolean): { devices: [Device, Device]; letters: [Letter
     devices: [device(1n), device(2n)],
     letters: [new Letters(0x4e00, deleted), new Letters(isUndone ? 0x6e00 : 0x20000, deleted)],
   };
-}
-
-function check(device: Device, note: string): void {
-  device.state.doc.check();
-  expect(device.state.doc.toJSON(), note).toEqual(device.stored().toJSON());
 }
 
 describe('a section as one Loro text', () => {

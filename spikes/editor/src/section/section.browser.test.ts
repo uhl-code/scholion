@@ -18,7 +18,9 @@ import {
   sync,
   undo,
 } from '../prose/testing.ts';
-import { type Attributes, configureText, readSection } from './text.ts';
+import type { Attributes } from './lines.ts';
+import { said } from './testing.ts';
+import { configureText, readSection } from './text.ts';
 import { sectionSchema } from './schema.ts';
 import '../prose/prose.css';
 
@@ -66,7 +68,7 @@ const opened = new WeakMap<ProseEditor, LoroDoc>();
 function both(prose: ProseEditor): string {
   const doc = opened.get(prose);
   const stored = readSection(sectionSchema(), doc?.getText(SECTION).toDelta() ?? []).doc;
-  expect(prose.editor.state.doc.toJSON()).toEqual(stored.toJSON());
+  expect(said(prose.editor.state.doc)).toEqual(said(stored));
   return shown(prose);
 }
 

@@ -14,6 +14,7 @@ import { CompositionGate } from '../composition.ts';
 import { keysEndFocusWindow } from '../focus-window.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
 import { isForeign, sectionBinding, sectionPlaces } from '../section/binding.ts';
+import { blockExtensions, blockKeys, blockPlugins, blockSchema } from '../section/blocks.ts';
 import { paragraphIds } from '../section/ids.ts';
 import { sectionExtensions, sectionSchema } from '../section/schema.ts';
 import { configureText, readSection } from '../section/text.ts';
@@ -23,11 +24,18 @@ import { ProseHistory } from './history.ts';
 import { keepLaidOut } from './laid-out.ts';
 import { proseExtensions } from './schema.ts';
 
+interface TextSource {
+  readonly doc: LoroDoc;
+  readonly text: LoroText;
+  readonly blocks?: boolean;
+}
+
 /** What the editor shows: a section stored in Loro, or JSON that no binding writes anywhere. */
 export type ProseSource =
   | { readonly doc: LoroDoc; readonly containerId: ContainerID }
   // One Loro text for the whole section and a binding of our own (section/, M00-11k).
-  | { readonly doc: LoroDoc; readonly text: LoroText }
+  // With `blocks`, lists, quotes, theorems, figures and tables beside paragraphs (M00-11m).
+  | TextSource
   | { readonly content: JSONContent };
 
 export interface ProseEditorOptions {
@@ -73,7 +81,7 @@ interface Binding {
   readonly content: JSONContent;
   readonly history: ProseHistory | undefined;
   readonly plugins: Plugin[];
-  readonly ids: (random: RandomBytes) => Plugin;
+  readonly repairs: (random: RandomBytes) => Plugin[];
   /** Before the editor is destroyed: loro-prosemirror leaves its subscription to Loro behind. */
   readonly unsubscribe: (state: EditorState) => void;
   /** After it: an undo manager records every commit until it is freed. */
@@ -82,7 +90,7 @@ interface Binding {
 
 const UNBOUND: Omit<Binding, 'content'> = {
   extensions: proseExtensions,
-  ids: (random) => blockIds(random, 'paragraph', 'par'),
+  repairs: (random) => [blockIds(random, { paragraph: 'par' })],
   history: undefined,
   plugins: [],
   unsubscribe: () => undefined,
@@ -113,7 +121,7 @@ function bind({ source, anchors, onBroken }: ProseEditorOptions): Binding {
 }
 
 function bindText(
-  { doc, text }: { readonly doc: LoroDoc; readonly text: LoroText },
+  { doc, text, blocks = false }: TextSource,
   onBroken?: (error: unknown) => void,
 ): Binding {
   configureText(doc);
@@ -125,12 +133,16 @@ function bindText(
   );
   return {
     ...UNBOUND,
-    extensions: sectionExtensions,
-    content: readSection(sectionSchema(), text.toDelta()).doc.toJSON() as JSONContent,
+    extensions: blocks ? blockExtensions : sectionExtensions,
+    content: readSection(
+      blocks ? blockSchema() : sectionSchema(),
+      text.toDelta(),
+    ).doc.toJSON() as JSONContent,
     history,
     plugins: [
       keymap({ 'Mod-z': history.undo, 'Mod-Shift-z': history.redo }),
       history.plugin(),
+      ...(blocks ? [blockKeys()] : []),
       sectionBinding({
         doc,
         text,
@@ -140,7 +152,7 @@ function bindText(
         },
       }),
     ],
-    ids: paragraphIds,
+    repairs: blocks ? blockPlugins : (random) => [paragraphIds(random)],
     free: () => {
       history.free();
     },
@@ -166,7 +178,7 @@ export function createProseEditor(options: ProseEditorOptions): ProseEditor {
       keysEndFocusWindow(),
       ...gate.plugins(),
       ...binding.plugins,
-      binding.ids(options.random),
+      ...binding.repairs(options.random),
       keepLaidOut(),
     ],
   });
