@@ -4,7 +4,6 @@
 // twice only where both devices took it out of its block.
 import * as fc from 'fast-check';
 import type { Node } from '@tiptap/pm/model';
-import type { Command } from '@tiptap/pm/state';
 import { LoroDoc } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
 import { enter, indent, joinBackward, joinForward, moveDown, moveUp, outdent } from '../edits.ts';
@@ -163,7 +162,7 @@ class Writer {
         return;
       }
       default: {
-        const command: Command = { ...STRUCTURE, ...SHAPE }[one.kind];
+        const command = { ...STRUCTURE, ...SHAPE }[one.kind];
         const place = { enter: offset, joinBackward: 0, joinForward: text.length } as const;
         device.run(id, one.kind in place ? place[one.kind as keyof typeof SHAPE] : 0, command);
       }

@@ -1,5 +1,5 @@
 // Devices for the tests of the sketch tree (M00-11l).
-import type { Node, Schema } from '@tiptap/pm/model';
+import type { Node } from '@tiptap/pm/model';
 import { type Command, EditorState, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { UndoManager, type LoroDoc } from 'loro-crdt';
 import { collapsePlugin } from '../collapse.ts';
@@ -12,7 +12,7 @@ import { positionOf, sketchIds, sketchOf } from './binding.ts';
 import { SketchTree } from './tree.ts';
 
 export const SKETCH = 'sketch:sec-0000000a';
-export const schema: Schema = sketchSchema();
+export const schema = sketchSchema();
 
 /** The outline as one line: `one(two, three), four`. */
 export function shown(doc: Node): string {

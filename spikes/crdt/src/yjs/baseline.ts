@@ -54,7 +54,7 @@ export interface YjsFiles {
 function versionBytes(doc: Y.Doc): number {
   let bytes = 0;
   for (const record of doc.getMap('snapshots').values()) {
-    const frontiers: unknown =
+    const frontiers =
       record !== null && typeof record === 'object' && 'frontiers' in record
         ? record.frontiers
         : undefined;

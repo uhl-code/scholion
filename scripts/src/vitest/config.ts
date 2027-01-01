@@ -10,7 +10,6 @@ import {
   guardNodeNetwork,
   startBrowserNetworkGuard,
 } from '@scholion/test-utils/network';
-import type { FastCheckSettings } from '@scholion/test-utils/vitest-settings';
 import tailwindcss from '@tailwindcss/vite';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
@@ -23,7 +22,7 @@ import { fastCheckSettings, fixtureRun, propertyTimeout } from './settings.ts';
 const setupFile = (name: string): string =>
   fileURLToPath(new URL(`../../../packages/test-utils/src/vitest/${name}`, import.meta.url));
 
-const fastCheck: FastCheckSettings = fastCheckSettings(process.env);
+const fastCheck = fastCheckSettings(process.env);
 // SCHOLION_VITEST_FIXTURES=1 runs the fixture files of the guards' self-tests instead of the tests.
 const kind = fixtureRun(process.env) ? 'fixtures' : 'tests';
 const files = (project: ProjectName): { include: string[]; exclude: string[] } =>

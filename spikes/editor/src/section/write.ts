@@ -84,7 +84,7 @@ function placeOf(
 ): Value | undefined {
   if (!Array.isArray(stored) || !Array.isArray(was) || !Array.isArray(is)) return is;
   let next = 0;
-  const place = is.map((entry: Value, index) => {
+  const place = is.map((entry, index) => {
     // One the change made, such as the second part of a group: the next that says the same.
     const old = before[index] ?? was.findIndex((said, at) => at >= next && isSame(said, entry));
     next = Math.max(next, old + 1);

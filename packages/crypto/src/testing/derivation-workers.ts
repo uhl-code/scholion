@@ -5,7 +5,7 @@ import type { StartWorker } from '../passphrase-key.ts';
 import type { Bytes } from '../result.ts';
 
 /** Argon2id itself, for vectors and where its time does not matter. */
-export const argon2idHere: StartWorker = standIn(({ passphrase, parameters }) =>
+export const argon2idHere = standIn(({ passphrase, parameters }) =>
   stretch(passphrase, parameters),
 );
 
@@ -13,7 +13,7 @@ export const argon2idHere: StartWorker = standIn(({ passphrase, parameters }) =>
  * A key that depends on the passphrase alone. So a test that changes the parameters shows whether
  * anything but another derivation notices it.
  */
-export const parametersIgnored: StartWorker = standIn(
+export const parametersIgnored = standIn(
   async ({ passphrase }) => new Uint8Array(await crypto.subtle.digest('SHA-256', passphrase)),
 );
 

@@ -19,7 +19,7 @@ import {
   touch,
 } from './testing/ime.ts';
 import { idOf, outline, sketch as sketchOf } from './testing/sketch.ts';
-import { inMap, inTree, type SourceOf, SOURCES } from './testing/sources.ts';
+import { inMap, inTree, SOURCES } from './testing/sources.ts';
 import { findBlock } from './zoom.ts';
 import './outliner.css';
 
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 /** How the sketches of a test are stored. */
-let sourceOf: SourceOf = inMap;
+let sourceOf = inMap;
 
 async function mount(doc: LoroDoc): Promise<SketchEditor> {
   const element = document.createElement('div');

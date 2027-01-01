@@ -214,7 +214,7 @@ function edited(device: Device, one: Edit, letters: Letters): void {
       break;
     }
     default: {
-      const command: Command = { ...SHAPES, ...DELETES }[one.kind];
+      const command = { ...SHAPES, ...DELETES }[one.kind];
       if (!device.run(command, from, to)) return;
     }
   }
