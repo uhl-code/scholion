@@ -62,7 +62,7 @@
         "$TURBO_ROOT$/.github/workflows/**"
       ],
       "env": ["CI", "SCHOLION_WEBKIT"],
-      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
+      "passThroughEnv": ["GALLIUM_DRIVER", "PLAYWRIGHT_BROWSERS_PATH"],
       "outputs": []
     },
     "test:prop": {
@@ -91,7 +91,7 @@
         "$TURBO_ROOT$/pnpm-lock.yaml"
       ],
       "env": ["CI", "SCHOLION_WEBKIT"],
-      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
+      "passThroughEnv": ["GALLIUM_DRIVER", "PLAYWRIGHT_BROWSERS_PATH"],
       "outputs": []
     },
     "@scholion/scripts#test": {
