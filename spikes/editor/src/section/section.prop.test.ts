@@ -11,6 +11,7 @@ import { sync } from '../testing/bound-device.ts';
 import {
   caretAt,
   check,
+  Deleted,
   Device,
   expectLetters,
   Letters,
@@ -140,7 +141,7 @@ function start(isUndone: boolean): { devices: [Device, Device]; letters: [Letter
     doc.import(snapshot);
     return new Device(doc, random);
   };
-  const deleted = new Set<string>();
+  const deleted = new Deleted();
   return {
     devices: [device(1n), device(2n)],
     letters: [new Letters(0x4e00, deleted), new Letters(isUndone ? 0x6e00 : 0x20000, deleted)],
