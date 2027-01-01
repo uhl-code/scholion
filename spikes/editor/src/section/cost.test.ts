@@ -1,21 +1,26 @@
 // What a change of the author writes beside the words (M00-11m). Every line says again what stands
 // around it, and a file can say a lot of hundreds of lines in a few bytes: to write all of that again
 // would make an update of many megabytes out of one key.
-import { lift } from '@tiptap/pm/commands';
+import { deleteSelection, lift } from '@tiptap/pm/commands';
+import type { Node } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
 import {
   at,
   both,
   bytesOf,
   devices,
+  enter,
   type Line,
   merge,
   node,
+  quote,
+  raise,
+  run,
   type,
   valuesOf,
 } from './blocks-testing.ts';
 import type { Attributes } from './lines.ts';
-import { type Device, outlined } from './testing.ts';
+import { BLOCKS, type Device, outlined } from './testing.ts';
 
 const QUOTE = { type: 'blockquote', id: 'par-0000000q' };
 const ITEM = { type: 'bulletList', id: 'par-0000000q' };
@@ -139,11 +144,11 @@ describe('a change that would write a lot', () => {
   });
 
   it('M00-11m is refused where the place has moved by what else it does', () => {
-    const [a, b] = devices(['two', { in: [QUOTE] }], 'one', many(100, QUOTE));
+    const [a, b] = devices('zero', ['two', { in: [QUOTE] }], 'one', many(100, QUOTE));
     const from = at(a, 'one') - 1;
     const { tr } = a.state;
-    a.dispatch(tr.delete(from, from + 'one'.length + 2).insertText('my '.repeat(99), 2));
-    expect(both(a, b)).toContain('| one |');
+    a.dispatch(tr.delete(from, from + 'one'.length + 2).insertText('my '.repeat(99), 1));
+    expect(both(a, b)).toMatch(/^zero .*\| one \|/);
   });
 
   it('M00-11m is refused where a lot is pasted into groups that say a lot', () => {
@@ -158,6 +163,17 @@ describe('a change that would write a lot', () => {
       const before = outlined(a.state.doc);
       a.dispatch(a.state.tr.insert(at(a, text) - 1, words));
       expect(both(a, b) === before).toBe(text === 'one');
+    }
+  });
+
+  it('M00-11m is refused where an item is split and all that stands in it would get a new name', () => {
+    for (const [line, isDone] of [
+      [many(100, ITEM), false],
+      [many(2, ITEM), true],
+    ] as const) {
+      const [a, b] = devices(['one', { in: [ITEM] }], line, 'two');
+      run(a, enter, 'ne');
+      expect(both(a, b).includes('listItem(o), listItem(ne, ')).toBe(isDone);
     }
   });
 
@@ -199,6 +215,115 @@ describe('a change that would write a lot', () => {
       both(a, b);
       expect(b.state.doc.firstChild?.attrs['kind']).toBe(kind);
     }
+  });
+});
+
+describe('a long list', () => {
+  it('M00-11m is taken apart in one go, and each line written once', () => {
+    const items = Array.from({ length: 300 }, (_, index): Line => {
+      const id = `par-00000${String(index + 100)}`;
+      return [`item${String(index)}`, { id: id.replace('00000', '0000p'), in: [{ ...ITEM, id }] }];
+    });
+    const [a, b] = devices(...items);
+    const size = a.state.doc.content.size;
+    expect(
+      bytesOf(a, () => {
+        a.run(raise, 3, size - 3);
+      }),
+    ).toBeLessThan(30_000);
+    expect(both(a, b)).toBe(items.map(([text]) => text).join(' | '));
+  });
+});
+
+describe('a selection', () => {
+  const inR = { ...QUOTE, id: 'par-0000000r' };
+  const cases: [Line, boolean][] = [
+    [many(100, QUOTE), false],
+    [many(2, QUOTE), true],
+  ];
+
+  it('M00-11m is not deleted where that brings a quote next to another of its name', () => {
+    for (const [line, isDone] of cases) {
+      const [a, b] = devices(['two', { in: [QUOTE] }], ['one', { in: [inR] }], line);
+      const before = outlined(a.state.doc);
+      a.run(deleteSelection, at(a, 'two') + 1, at(a, 'one') + 1);
+      expect(both(a, b)).toBe(isDone ? 'blockquote(tne) | blockquote(, )' : before);
+    }
+  });
+
+  it('M00-11m is not deleted where that opens such a quote', () => {
+    for (const [line, isDone] of cases) {
+      const [a, b] = devices(['two', { in: [QUOTE] }], 'one', ['more', { in: [QUOTE] }], line);
+      const before = outlined(a.state.doc);
+      a.dispatch(a.state.tr.delete(at(a, 'one') - 1, at(a, 'more') + 2));
+      expect(both(a, b)).toBe(isDone ? 'blockquote(two) | blockquote(re, , )' : before);
+    }
+  });
+
+  it('M00-11m of a few lines that say far too much is not put in a quote, but one can be split', () => {
+    const value = { future: 'x'.repeat(1_500_000) };
+    const [a, b] = devices(['one', value], ['two', value], ['three', value]);
+    const before = outlined(a.state.doc);
+    a.run(quote, 1, a.state.doc.content.size - 1);
+    expect(both(a, b)).toBe(before);
+    run(a, enter, 'ne');
+    expect(both(a, b)).toBe('o | ne | two | three');
+  });
+});
+
+describe('a table', () => {
+  const par = (text: string): Node => node('paragraph').create(null, BLOCKS.schema.text(text));
+  const cellOf = (spans: Attributes, ...inside: Node[]): Node =>
+    node('tableCell').create(spans, inside);
+  const tableOf = (...rows: Node[][]): Node =>
+    node('table').create(
+      null,
+      rows.map((cells) => node('tableRow').create(null, cells)),
+    );
+
+  it('M00-11m without a cell goes, also where the gaps of the one around it are not filled', () => {
+    const [a, b] = devices('one');
+    const wide = tableOf(
+      [cellOf({}, tableOf([])), cellOf({ colspan: 39, rowspan: 2 }, par('two'))],
+      [cellOf({ colspan: 40 }, par('three'))],
+    );
+    let inside = wide;
+    for (let depth = 0; depth < 3; depth += 1)
+      inside = node('theorem').create({ kind: 'k'.repeat(4800) }, inside);
+    a.dispatch(a.state.tr.insert(a.state.doc.content.size, inside));
+    expect(both(a, b)).toBe(
+      'one | theorem(theorem(theorem(table(tableRow(tableCell(), tableCell(two)), tableRow(tableCell(three))))))',
+    );
+  });
+
+  it('M00-11m without a cell lets the lists around it become one, if that is no lot to write', () => {
+    for (const [count, isDone] of [
+      [100, false],
+      [2, true],
+    ] as const) {
+      const [a, b] = devices(['two', { in: [ITEM] }], 'one', many(count, ITEM));
+      const before = outlined(a.state.doc);
+      const from = at(a, 'one') - 1;
+      a.dispatch(a.state.tr.replaceWith(from, from + 'one'.length + 2, tableOf([])));
+      expect(both(a, b)).toBe(isDone ? 'bulletList(listItem(two), listItem(, ))' : before);
+    }
+  });
+
+  it('M00-11m in a cell of another loses its empty rows, and so does the one around it', () => {
+    const [a, b] = devices('one');
+    const inner = tableOf([cellOf({ rowspan: 2 }, par('a'))], []);
+    const outer = tableOf(
+      [cellOf({ rowspan: 2 }, inner), cellOf({ rowspan: 2 }, par('b'))],
+      [],
+      [cellOf({}, par('c')), cellOf({}, par('d'))],
+    );
+    a.dispatch(a.state.tr.insert(a.state.doc.content.size, outer));
+    expect(both(a, b)).toBe(
+      'one | table(tableRow(tableCell(table(tableRow(tableCell(a)))), tableCell(b)), tableRow(tableCell(c), tableCell(d)))',
+    );
+    a.state.doc.descendants(({ attrs }) => {
+      expect(attrs['rowspan'] ?? 1).toBe(1);
+    });
   });
 });
 

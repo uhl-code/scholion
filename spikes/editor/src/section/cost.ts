@@ -9,8 +9,8 @@ import { isOneByName } from './neighbours.ts';
 
 /** Characters; ten thousand paragraphs in a quote say less. */
 const MAX_WRITTEN = 2_000_000;
-/** What a line counts at most, so that a few can always be written, whatever a file says of them. */
-const MAX_OF_LINE = 100_000;
+/** So many lines can always be written, or one that says more than that could not be split. */
+const FEW = 2;
 
 type Range = readonly [from: number, to: number];
 
@@ -30,28 +30,38 @@ function reachesOf(tr: Transaction): Range[] {
   });
 }
 
-/** The group behind a place that needs another name now (ids.ts). */
-function renamedAt(doc: Node, place: number): Range | undefined {
-  const { nodeBefore: node, nodeAfter: next } = doc.resolve(place);
-  return next !== null && isOneByName(node, next) ? [place, place + next.nodeSize] : undefined;
+/** The end of what a change began: the rest of a block that was split gets a new name, too. */
+function endOf(doc: Node, [from, to]: Range): number {
+  const $to = doc.resolve(to);
+  let end = to;
+  for (let { depth } = $to; depth > 0 && $to.before(depth) >= from; depth -= 1)
+    end = $to.after(depth);
+  return end;
+}
+
+/** The groups that need another name once a change ends here (ids.ts), as their neighbour has it. */
+function renamedAt(doc: Node, end: number): Range[] {
+  const renamed: Range[] = [];
+  for (let $end = doc.resolve(end); ; $end = doc.resolve($end.after())) {
+    const { nodeBefore: node, nodeAfter: next, pos } = $end;
+    if (next !== null && isOneByName(node, next)) renamed.push([pos, pos + next.nodeSize]);
+    if ($end.depth === 0) return renamed;
+  }
 }
 
 /** Whether a change writes little enough; what it deletes and the words in a line cost nothing. */
 export function isAffordable(tr: Transaction): boolean {
-  let left = MAX_WRITTEN;
-  const count = ([from, to]: Range): void => {
-    tr.doc.nodesBetween(from, to, (node, pos) => {
-      if (left < 0) return false;
-      if (!node.isTextblock) return true;
-      const size = Math.max(Number(node.attrs['weight']), sizeOf(lineValue(tr.doc, pos)));
-      left -= Math.min(size, MAX_OF_LINE);
-      return false;
-    });
-  };
+  let [left, lines] = [MAX_WRITTEN, 0];
   for (const [from, to] of reachesOf(tr)) {
-    count([from, to]);
-    const renamed = renamedAt(tr.doc, to);
-    if (renamed) count(renamed);
+    const end = endOf(tr.doc, [from, to]);
+    for (const range of [[from, end] as const, ...renamedAt(tr.doc, to)])
+      tr.doc.nodesBetween(...range, (node, pos) => {
+        if (left < 0 && lines > FEW) return false;
+        if (!node.isTextblock) return true;
+        lines += 1;
+        left -= Math.max(Number(node.attrs['weight']), sizeOf(lineValue(tr.doc, pos)));
+        return false;
+      });
   }
-  return left >= 0;
+  return left >= 0 || lines <= FEW;
 }
