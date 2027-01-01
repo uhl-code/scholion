@@ -1,6 +1,6 @@
 # Interaction patterns
 
-`Mod` = Ctrl on Windows/Linux, Cmd on macOS/iPadOS. All shortcuts are customizable (Settings → Keyboard) and listed in the shortcut sheet (Mod+/). Shortcuts must not collide with platform text-editing shortcuts or screen-reader keys; browser-reserved combinations (Mod+T, Mod+W, Mod+N, Mod+Shift+V) are never used.
+`Mod` = Ctrl on Windows/Linux, Cmd on macOS/iPadOS. All shortcuts are customizable (Settings → Keyboard) and listed in the shortcut sheet (Mod+/). Shortcuts must not collide with platform text-editing shortcuts or screen-reader keys ([exceptions in the sketch](#sketch)); browser-reserved combinations (Mod+T, Mod+W, Mod+N, Mod+Shift+V) are never used.
 
 ## Keyboard map
 
@@ -49,6 +49,8 @@
 | `[?]` `[!]` `[+]` `[-]` `[>]` `[=]` `[e]` `["]` `[$]` `[ ]` `[~]` + Space at block start | Set block type (same markers as the project files); `? ` alone also makes a question |
 | `;;` | Text snippet picker |
 | Mod+Shift+↑/↓ | Extend block selection |
+
+The arrow keys with Mod, Alt and Mod+Shift are exceptions from the rule above, kept in M00-11j: in text fields, Cmd+↑/↓ goes to the start and the end on macOS and iPadOS, and Ctrl+↑/↓ (Option+↑/↓ on macOS) goes from paragraph to paragraph. In an outline, moving and folding blocks is the more frequent wish, and ↑/↓ alone go from block to block. In the text view these keys stay the platform's.
 
 ### Text
 
@@ -147,4 +149,4 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 
 - No input rules or autocorrections fire during IME composition (CJK, Korean, dictation); they run after `compositionend`. A button of the accessory bar or a swipe keeps the word being composed ([editor.md](../tech/editor.md#input-methods)).
 - Smart typography never changes text inside code, math or URLs.
-- Perceived latency: visual response to any keystroke < 16 ms; structural operations < 100 ms; anything slower shows progress inline.
+- Perceived latency: the editor adds at most 8 ms to what the browser needs for a keystroke ([quality.md](../tech/quality.md#performance-budgets)); structural operations < 100 ms; anything slower shows progress inline.

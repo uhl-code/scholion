@@ -1,7 +1,7 @@
 # ADR-0004: Editor — ProseMirror via Tiptap; outliner approach
 
-- **Status:** Proposed (confirm in M00 spike)
-- **Date:** 2026-11-25
+- **Status:** Accepted (M00-11j)
+- **Date:** proposed 2026-11-25, accepted 2027-01-01
 - **Related:** [../tech/editor.md](../tech/editor.md), SKZ-*, TXT-*
 
 ## Context
@@ -11,8 +11,24 @@ The app needs an outliner (sketch) and an academic prose editor with footnotes, 
 ## Decision
 
 - ProseMirror as engine, used through Tiptap 3 with **only MIT-licensed packages**; paid cloud/Pro features are not used.
-- Sketch outliner as a ProseMirror document per section with nested list items carrying IDs and types; evaluate `prosemirror-flat-list` (MIT) as the outliner foundation in the spike.
+- Sketch outliner as a ProseMirror document per section with nested list items carrying IDs and types, with a node and commands of our own.
 - One editor instance per section and layer; virtualization by section.
+- Our own binding to Loro.
+
+### Decided in M00-11j
+
+On 2027-01-01, the binding by the maintainer, the rest from the measurements below.
+
+1. **Our own binding, not `loro-prosemirror`.** Two devices that work on the same passage lose or double words and blocks with `loro-prosemirror`, and it deletes what a newer version wrote (M00-11, M00-11a, M00-11f). On the maintainer's phone and iPad a word that another device's text met while it was being typed was torn apart (M00-11i). Ours lost no letter in more than 150,000 random runs on two devices (M00-11k to M00-11m), kept both words whole on both devices, and adds less to a keystroke. The price is about 3,000 lines that we maintain ourselves, and that Loro and ProseMirror can change beneath.
+2. **A sketch is a part of a Loro tree, a section of prose one Loro text.** What is stored: [data-model.md](../tech/data-model.md#sketches-in-loro). Two things differ from what the spikes built:
+   - **One tree holds the sketches of all sections,** with a node for each section. The spike had one tree for one sketch; with a tree for each section, dragging a block into another section would be a deletion and a new block, which is the loss this decision is about. Tried in Node with 300 sections of 40 blocks (one-off script, 2027-01-01): a block moved to another section arrives there with the words another device typed into it meanwhile; reading one section takes 1.0 ms instead of 0.8, and taking in another device's move 0.6 ms instead of 0.1. Once after opening, the first reading takes 63 ms instead of 2, and the first move from another device 65 ms instead of 29: M01-21 measures both on the phone.
+   - **A line of prose says its name, its kind and its place in marks of their own,** and a table cell names its column (limits 1 and 4 of M00-11m). Only marks with the line's own name count: the review of this decision found that a new paragraph would otherwise take over what another device had just made of the line behind which it was inserted. M02-01 builds it and runs the properties of M00-11m again.
+3. **`prosemirror-flat-list` goes.** Its commands do not fit the sketch, and little else of it was used. M01-06 writes the clipboard's form (nested lists), and takes over the workaround for input methods in Safari if the tests of M00-11b need it there.
+4. **The schema stays as the spike has it:** `doc → item+`, `item → line item*`; an empty sketch shows one empty block, which Loro learns of with the first edit. Every block is a list of its own, whose level and position come from ARIA attributes.
+5. **The risk that remains: no screen reader has read the outliner** (D-14). Roles, names and the accessibility tree are right in the automated checks; what NVDA, Orca, VoiceOver or TalkBack say is unknown. If one announces "list, 1 item" for every block, the schema gets group nodes (`item → line group?`, `group → item+`; gap 6 of M00-11). That changes the editor only: the tree in Loro has no groups, so no stored project changes.
+6. **The sketch keeps its keys** (gap 12 of M00-11). Mod+↑/↓ and Alt+↑/↓ take the place of jumps that text fields have on macOS, iPadOS, Windows and Linux; [interaction.md](../ux/interaction.md#sketch) names them as exceptions. They reach the page in the three engines and on the iPad.
+
+The spike's code is a starting point, not finished: `spikes/editor/src/` with `outline/` (the sketch), `section/` (the prose), `loro-binding.ts` and `undo-steps.ts` (both), and the tests beside them. M01-01, M01-06a and M02-01 bring it into `packages/core` (what is stored, and the checks on what other devices wrote) and `packages/editor` (ProseMirror's side), with its tests. The properties on two devices come first, then the code.
 
 ## Alternatives considered
 
@@ -22,17 +38,19 @@ The app needs an outliner (sketch) and an academic prose editor with footnotes, 
 | Slate | Flexible | Historically unstable APIs, performance issues on large docs |
 | BlockNote | Notion-like blocks out of the box | Less control; advanced packages under GPL or commercial licence |
 | CodeMirror (Markdown source) | Robust text editing | Not WYSIWYG; footnotes/citations/math UX worse for non-technical users |
+| `loro-prosemirror` as the binding (proposed first) | Exists, maintained by Loro's makers | Loses or doubles blocks and words when two devices edit at once, deletes what it cannot read, tears words apart while an input method composes |
 | Per-block contenteditables (custom outliner) | Simple moves | Cross-block selection and copy/paste are hard; accessibility work |
 
 ## Consequences
 
+- The binding to Loro is ours to maintain, with the properties on two devices as its safety net. An update of Loro, ProseMirror or Tiptap is taken only when they pass.
 - Custom nodes and node views are written in-house (citations, footnotes, math, theorems, figures).
 - The outliner behaviour (keyboard, drag, zoom, collapse) must meet SKZ-01 acceptance criteria on touch and keyboard.
 
 ## Verification (M00 spike)
 
 - Prototype sketch + prose editors bound to Loro with citation, footnote and inline math nodes.
-- Typing latency p95 ≤ 16 ms in a 20,000-word section; IME composition (Japanese, Korean) without corruption (in Chromium: [M00-11b](#spike-results-m00-11b-input-methods); on the devices: [M00-11i](#spike-results-m00-11i-input-on-the-devices)); iPad Safari and Android Chrome selection and keyboard behave natively.
+- Typing latency p95 ≤ 16 ms in a 20,000-word section (replaced in M00-11j by a limit on what the editor adds, [ADR-0003](0003-crdt-loro.md#a-criterion-for-typing-latency-m00-11n)); IME composition (Japanese, Korean) without corruption (in Chromium: [M00-11b](#spike-results-m00-11b-input-methods); on the devices: [M00-11i](#spike-results-m00-11i-input-on-the-devices)); iPad Safari and Android Chrome selection and keyboard behave natively.
 - Outliner: Enter/Tab/Shift+Tab/Alt+↑↓/collapse/zoom work with keyboard and touch; screen reader announces list structure and block types. (Not verified with a real screen reader, D-14; [M00-11d](#spike-results-m00-11d-outliner-by-touch-on-the-devices).)
 
 ## Spike results (M00-11): sketch outliner
@@ -73,7 +91,7 @@ Of flat-list the spike keeps the node group, the clipboard markup (`listToDOM` w
 9. **Trusted Types and paste.** Tiptap parses string content with `DOMParser` (the empty default, and invalid JSON unless `enableContentCheck` is on), so the editor did not start under the lab's enforced Trusted Types; JSON content and `injectCSS: false` avoid it. Pasted and dropped HTML goes through ProseMirror's `readHTML`, which uses the `default` policy if there is one and otherwise creates a pass-through policy, `ProseMirrorClipboard`. Under the lab's `trusted-types` directive, which allows no such policy, that throws before ProseMirror cancels the event, so the browser pastes natively and ProseMirror reads the result from the DOM (Chromium and Firefox) — past every paste hook, where a sanitizer would sit. Under the app's report-only header, which has no `trusted-types` list yet, the pass-through policy is created silently. M01: take paste and drop in `handleDOMEvents` (cancel first), sanitize through the DOMPurify policy and parse with the schema; never allow `ProseMirrorClipboard`, which any script could claim first; give the report-only header the M12 `trusted-types` list now; a test that pasted or dropped HTML under the enforced policy is sanitized or refused, never pasted natively. Attributes of pasted blocks are validated again at the Loro boundary (zod).
 10. **Content in logs.** `loro-prosemirror` logs whole subtrees and ProseMirror errors that quote up to 50 characters of the text; Tiptap logs invalid JSON content and then falls back to an empty document, which the binding would write to Loro, deleting the sketch. M01: `enableContentCheck` and `errorOnInvalidContent`, binding errors through the app's content-free logger, and no console output in "Report a problem" — text of an encrypted project must not reach a log.
 11. **Layout and targets.** Each level indents 2.5 rem without a limit: at 320 px (400 % zoom on 1280) the text of the sixth level is barely usable and twelve levels scroll 515 px sideways (WCAG 1.4.10); M01 needs indentation that shrinks with the width, or a depth cap with a level number. The toggle was 28 px, enough for WCAG 2.5.8 but not the 44 px touch target of accessibility.md; M00-11c makes it 44 px on coarse pointers, at a cost in width (below). The focus ring in the system colour `Highlight` falls below 3:1 in Firefox and in Chromium's dark theme; M01's tokens must pass in both themes.
-12. **Shortcuts collide with text navigation.** interaction.md forbids collisions with platform text editing, yet its sketch keys have them: Cmd+↑/↓ is document start and end on macOS and iPadOS, Ctrl+↑/↓ paragraph navigation on Windows and Linux, Option+↑/↓ paragraph navigation on macOS. Mod+Y redoes only off Apple devices now (Cmd+Y is Safari's history). With the iPad's hardware keyboard the keys reach the page (2027-01-01, M00-11i); whether interaction.md records the exceptions or changes keys is M00-11j's to decide. Open until someone can read the page with a screen reader (D-14): whether NVDA keeps Esc in focus mode (Esc leaves the zoom) and whether TalkBack's Alt+arrow keys conflict.
+12. **Shortcuts collide with text navigation.** interaction.md forbids collisions with platform text editing, yet its sketch keys have them: Cmd+↑/↓ is document start and end on macOS and iPadOS, Ctrl+↑/↓ paragraph navigation on Windows and Linux, Option+↑/↓ paragraph navigation on macOS. Mod+Y redoes only off Apple devices now (Cmd+Y is Safari's history). With the iPad's hardware keyboard the keys reach the page (2027-01-01, M00-11i); M00-11j keeps them, and interaction.md names them as exceptions. Open until someone can read the page with a screen reader (D-14): whether NVDA keeps Esc in focus mode (Esc leaves the zoom) and whether TalkBack's Alt+arrow keys conflict.
 13. **Smaller things for M01.** A collapse that comes from another device or from undo left the caret in hidden children (Firefox typed into the hidden block); the spike's plugin now moves the selection out after every change, and M01 keeps such a rule. In a zoom the zoomed line looks like a heading but is none, and the ancestors' wrappers remain as empty list items; a heading role or "zoomed into …" in the editor's name, and `role=none` on the wrappers, would fix both. Every editor is named "Sketch"; with one per section the name needs the section. The prefix and the toggle's name carry the content language of the editor, not the interface language, and the breadcrumb, in the interface language, shows block text without its own `lang` (WCAG 3.1.2). Every toggle is named "Collapse" or "Expand", the same for every block; a name that names the block is clearer. A block with empty text gives a breadcrumb entry named "…". Native caret moves (arrows, Home) reach ProseMirror one task later through `selectionchange`, so the tests wait for the caret before the next structural key. Tiptap builds attribute specs itself and drops flat-list's `splittable`, which the own Enter does not need.
 14. Not covered: touch (swipe, accessory bar; done in M00-11c, below) and real screen readers (M00-11d); Shift+Enter, because the sketch schema has no line break yet; drag and drop and typed markers (M01, SKZ-01, SKZ-13); `@tiptap/react`, a thin layer over the same editor; an automated check of the outliner page under the lab's enforced policy (checked by hand, for a page that M00-16 removes).
 
@@ -220,7 +238,7 @@ The maintainer did the tasks of `input/` (build `4628b62`) on 2027-01-01 on the 
 - **Our own binding cures it**, first seen in the engines of Playwright. `input/?binding=text` offers the two tasks with another device in the editor of M00-11k: the word stays whole when typed letter by letter in Firefox and WebKit, and with an input method in Chromium even without waiting (`e2e/lab/input.spec.ts`; letter by letter in all three: `section.browser.test.ts`). A change at the start of the paragraph no longer breaks the composition off, as ProseMirror alone had shown (M00-11b). Directly beside the composed letters it still may, so the rule to wait stays.
 - **On the Galaxy S21 FE it holds** (M00-11j, 2027-01-01, build `eaf5282`, Brave 159, the usual on-screen keyboard): both tasks as expected, "Klage gestern" and "Antrag gestern" whole, each typed in one composition that nothing broke off. The other device's text arrived in the middle of the word in the first task and after it in the second, and undo led back in both. Not one error was thrown.
 - **On the iPad Air, too,** with its on-screen keyboard (the same day, build `23803f6`, Safari 27.2): it types letter by letter without a composition, the other device's text arrived between "s" and "t", and both words stayed whole; undo led back.
-- **The outliner's shortcuts arrive on the iPad** (the same day, hardware keyboard, Safari): Option+↑ moves the block, Cmd+↑ and Cmd+↓ collapse and expand it. So iPadOS leaves them to the page (gap 12 of M00-11); what they take from text editing there is M00-11j's to weigh.
+- **The outliner's shortcuts arrive on the iPad** (the same day, hardware keyboard, Safari): Option+↑ moves the block, Cmd+↑ and Cmd+↓ collapse and expand it. So iPadOS leaves them to the page (gap 12 of M00-11); what they take from text editing is named in interaction.md.
 - **Not covered:** the caret right after an undo (M00-11b, gap 2; the page undoes by itself), and Japanese and Korean words chosen on purpose.
 
 ## Spike results (M00-11k): a section of prose as one Loro text

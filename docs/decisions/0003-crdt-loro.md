@@ -1,7 +1,7 @@
 # ADR-0003: CRDT engine — Loro
 
-- **Status:** Proposed (confirm in M00 spike)
-- **Date:** 2026-11-25
+- **Status:** Accepted (M00-11j); the editor's binding is our own, [ADR-0004](0004-editor-prosemirror.md)
+- **Date:** proposed 2026-11-25, accepted 2027-01-01
 - **Related:** [../tech/data-model.md](../tech/data-model.md), [../tech/storage-sync.md](../tech/storage-sync.md), [../tech/versioning.md](../tech/versioning.md)
 
 ## Context
@@ -10,7 +10,14 @@ The canonical project state must merge conflict-free across devices and dumb fil
 
 ## Decision
 
-Use **Loro** (`loro-crdt`, stable data format since 1.0 in October 2024; 1.x releases through 2026) with `loro-prosemirror` (0.4.x) for editor binding. Key features used: movable tree (outline), movable list (positions, steps, inbox), rich text with marks, LWW maps, version vectors and frontiers, checkout/time travel, cursors, undo manager, fork (experiments), shallow snapshots if history grows too large.
+Use **Loro** (`loro-crdt`, stable data format since 1.0 in October 2024; 1.x releases through 2026). Key features used: movable tree (outline, sketch blocks), movable list (positions, steps, inbox), rich text with marks (prose), LWW maps, version vectors and frontiers, checkout/time travel, cursors, undo manager, fork (experiments), shallow snapshots if history grows too large.
+
+Settled in M00-11j, 2027-01-01, by the maintainer for the binding and from the measurements for the rest:
+
+- **Loro stays; Yjs is not needed.** Every criterion below is met or, for typing, replaced by one that measures our share.
+- **The editor is bound to Loro by our own code,** not by `loro-prosemirror` as proposed: [ADR-0004](0004-editor-prosemirror.md#decided-in-m00-11j).
+- **A project opens from its snapshot, then from its update files one by one, in slices, before the author edits** ([why](#importing-updates-m00-11n-one-by-one-not-in-one-batch)). No worker for now; M09-02 measures on the phone what arrives while the author types.
+- **Typing is limited by what the editor adds:** at most 8 ms per character more than a plain element with the same text in the same run ([why](#a-criterion-for-typing-latency-m00-11n)). On the CI machine that enforces it, our binding added 4.6 ms in both nightly runs that measured it (2026-12-31 and 2027-01-01), `loro-prosemirror` 6.9 and 8.8 ms, ProseMirror alone 2.4 to 3.0 ms.
 
 ## Alternatives considered
 
@@ -29,16 +36,16 @@ Use **Loro** (`loro-crdt`, stable data format since 1.0 in October 2024; 1.x rel
 
 Build a throwaway prototype and measure on a mid-range laptop and an Android phone:
 
-| Criterion | Threshold |
-|---|---|
-| Load 300-page synthetic project (snapshot + 500 update files) | ≤ 1.5 s laptop, ≤ 3 s phone |
-| Typing latency p95 through `loro-prosemirror` in a 20,000-word section | ≤ 16 ms |
-| Concurrent move + edit of the same section on two peers | Converges, no duplicate/loss |
-| Cursor stability for sentence anchors under random edits (property test) | 100 % resolvable |
-| Undo across ProseMirror and structural commands | Correct per local peer |
-| WASM transfer size (brotli) | Record; must not block first input |
+| Criterion | Threshold | Result |
+|---|---|---|
+| Load 300-page synthetic project (snapshot + 500 update files) | ≤ 1.5 s laptop, ≤ 3 s phone | 0.26 s, 0.58 s (M00-10) |
+| Typing latency p95 through `loro-prosemirror` in a 20,000-word section | ≤ 16 ms | Missed, by the browser alone, too (M00-11e). Replaced by the limit above, which our binding keeps |
+| Concurrent move + edit of the same section on two peers | Converges, no duplicate/loss | Passed (M00-10a) |
+| Cursor stability for sentence anchors under random edits (property test) | 100 % resolvable | Passed, under five rules for the command layer (M00-10d) |
+| Undo across ProseMirror and structural commands | Correct per local peer | Passed: Loro alone (M00-10c, M00-10e), the prose and the sketch with our binding (M00-11k, M00-11l). One undo stack over both is M02-01's to test |
+| WASM transfer size (brotli) | Record; must not block first input | 0.83 MB at the highest level with 1.21.3 (0.81 with 1.21.2, 1.06 with 1.20); compiles while it streams in (M00-10) |
 
-If Loro fails a must criterion, fall back to Yjs with an explicit outline-tree move algorithm and record a new ADR.
+Had Loro failed a must criterion, the fallback was Yjs with an explicit outline-tree move algorithm, and a new ADR.
 
 ## Results so far
 

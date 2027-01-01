@@ -6,8 +6,8 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 |---|---|---|
 | [0001](0001-local-first-no-backend.md) | Local-first, no backend, no telemetry | Accepted |
 | [0002](0002-web-stack.md) | Web stack: TypeScript, React, Vite, React Aria, Tailwind | Accepted (ESLint version: 0014) |
-| [0003](0003-crdt-loro.md) | CRDT engine: Loro | Proposed — M00 spike |
-| [0004](0004-editor-prosemirror.md) | Editor: ProseMirror via Tiptap, outliner approach | Proposed — M00 spike |
+| [0003](0003-crdt-loro.md) | CRDT engine: Loro | Accepted (M00 spikes) |
+| [0004](0004-editor-prosemirror.md) | Editor: ProseMirror via Tiptap, our own binding to Loro, outliner approach | Accepted (M00 spikes) |
 | [0005](0005-platform-shells.md) | Platforms: PWA first, Tauri 2 desktop, mobile decided in M11 | Accepted (mobile shell: M11 spike) |
 | [0006](0006-canonical-crdt-and-mirror.md) | CRDT as source of truth, Markdown/YAML mirror | Accepted |
 | [0007](0007-export-engines.md) | Export: own document model, one citation engine, Typst WASM, optional Pandoc | Accepted |

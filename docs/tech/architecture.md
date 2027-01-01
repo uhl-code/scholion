@@ -127,7 +127,7 @@ Major versions as checked on 2026-11-29 ([ADR-0014](../decisions/0014-toolchain-
 | Routing | TanStack Router | ADR-002 |
 | View state | Zustand | ADR-002 |
 | Document state | Loro (`loro-crdt`) | ADR-003 |
-| Editor | ProseMirror via Tiptap 3 (open-source extensions only) + `loro-prosemirror` | ADR-004 |
+| Editor | ProseMirror via Tiptap 3 (open-source extensions only), bound to Loro by our own code | ADR-004 |
 | Mathematics | KaTeX (render), MathLive (visual input), mhchem; LaTeX → MathML → OMML for Word | ADR-007 |
 | Citations | citeproc-js (rendering), citation-js (parsing, identifiers) | ADR-007 |
 | PDF reading | PDF.js | — |
@@ -159,7 +159,7 @@ The other workers communicate through a small typed RPC layer; binary data is tr
 
 ## Data flow of an edit
 
-1. The user types; ProseMirror applies the transaction; `loro-prosemirror` writes it into the `LoroDoc`.
+1. The user types; ProseMirror applies the transaction; the editor's binding writes its steps into the `LoroDoc` ([editor.md](editor.md)).
 2. `doc.subscribe` notifies subscribers:
    - **Persistence** (debounced 300 ms, max wait 1 s): exports the delta since the last persisted version and sends it to the storage worker, which appends it as a new update file ([storage-sync.md](storage-sync.md)).
    - **Ledger** (on sentence commit, see [versioning.md](versioning.md)): updates sentence identities and versions.

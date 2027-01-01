@@ -135,7 +135,7 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | JavaScript incl. sketch editor (gzip) | ≤ 300 KB | `pnpm budgets:check`, once the sketch editor exists (M01-06) |
 | First keystroke possible, first visit, mid-range phone, 4G emulation | ≤ 1.5 s | Playwright with CPU 4× and network throttling |
 | Open last project (100 pages) to editable, warm | ≤ 1.0 s | Playwright timing marks |
-| Typing latency p95 (100,000-word project) | ≤ 16 ms | Event Timing API |
+| Typing: what the editor adds to each character, compared with a plain element that holds the same text (a section of 20,000 words in a project of 100,000; a sketch of 2,000 blocks) | ≤ 8 ms (median) | Both in the same run, from the key until the text, the editor and Loro hold it; Chromium, CPU 4×, nightly (`perf`). Event Timing goes into the report without a limit ([ADR-0003](../decisions/0003-crdt-loro.md#a-criterion-for-typing-latency-m00-11n)) |
 | Interaction to next paint (any interaction), p75 on the reference phone | ≤ 100 ms | Event Timing API in e2e |
 | Cumulative layout shift (start, font load, save state changes) | 0 | Layout Instability API in e2e |
 | Scrolling a 300-page text, frames over 16 ms | < 1 % | Performance trace |

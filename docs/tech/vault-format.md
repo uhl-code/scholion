@@ -101,7 +101,7 @@ The dialect is CommonMark + GFM tables and task items + Pandoc extensions (footn
 | Section metadata | first file section: YAML front matter; subsections: attributes `{#sec-… status=drafted target=800}` |
 | Key statement | fenced div `::: key` … `:::` directly after the heading |
 | Sketch layer | fenced div `::: sketch` … `:::` after the key statement, containing a nested list |
-| Prose block ID | ` ^par-7hk2mn9q` at the end of the paragraph, list item or quote |
+| Prose block ID | ` ^par-7hk2mn9q` at the end of the paragraph, also inside a list item, quote or theorem: the ID of the [line](data-model.md#prose-in-loro). List items, quotes, rows and cells show no ID of their own; on import they get it back from the project, through the lines they hold, or a new one |
 | Sketch block ID | ` ^blk-7hk2mn9q` at the end of the item's first line |
 | Footnote | `[^fnt-8c2k1m0p]` in text; definition `[^fnt-8c2k1m0p]: …` at the end of the file |
 | Citation | Pandoc: `[@kellogg1988, S. 360]`, `[vgl. @bghst7-252, 254; @roxin, Rn. 12]`, in-text `@kellogg1988` |

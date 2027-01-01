@@ -56,7 +56,7 @@ Specifications live in the linked technical documents; this catalog is the index
 
 | ID | Feature | Prio | MS | AC |
 |---|---|---|---|---|
-| TXT-01 | Prose editor per section | P0 | M02 | Headings come from the outline; paragraphs, lists, block quotes; continuous scrolling across all sections with virtualization; typing latency p95 < 16 ms with 100,000 words. |
+| TXT-01 | Prose editor per section | P0 | M02 | Headings come from the outline; paragraphs, lists, block quotes; continuous scrolling across all sections with virtualization; with 100,000 words the editor adds at most 8 ms to a keystroke ([quality.md](../tech/quality.md#performance-budgets)). |
 | TXT-02 | Split view sketch / text | P0 | M02 | Side-by-side on desktop and landscape tablet, toggle on phone; both sides follow the current section. |
 | TXT-03 | Footnotes | P0 | M02 | Insert with Mod+Alt+F, automatic renumbering, edit inline in a popover, footnote panel; citations in note styles create footnotes automatically. |
 | TXT-04 | Mathematics | P0 | M02 | `$…$` inline and `$$…$$` display LaTeX with live preview; visual editor (touch-friendly) as alternative; numbered equations with references; chemistry notation (mhchem). |
