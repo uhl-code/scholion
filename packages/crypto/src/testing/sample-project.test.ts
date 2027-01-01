@@ -23,4 +23,6 @@ it('ENC-01: the sample for the reference decryptor is a project that this packag
       value: contents.get(place.name),
     });
   }
-}, 30_000);
+  // Five keys from a passphrase, 21 passes over 128 MiB together, where a test of one key has 30 s.
+  // CI, whose machines share their cores with every other package's tests, took 19 to over 30 s.
+}, 120_000);
