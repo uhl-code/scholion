@@ -39,8 +39,8 @@ const LINES = new Map<unknown, readonly string[]>([
 ]);
 
 /** What stands in a line's `in`; anything else is shown as a group of a kind not known. */
-const LISTS: readonly unknown[] = ['bulletList', 'orderedList'];
-const TABLE = 'table';
+export const LISTS: readonly unknown[] = ['bulletList', 'orderedList'];
+export const TABLE = 'table';
 const GROUPS = new Map<unknown, readonly string[]>([
   ['blockquote', []],
   ['theorem', ['kind']],

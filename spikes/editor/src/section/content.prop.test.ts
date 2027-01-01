@@ -25,7 +25,8 @@ import { sync } from '../testing/bound-device.ts';
 import { onWholeGrid } from './blocks.ts';
 import { check, devices, node } from './blocks-testing.ts';
 import type { Attributes } from './lines.ts';
-import { type Device, said, SECTION } from './testing.ts';
+import { type Device, said } from './testing.ts';
+import { PARAGRAPH, readAttributes } from './text.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
 const TIMEOUT_MS = RUNS * 90;
@@ -103,21 +104,32 @@ const entry = fc.oneof(
     ),
   },
 );
+/** A group that may have no name yet, so that a letter in it gives it one. */
+const group = fc.record<Attributes>({
+  type: fc.constantFrom('blockquote', 'bulletList', 'theorem'),
+  id: fc.constantFrom('', 'par-00000001'),
+});
 const line = fc.record(
   {
     id: name,
     type: kind,
     alt: name,
     in: fc.oneof(
-      { weight: 9, arbitrary: fc.array(entry, { maxLength: 3 }) },
+      { weight: 8, arbitrary: fc.array(entry, { maxLength: 3 }) },
+      { weight: 1, arbitrary: fc.tuple(group, fc.constant({ later: TOO_LONG }), group) },
       { weight: 1, arbitrary: fc.constantFrom<Value[]>('a', { a: 1 }, null) },
     ),
   },
   { requiredKeys: [] },
 );
-/** How often a section holds the entry that is too long to be shown. */
-const hidden = (device: Device): number =>
-  JSON.stringify(device.doc.getText(SECTION).toDelta()).split(TOO_LONG).length - 1;
+/** How many lines say the entry that is too long to be shown; each device has its own mark. */
+const hidden = ({ text }: Device): number =>
+  text
+    .toDelta()
+    .filter(({ attributes = {} }) =>
+      JSON.stringify(readAttributes(attributes)[PARAGRAPH] ?? null).includes(TOO_LONG),
+    )
+    .reduce((lines, { insert = '' }) => lines + insert.split('\n').length - 1, 0);
 
 const at = fc.nat({ max: 999 });
 const step = fc.record({

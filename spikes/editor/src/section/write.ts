@@ -4,8 +4,8 @@
 // device writes next to it.
 import type { Node } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
-import { Mapping, type StepMap } from '@tiptap/pm/transform';
 import type { LoroText, Value } from 'loro-crdt/web';
+import { changesOf, docAt, groupsBefore, type Range, rangesOf, wordsBetween } from './changes.ts';
 import {
   type Attributes,
   isRecord,
@@ -23,29 +23,11 @@ import {
   type NameMark,
   ownMark,
   PARAGRAPH,
+  PARAGRAPH_CHARACTER,
   readAttributes,
   type Run,
   runsBetween,
 } from './text.ts';
-
-interface Range {
-  readonly oldStart: number;
-  readonly oldEnd: number;
-  readonly newStart: number;
-  readonly newEnd: number;
-}
-
-function rangesOf(map: StepMap): Range[] {
-  const ranges: Range[] = [];
-  map.forEach((oldStart, oldEnd, newStart, newEnd) => {
-    ranges.push({ oldStart, oldEnd, newStart, newEnd });
-  });
-  return ranges;
-}
-
-const lengthOf = (runs: readonly Run[]): number =>
-  runs.reduce((length, { insert }) => length + insert.length, 0);
-const charactersOf = (runs: readonly Run[]): string => runs.map(({ insert }) => insert).join('');
 
 /** What Loro gets for the attributes of new characters. */
 const stored = (attributes: Attributes, nameMark: NameMark): Attributes =>
@@ -91,34 +73,30 @@ const writable = (entry: Value): Value => (isWritable(entry) ? entry : null);
 
 /**
  * What a line stands in now. An entry of which the editor says the same as before stays as Loro has
- * it, and so do the levels too deep to be drawn.
+ * it, and so do the levels too deep to be drawn. `before` tells which entry each one was: those that
+ * are not shown all look the same.
  */
 function placeOf(
   stored: Value | undefined,
   was: Value | undefined,
   is: Value | undefined,
+  before: readonly (number | undefined)[],
 ): Value | undefined {
   if (!Array.isArray(stored) || !Array.isArray(was) || !Array.isArray(is)) return is;
-  // As many as before: each in its place, as where some get a name.
-  if (is.length === was.length)
-    return stored.map((entry: Value, index) =>
-      isSame(was[index], is[index]) ? writable(entry) : (is[index] ?? null),
-    );
-  const most = Math.min(was.length, is.length);
-  let [front, back] = [0, 0];
-  while (front < most && isSame(was[front], is[front])) front += 1;
-  while (front + back < most && isSame(was.at(-1 - back), is.at(-1 - back))) back += 1;
-  return [
-    ...stored.slice(0, front).map(writable),
-    ...is.slice(front, is.length - back),
-    ...stored.slice(was.length - back, was.length).map(writable),
-  ];
+  let next = 0;
+  const place = is.map((entry: Value, index) => {
+    // One the change made, such as the second part of a group: the next that says the same.
+    const old = before[index] ?? was.findIndex((said, at) => at >= next && isSame(said, entry));
+    next = Math.max(next, old + 1);
+    return isSame(was[old], entry) ? writable(stored[old] ?? null) : entry;
+  });
+  return is.length === was.length ? [...place, ...stored.slice(was.length).map(writable)] : place;
 }
 
 /**
  * Gives a line feed the attributes of a paragraph or another block, or takes them away. Where the
  * editor says the same as before (`was`), Loro keeps what it has: a newer version may have said more
- * there than this one shows. `between` is what the line stood in meanwhile (`placeLines`).
+ * there than this one shows. `before` is for what it stands in (`placeOf`).
  */
 function formatParagraph(
   text: LoroText,
@@ -126,32 +104,31 @@ function formatParagraph(
   was: Value | undefined,
   value: Value | undefined,
   nameMark: NameMark,
-  between: readonly (Value | undefined)[] = [],
+  before: readonly (number | undefined)[] = [],
 ): void {
   const range = { start: offset, end: offset + 1 };
-  const before = attributesAt(text, offset);
-  const own = ownMark(before, PARAGRAPH);
+  const told = attributesAt(text, offset);
+  const own = ownMark(told, PARAGRAPH);
   if (isRecord(value)) {
     const known = isRecord(was) ? was : {};
-    const old = Object.entries(own === undefined ? {} : (before[own] as Attributes));
+    const old = Object.entries(own === undefined ? {} : (told[own] as Attributes));
     const kept = old.filter(
       ([name, stays]) => isSame(known[name], value[name]) && isWritable(stays),
     );
-    let [place, last] = [Object.fromEntries(old)['in'], known['in']];
-    for (const next of [...between, value['in']]) {
-      place = placeOf(place, last, next);
-      last = next;
-    }
+    const place = placeOf(Object.fromEntries(old)['in'], known['in'], value['in'], before);
     text.mark(range, own ?? nameMark(PARAGRAPH), {
       ...value,
       ...Object.fromEntries(kept),
       ...(place === undefined ? {} : { in: place }),
     });
   } else
-    for (const name of Object.keys(before)) if (isMarkOf(PARAGRAPH, name)) text.unmark(range, name);
+    for (const name of Object.keys(told)) if (isMarkOf(PARAGRAPH, name)) text.unmark(range, name);
 }
 
-/** Gives the characters from `offset` on the attributes of `after`; all but atoms stay the same. */
+/**
+ * Gives the characters from `offset` on the attributes of `after`; all but atoms stay the same. What
+ * a line says comes last (`writeLines`).
+ */
 function format(
   text: LoroText,
   offset: number,
@@ -170,7 +147,7 @@ function format(
       const range = { start: position, end: position + length };
       for (const key of new Set([...Object.keys(was.attributes), ...Object.keys(run.attributes)])) {
         const value = run.attributes[key];
-        if (isSame(value, was.attributes[key])) continue;
+        if (key === PARAGRAPH || isSame(value, was.attributes[key])) continue;
         if (key === ATOM) {
           text.applyDelta([
             ...(position > 0 ? [{ retain: position }] : []),
@@ -182,9 +159,7 @@ function format(
           ]);
           break;
         }
-        if (key === PARAGRAPH)
-          formatParagraph(text, position, was.attributes[key], value, nameMark);
-        else if (value === undefined) text.unmark(range, key);
+        if (value === undefined) text.unmark(range, key);
         else text.mark(range, key, value);
       }
       position += length;
@@ -218,14 +193,16 @@ function replace(
   range: Range,
   nameMark: NameMark,
 ): void {
+  const old = wordsBetween(before, range.oldStart, range.oldEnd);
+  const isKept = old === wordsBetween(after, range.newStart, range.newEnd);
+  if (isKept && old.replaceAll(PARAGRAPH_CHARACTER, '') === '') return;
   const offset = offsetAt(before, range.oldStart);
-  const old = runsBetween(before, range.oldStart, range.oldEnd);
   const fresh = runsBetween(after, range.newStart, range.newEnd);
-  if (charactersOf(old) === charactersOf(fresh)) {
-    format(text, offset, old, fresh, nameMark);
+  if (isKept) {
+    format(text, offset, runsBetween(before, range.oldStart, range.oldEnd), fresh, nameMark);
     return;
   }
-  const length = lengthOf(old);
+  const { length } = old;
   const unknown = fresh.length > 0 ? unknownAround(text, offset, offset + length) : {};
   text.applyDelta([
     ...(offset > 0 ? [{ retain: offset }] : []),
@@ -237,82 +214,31 @@ function replace(
   ]);
 }
 
-/** The first line that starts at `from` or behind it. */
-function lineFrom(doc: Node, from: number): number | undefined {
-  let found: number | undefined;
-  doc.nodesBetween(Math.min(from, doc.content.size), doc.content.size, (node, pos) => {
-    if (found === undefined && node.isTextblock && pos >= from) found = pos;
-    return found === undefined && !node.isTextblock;
-  });
-  return found;
-}
-
-/** The lines from the first place where two documents differ to the last, and the one behind. */
-export function linesBetween(before: Node, after: Node): number[] {
-  const start = before.content.findDiffStart(after.content);
-  const end = before.content.findDiffEnd(after.content);
-  if (start === null || end === null) return [];
-  const to = Math.min(Math.max(start + 1, end.b), after.content.size);
-  const lines: number[] = [];
-  after.nodesBetween(start, to, (node, pos) => {
-    if (node.isTextblock) lines.push(pos);
-    return !node.isTextblock;
-  });
-  const next = lineFrom(after, Math.max(to, (lines.at(-1) ?? -1) + 1));
-  return next === undefined ? lines : [...lines, next];
-}
-
 /**
- * What a line stood in after each of several steps but the last. An entry that is not shown is told
- * from its neighbours only by its place (`placeOf`), which each step may move; few lines have one.
+ * Tells the lines what they are and what they stand in now, each once and after all steps: to take a
+ * list of 300 items apart is 300 steps, and a column goes in as many as it has cells. A list put
+ * around lines touches none of their characters. And the line that now comes first in a group has to
+ * say of it what the editor shows, which until now only the lines before it may have said.
  */
-function placesBetween(
-  docs: readonly Node[],
-  maps: readonly StepMap[],
-  position: number,
-): (Value | undefined)[] {
-  const places: (Value | undefined)[] = [];
-  let pos = position;
-  for (let index = maps.length - 1; index > 0; index -= 1) {
-    pos = maps[index]?.invert().map(pos) ?? pos;
-    const doc = docs[index];
-    if (doc) places.unshift(lineValue(doc, pos)['in']);
-  }
-  return places;
-}
-
-/**
- * Tells the lines that steps left alone what they stand in now: a list put around them, or an item
- * moved into another, touches none of their characters. And the one that now comes first in a group
- * has to say of it what the editor shows, which until now only the lines before it may have said.
- * `docs` are the documents before the steps and after each.
- */
-function placeLines(
-  text: LoroText,
-  docs: readonly [Node, ...Node[]],
-  maps: readonly StepMap[],
-  nameMark: NameMark,
-): void {
-  const [before] = docs;
-  const after = docs.at(-1) ?? before;
-  const back = new Mapping(maps).invert();
-  // What one step made is written. Several in a row make no lines.
-  const fresh = maps.length === 1 ? maps.flatMap(rangesOf) : [];
-  for (const pos of linesBetween(before, after)) {
-    if (fresh.some(({ newStart, newEnd }) => pos >= newStart && pos < newEnd)) continue;
-    const [was, is] = [lineValue(before, back.map(pos)), lineValue(after, pos)];
-    const offset = offsetAt(after, pos);
-    if (!isSame(was, is)) {
-      const isHidden = Array.isArray(was['in']) && was['in'].includes(null);
-      const between = isHidden ? placesBetween(docs, maps, pos) : [];
-      formatParagraph(text, offset, was, is, nameMark, between);
-    }
-    const $pos = after.resolve(pos);
-    if ($pos.depth === 0 || $pos.parentOffset > 0) continue;
-    const stored = readAttributes(attributesAt(text, offset))[PARAGRAPH];
-    if (!isRecord(stored) || isSameIn(stored, is)) continue;
-    const shown = shownValue(after.type.schema, stored);
-    if (!isSameIn(shown, is)) formatParagraph(text, offset, shown, is, nameMark);
+function writeLines(text: LoroText, tr: Transaction, nameMark: NameMark): void {
+  for (const { pos, offset, old } of changesOf(tr).lines) {
+    const is = lineValue(tr.doc, pos);
+    if (old !== undefined) {
+      const was = lineValue(tr.before, old);
+      if (!isSame(was, is)) {
+        const isHidden = Array.isArray(was['in']) && was['in'].includes(null);
+        const before = isHidden ? groupsBefore(tr, pos, old) : [];
+        formatParagraph(text, offset, was, is, nameMark, before);
+      }
+      const $pos = tr.doc.resolve(pos);
+      if ($pos.depth === 0 || $pos.parentOffset > 0) continue;
+      // What the only step put there says what it should.
+    } else if (tr.steps.length === 1) continue;
+    const isTold = old === undefined ? isSame : isSameIn;
+    const told = readAttributes(attributesAt(text, offset))[PARAGRAPH];
+    if (!isRecord(told) || isTold(told, is)) continue;
+    const shown = shownValue(tr.doc.type.schema, told);
+    if (!isTold(shown, is)) formatParagraph(text, offset, shown, is, nameMark);
   }
 }
 
@@ -323,52 +249,20 @@ export function startParagraph(text: LoroText, doc: Node, nameMark: NameMark): v
     text.applyDelta([{ insert: first.insert, attributes: stored(first.attributes, nameMark) }]);
 }
 
-/** Whether a step only put something around lines, took it away or joined it, and touched no word. */
-const isAround = (before: Node, after: Node, ranges: readonly Range[]): boolean =>
-  ranges.every(
-    ({ oldStart, oldEnd, newStart, newEnd }) =>
-      runsBetween(before, oldStart, oldEnd).length === 0 &&
-      runsBetween(after, newStart, newEnd).length === 0,
-  );
-
 /** Writes what a transaction did; the text and `tr.before` say the same, with no bare paragraph. */
 export function writeTransaction(text: LoroText, tr: Transaction, nameMark: NameMark): void {
-  const docAt = (index: number): Node => tr.docs[index] ?? tr.doc;
-  const moves = tr.steps.map((step) => rangesOf(step.getMap()));
-  /** The last of the steps in a row, from `index` on, that are like it. */
-  const lastOf = (index: number, isLike: (ranges: readonly Range[], at: number) => boolean) => {
-    let last = index;
-    for (; last + 1 < moves.length; last += 1) if (!isLike(moves[last + 1] ?? [], last + 1)) break;
-    return last;
-  };
-  const isMove = (ranges: readonly Range[], at: number): boolean =>
-    ranges.length > 0 && isAround(docAt(at), docAt(at + 1), ranges);
-  for (let index = 0; index < moves.length; index += 1) {
-    const before = docAt(index);
-    const ranges = moves[index] ?? [];
-    if (isMove(ranges, index)) {
-      // To take a list apart joins its items one by one: each line is written once, not with each.
-      const maps = tr.mapping.maps.slice(index, lastOf(index, isMove) + 1);
-      const docs = maps.map((_map, step) => docAt(index + step + 1));
-      placeLines(text, [before, ...docs], maps, nameMark);
-      index += maps.length - 1;
-      continue;
-    }
-    if (ranges.length > 0) {
-      const after = docAt(index + 1);
-      // From the back, so that the offsets in front stay those of `before`.
-      for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
-      placeLines(text, [before, after], tr.mapping.maps.slice(index, index + 1), nameMark);
-      continue;
-    }
-    // Marks and attributes: nothing moves. All such steps in a row at once, as a name for each of
-    // many groups would otherwise write every line in them again and again.
-    index = lastOf(index, (next) => next.length === 0);
-    const after = docAt(index + 1);
+  for (const [step, map] of tr.mapping.maps.entries()) {
+    const [before, after] = [docAt(tr, step), docAt(tr, step + 1)];
+    const ranges = rangesOf(map);
+    // From the back, so that the offsets in front stay those of `before`.
+    for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
+    if (ranges.length > 0) continue;
+    // Marks and attributes: nothing moves.
     const start = before.content.findDiffStart(after.content);
     const end = before.content.findDiffEnd(after.content);
     if (start === null || end === null) continue;
     const to = Math.max(start + 1, end.a);
+    if (wordsBetween(before, start, to).replaceAll(PARAGRAPH_CHARACTER, '') === '') continue;
     format(
       text,
       offsetAt(before, start),
@@ -377,4 +271,5 @@ export function writeTransaction(text: LoroText, tr: Transaction, nameMark: Name
       nameMark,
     );
   }
+  writeLines(text, tr, nameMark);
 }
