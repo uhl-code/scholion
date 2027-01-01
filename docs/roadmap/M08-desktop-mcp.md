@@ -20,7 +20,7 @@
 - [ ] **M08-10 Desktop CI.** Build matrix and release artifacts on tags.
 - [ ] **M08-11 Tests.** External-edit merge tests (editor, AI agent fixtures), MCP integration tests with the SDK client, path-escape tests, desktop smoke tests on Linux/Windows/macOS runners.
 - [ ] **M08-11a Global quick capture (APP-18).** System-wide shortcut (configurable) opens a small capture window that saves into a chosen project's inbox; works while the app is in the background.
-- [ ] **M08-12 Encrypted projects on desktop (ENC-07).** Encrypted folder projects; unlock through the OS keychain as an option; MCP access to encrypted projects only through the running, unlocked app over an authenticated local channel, granted per project and session; opt-in plain mirror in a local, non-synced folder with warning. *Done when:* the byte scan finds no plaintext in the folder, and MCP calls on a locked project are refused.
+- [ ] **M08-12 Encrypted projects on desktop (ENC-07).** Encrypted folder projects; unlock through the OS keychain as an option; MCP access to encrypted projects only through the running, unlocked app over an authenticated local channel, granted per project and session, while the user is usually in another program: so the desktop app's window has to go on writing in the background, which `joinProject` stops in a browser ([storage-sync.md](../tech/storage-sync.md#one-window-writes)); opt-in plain mirror in a local, non-synced folder with warning. *Done when:* the byte scan finds no plaintext in the folder, and MCP calls on a locked project are refused.
 
 ## Demo script
 

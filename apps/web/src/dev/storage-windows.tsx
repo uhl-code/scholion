@@ -31,7 +31,7 @@ const ROLES: Readonly<Record<Role, string>> = {
 
 /**
  * Says what the browser does to the window in the background: it freezes it, or only lets its timers
- * run once in a while; then it still answers.
+ * run once in a while.
  */
 function watchBackground(log: (line: string) => void): () => void {
   let last = Date.now();
@@ -101,7 +101,7 @@ export function Windows({ fs, onFound }: WindowsProps) {
         const start = performance.now();
         const written = await fs.write(FILE, new Uint8Array(100_000), 'replace');
         const time = `${String(Math.round(performance.now() - start))} ms`;
-        log(written.ok ? `was asked and stored in ${time}` : `cannot store: ${written.error.code}`);
+        log(written.ok ? `stored in ${time}, to hand over` : `cannot store: ${written.error.code}`);
         await fs.remove(FILE);
         return written.ok;
       },
@@ -154,8 +154,10 @@ export function Windows({ fs, onFound }: WindowsProps) {
   return (
     <Section title="Two windows">
       <p className="mt-2 max-w-[560px] text-ink-muted">
-        Open this page a second time, in another tab. One of them writes. Leave that one in the
-        background for a few minutes, then press “Write in this window” in the other.
+        Open this page a second time, in another tab. Only the tab in front writes: one that goes
+        into the background stores and hands over. Stay in the second tab for a few minutes, then go
+        back to the first one: it should write again at once. Side by side, press “Write in this
+        window” instead.
       </p>
       <p role="status" className="mt-4 font-medium">
         {ROLES[role]}

@@ -29,7 +29,7 @@ The canonical state of a project is **one Loro document** (CRDT). Everything a u
 
 - Each installation has a `deviceId` (random, persistent) and a user-editable device label.
 - Each editing session gets a fresh random Loro peer ID (never reused), as Loro requires unique peers for concurrent editors.
-- Only one tab per device writes a given project: the Web Locks API grants the write lock; other tabs follow through BroadcastChannel and show "Open in another tab — switch here?" ([One window writes](storage-sync.md#one-window-writes)).
+- Only one window per device writes a given project, and only while it is in front: the Web Locks API grants the write lock; the others follow through BroadcastChannel. One that is visible next to the writer shows "Open in another window — switch here?" ([One window writes](storage-sync.md#one-window-writes)).
 
 ## Document layout
 

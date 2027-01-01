@@ -8,14 +8,21 @@ import { z } from 'zod';
 z.config({ jitless: true });
 
 export interface ProjectSeat {
-  /** Whether this window may write. Of all windows with the project open, at most one may. */
+  /**
+   * Whether this window may write. Of all windows with the project open, at most one may. Still true
+   * while it hands over, when it may only finish: see `handOver`.
+   */
   readonly isWriter: boolean;
   /**
    * Asks the window that writes to hand over to this one. If neither `onWriter` nor `onRefused`
-   * follows within some seconds, that window hangs, and only closing it frees the project.
+   * follows within some seconds, that window hangs or the browser has frozen it, perhaps with work
+   * that it has not stored. Going to it thaws it; closing it frees the project, but loses that work.
    */
   takeOver(): void;
-  /** Tells the other windows that there is something new in the storage. */
+  /**
+   * Tells the other windows that there is something new in the storage. After every time it has
+   * stored, also in the background: a window that could not store there hands over now.
+   */
   announce(): void;
   /** Gives the seat back, for a writer only after its last write or while it hands over. */
   leave(): void;
@@ -24,12 +31,15 @@ export interface ProjectSeat {
 export interface SeatEvents {
   /**
    * `isWriter` has changed since `joinProject` answered. After `true`, load what is stored before
-   * writing: a writer that has crashed announced nothing. After `false`, write nothing more.
+   * writing: a writer that has crashed announced nothing. After `false`, write nothing more. A load
+   * that is still going on at the next `handOver` counts for nothing.
    */
   onWriter(isWriter: boolean): void;
   /**
-   * Another window wants to write: store everything and stop. Answers whether that worked;
-   * otherwise this window stays the writer.
+   * Another window wants to write, or this one has gone into the background: store everything and
+   * stop; begin no other write until `onWriter(true)`. Answers whether everything is stored, and
+   * `onWriter(false)` follows; otherwise this window stays the writer and may go on. It has to
+   * answer in any case: as long as it does not, nobody can write, this window included.
    */
   handOver(): Promise<boolean>;
   /** After `takeOver`: this window does not write, at least not yet. */
@@ -58,18 +68,25 @@ const messageSchema = z.discriminatedUnion('type', [
 ]);
 type Message = z.infer<typeof messageSchema>;
 
+/** The part of `document` that says whether the window is in the background. */
+export interface PageVisibility extends EventTarget {
+  readonly visibilityState: DocumentVisibilityState;
+}
+
 /** Missing in a worker, which is never in the background. */
-const page = (globalThis as { readonly document?: Document }).document;
-const isInBackground = (): boolean => page?.visibilityState === 'hidden';
+const thisPage = (globalThis as { readonly document?: Document }).document;
 
 /**
- * Takes a seat at a project: the first window writes. When the writer leaves or crashes, the window
- * that has waited longest is next, unless another one has asked with `takeOver`.
+ * Takes a seat at a project: the first window in front writes. When the writer leaves, crashes or
+ * goes into the background, the window that has waited longest is next, unless another one has asked
+ * with `takeOver`.
  */
 export async function joinProject(
   projectId: string,
   events: SeatEvents,
+  page: PageVisibility | undefined = thisPage,
 ): Promise<Result<ProjectSeat, SeatError>> {
+  const isInBackground = (): boolean => page?.visibilityState === 'hidden';
   const name = `scholion-project-${projectId}`;
   const self = crypto.randomUUID();
   const channel = new BroadcastChannel(name);
@@ -191,15 +208,20 @@ export async function joinProject(
     }
   };
 
-  /** A browser may freeze a window in the background, and one that held the lock would keep it. */
+  /**
+   * A browser may freeze a window in the background, and one that held the lock would keep it. Only
+   * Chromium says so before (`freeze`), the others not at all, so this does not wait for it.
+   */
   const onVisibilityChange = (): void => {
-    if (isInBackground()) waiting.abort();
-    else wake();
+    if (isInBackground()) {
+      waiting.abort();
+      void handOver();
+    } else wake();
   };
 
   const { promise: isRefused, resolve: answer } = Promise.withResolvers<boolean>();
   const first = navigator.locks.request(name, { ifAvailable: true }, async (lock) => {
-    const held = lock === null ? undefined : hold();
+    const held = lock === null || isInBackground() ? undefined : hold();
     answer(false);
     await held;
   });
@@ -226,6 +248,7 @@ export async function joinProject(
     },
     announce() {
       post({ type: 'news' });
+      if (isInBackground()) void handOver();
     },
     leave() {
       hasLeft = true;
