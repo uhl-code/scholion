@@ -7,7 +7,9 @@ import { expectNoAxeViolations } from '../support/axe.ts';
 import { LAB_ORIGIN } from '../support/lab.ts';
 import { expect, test } from '../support/test.ts';
 
-test.use({ serviceWorker: true });
+// No trace: it takes a picture of the page with every step, and Firefox warns when the layout is asked
+// for before the stylesheet is there, which here it often is not.
+test.use({ serviceWorker: true, trace: 'off' });
 
 interface Visit {
   readonly page: string;
