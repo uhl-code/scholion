@@ -20,6 +20,8 @@ export const PASSED_ENV = [
   'XDG_RUNTIME_DIR',
   'DISPLAY',
   'WAYLAND_DISPLAY',
+  // Mesa's software renderer, where its default one does not run on the processor (CLAUDE.md).
+  'GALLIUM_DRIVER',
   'LANG',
   // Windows
   'SystemRoot',
