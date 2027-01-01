@@ -26,6 +26,14 @@ export function fastCheckSettings(
 }
 
 /**
+ * The time limit of a test in milliseconds. It ends a test that hangs and measures nothing: in CI,
+ * where the tests of all packages share four cores, the same test takes two to ten times as long
+ * from one run to the next, and Vitest's own 5 s failed tests that were right. A test that needs
+ * more, or that is about speed, sets a limit of its own.
+ */
+export const TEST_TIMEOUT = 20_000;
+
+/**
  * The time limit of a property in milliseconds. Vitest's 5 s are meant for one run of a test; a
  * nightly run repeats each property 10,000 times, on a machine whose speed varies by a factor of
  * three. A property whose single run takes longer than a few milliseconds sets a limit of its own.

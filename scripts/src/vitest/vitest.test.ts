@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { listWorkspacePackages, REPO_ROOT, type WorkspacePackage } from '../workspace.ts';
 import { browserProfiles, PROFILE_FOLDER } from './profiles.ts';
 import { expectedScript, filesOf, IGNORED, projectsOf, testGaps } from './projects.ts';
-import { fastCheckSettings, fixtureRun, propertyTimeout } from './settings.ts';
+import { fastCheckSettings, fixtureRun, propertyTimeout, TEST_TIMEOUT } from './settings.ts';
 
 describe('the test projects', () => {
   // Loads Vite's plugins and Playwright, which on a busy machine takes longer than one test may.
@@ -62,6 +62,22 @@ describe('the test projects', () => {
       ...[project.globalSetup ?? []].flat(),
     ]);
     expect(files.filter((file) => !existsSync(file))).toEqual([]);
+  });
+
+  it('M00-13 every project gives a test the same time before it counts as hung, a property its own', async () => {
+    const { default: config } = await import('./config.ts');
+    const limits = (config.test?.projects ?? []).flatMap((project) =>
+      typeof project === 'object' && 'test' in project
+        ? [[project.extends, project.test.name, project.test.testTimeout]]
+        : [],
+    );
+    expect(config.test?.testTimeout).toBe(TEST_TIMEOUT);
+    expect(limits).toEqual([
+      [true, 'unit', undefined],
+      [true, 'prop', propertyTimeout(fastCheckSettings(process.env))],
+      [true, 'component', undefined],
+      [true, 'browser', undefined],
+    ]);
   });
 
   it('M00-13d SCHOLION_VITEST_FIXTURES=1 swaps the tests for the fixtures named like them', () => {

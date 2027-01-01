@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STORAGE_CHECKS, type StorageCheck, type StorageUnderTest } from './contract.ts';
 
 /** CI is many times slower than a laptop, and some checks wait until a browser gives a file free. */
-const TIME_LIMIT = 30_000;
+const TIME_LIMIT = 60_000;
 
 export function describeStorage(name: string, create: () => Promise<StorageUnderTest>): void {
   describeChecks(`${name} keeps the contract of VaultFS`, STORAGE_CHECKS, create);

@@ -12,7 +12,7 @@ import { Device, shown } from './testing.ts';
 import { isGone } from './tree.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
-const TIMEOUT_MS = RUNS * 60;
+const TIMEOUT_MS = RUNS * 90;
 
 const at = fc.nat({ max: 9999 });
 const STRUCTURE = { indent, outdent, moveUp, moveDown } as const;
