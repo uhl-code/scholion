@@ -3,6 +3,7 @@
 - **Status:** Accepted (Argon2id: hash-wasm, compared in M00-09a, measured on the devices and chosen in M00-09f; its memory and passes settled in M00-09i)
 - **Date:** 2026-11-25
 - **Related:** ENC-01…ENC-10, SYN-04, [encryption.md](../tech/encryption.md), ADR-0001, ADR-0006, ADR-0011
+- **The spikes' code** (`spikes/lab/` and the other paths below `spikes/` named here) left the project with M00-16; commit `38b692e` on `main` has it
 
 ## Context
 

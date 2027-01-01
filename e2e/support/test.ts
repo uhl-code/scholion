@@ -10,7 +10,7 @@ import {
   networkReport,
   startNetworkTrap,
 } from '@scholion/test-utils/network';
-import { type ConsoleException, watchConsole } from './console-guard.ts';
+import { watchConsole } from './console-guard.ts';
 import { repeatLostNavigation } from './lost-navigation.ts';
 
 // A spec's own Node code (a plain fetch, an npm client) bypasses the browser's proxy; this guard
@@ -27,11 +27,6 @@ interface WorkerFixtures {
 interface TestFixtures {
   networkGuard: undefined;
   /**
-   * Console messages a spec expects, each with the record of its known bug; never for the app,
-   * whose definition of done allows no console error or warning. Set with `test.use`.
-   */
-  consoleExceptions: readonly ConsoleException[];
-  /**
    * Whether the app may register its service worker. Only the tests of offline use do
    * (support/offline.ts): it would answer before `page.route` sees a request, and load every file of
    * the app for each test.
@@ -45,7 +40,6 @@ interface TestFixtures {
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
-  consoleExceptions: [[], { option: true }],
   serviceWorker: [false, { option: true }],
   normalWindow: [false, { option: true }],
 
@@ -102,14 +96,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ],
 
   context: async (
-    {
-      context: privateWindow,
-      normalWindow,
-      playwright,
-      browserName,
-      consoleExceptions,
-      serviceWorker,
-    },
+    { context: privateWindow, normalWindow, playwright, browserName, serviceWorker },
     use,
     testInfo,
   ) => {
@@ -117,7 +104,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const context = normalWindow
       ? await playwright[browserName].launchPersistentContext('')
       : privateWindow;
-    const guard = watchConsole(context, consoleExceptions);
+    const guard = watchConsole(context);
     if (browserName === 'webkit') {
       context.on('page', (page) => {
         repeatLostNavigation(page, () => {

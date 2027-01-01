@@ -169,7 +169,6 @@ const FIXTURES: Readonly<Record<string, string>> = {
   'packages/crypto/src/text.ts': "export const algorithm = 'AES-GCM';",
   'packages/i18n/src/locales.ts': "export const name = 'Deutsch';",
   'apps/web/config/text.ts': "export const label = 'Save the file';",
-  'spikes/lab/src/text.tsx': 'export const Title = () => <h1>Spike lab</h1>;',
   'apps/web/src/focus.test.ts': [
     'declare const describe: { skip: (name: string, run: () => void) => void };',
     'declare const test: {',
@@ -316,9 +315,8 @@ describe('the guard against unlocalized strings', () => {
     expect(reported('packages/ui/src/text.ts')).toEqual([`1:${RULE}`, `2:${RULE}`]);
   });
 
-  it('I18N-01 leaves out what no user reads: spikes, tests, build files, crypto, language data', () => {
+  it('I18N-01 leaves out what no user reads: tests, build files, crypto, language data', () => {
     for (const file of [
-      'spikes/lab/src/text.tsx',
       'packages/ui/src/testing/text.ts',
       'packages/ui/src/text.test.ts',
       'apps/web/config/text.ts',
@@ -519,7 +517,7 @@ describe('the configuration of this repository', () => {
   // The rule that refuses to switch off a guard is a rule itself: a comment that names it as well
   // silences both. Every such comment has to write this name.
   it('M00-06 no source names the rules that watch over the comments', () => {
-    const sources = globSync(['{apps,packages,spikes,e2e,scripts}/**/*.{ts,tsx}'], {
+    const sources = globSync(['{apps,packages,e2e,scripts}/**/*.{ts,tsx}'], {
       cwd: REPO_ROOT,
       exclude: ['**/node_modules/**', '**/dist/**', '**/__screenshots__/**', 'scripts/src/lint/**'],
     });
@@ -540,10 +538,10 @@ describe('the configuration of this repository', () => {
     expect(configs).toEqual(['eslint.config.js']);
   });
 
-  // The rules cover `.ts` and `.tsx` only; other sources in the product, the spikes or the e2e tests
+  // The rules cover `.ts` and `.tsx` only; other sources in the product or the e2e tests
   // would pass without them.
-  it('M00-03a apps, packages, spikes and e2e hold no sources that the rules would not see', () => {
-    const scripts = globSync(['{apps,packages,spikes,e2e}/**/*.{js,jsx,mjs,cjs,mts,cts}'], {
+  it('M00-03a apps, packages and e2e hold no sources that the rules would not see', () => {
+    const scripts = globSync(['{apps,packages,e2e}/**/*.{js,jsx,mjs,cjs,mts,cts}'], {
       cwd: REPO_ROOT,
       exclude: [
         '**/node_modules/**',

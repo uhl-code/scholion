@@ -33,7 +33,7 @@ TypeScript 6 (strict) · Node 26 LTS · pnpm 12 workspaces + Turborepo · Vite 8
 ```
 apps/web  apps/desktop  apps/mcp  apps/mobile (M11)
 packages/core  vault  sync  crypto  markdown  editor  citations  export  ai-interop  ui  i18n  test-utils
-fixtures/samples  e2e  scripts  spikes (M00 only)  docs  .claude
+fixtures/samples  e2e  scripts  docs  .claude
 ```
 
 `packages/core` has no DOM and no I/O. UI never touches storage or Loro directly — it calls commands. Package imports follow the table in architecture.md (enforced by dependency-cruiser).
@@ -49,7 +49,7 @@ All root scripts exist since M00-04; the desktop command arrives with the deskto
 | `pnpm build` | Production build of all apps |
 | `pnpm test` / `pnpm test:prop` | Unit and component tests / property tests (`FC_NUM_RUNS` raises the runs, `FC_SEED` replays a failure); the network guard's self-test in `test-utils` launches the browsers, so install them as for `test:browser` |
 | `pnpm test:browser` | Tests in real browsers (Vitest browser mode): Chromium and Firefox, WebKit in CI and on Ubuntu, Debian, macOS and Windows; browsers once per Playwright version with `pnpm --filter @scholion/test-utils exec playwright install chromium firefox webkit` |
-| `pnpm e2e` | Builds the web app (and, until M00-16, the spike lab), then Playwright: every engine here × phone/tablet/desktop against the production build, plus visual projects (browsers in Playwright's Docker image, ADR-0015) and `perf`; filter with `--project chromium-phone`, `--project 'visual-*'` and `--grep`; new screen baselines with `--update-snapshots`. The visual projects need Docker and, once per Playwright version, `pnpm --filter @scholion/e2e exec node support/browser-server.ts pull` |
+| `pnpm e2e` | Builds the web app, then Playwright: every engine here × phone/tablet/desktop against the production build, plus visual projects (browsers in Playwright's Docker image, ADR-0015) and `perf`; filter with `--project chromium-phone`, `--project 'visual-*'` and `--grep`; new screen baselines with `--update-snapshots`. The visual projects need Docker and, once per Playwright version, `pnpm --filter @scholion/e2e exec node support/browser-server.ts pull` |
 | `pnpm e2e:deployment` | Deployment test: a deployed site (`SCHOLION_DEPLOYMENT_URL`, the `https://` address of a preview or the beta) against the build in `apps/web/dist` it came from — headers, HTTPS, key exchange in Chromium and Firefox. Reaches the network; CI runs it after each deployment (quality.md) |
 | `pnpm e2e:lighthouse` | Lighthouse on a deployed site (`SCHOLION_DEPLOYMENT_URL`, as for the deployment test): three runs in Playwright's Chromium against the budget in quality.md, reports in `e2e/test-results/lighthouse/`. Reaches the network and runs the site's scripts, so only for the beta or a preview of reviewed code; CI runs it after each beta deployment |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
@@ -63,7 +63,6 @@ All root scripts exist since M00-04; the desktop command arrives with the deskto
 | `pnpm verify` | Types, lint, unit, property and browser tests, build, message catalogs, dependency rules, licences, budgets, formatting — the commit gate |
 | `pnpm i18n:extract` / `pnpm i18n:compile` | Message catalogs: write the messages of the code into them / check that they match the code and that no translation is missing (the build compiles them) |
 | `pnpm --filter @scholion/desktop tauri dev` | Desktop app |
-| `pnpm --filter @scholion/lab dev` | Spike lab on http://localhost:5174 (M00 only; phone and tablet open its deployment, which offers HTTPS, from M00-15e) |
 
 ## Reading order for a session
 

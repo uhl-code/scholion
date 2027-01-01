@@ -3,6 +3,7 @@
 - **Status:** Accepted (M00-11j); the editor's binding is our own, [ADR-0004](0004-editor-prosemirror.md)
 - **Date:** proposed 2026-11-25, accepted 2027-01-01
 - **Related:** [../tech/data-model.md](../tech/data-model.md), [../tech/storage-sync.md](../tech/storage-sync.md), [../tech/versioning.md](../tech/versioning.md)
+- **The spikes' code** (`spikes/crdt/` and the other paths below `spikes/` named here) left the project with M00-16; commit `38b692e` on `main` has it
 
 ## Context
 

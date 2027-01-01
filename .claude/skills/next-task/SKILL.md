@@ -28,4 +28,4 @@ allowed-tools: Bash(node .claude/scripts/status.mjs)
 8. **Verify.** `/verify` must pass.
 9. **Record.** Update `PROGRESS.md` ("Jetzt" and a log line), tick the checkbox in the milestone file, commit: `type(scope): summary (Mxx-NN, FEATURE-IDS)`.
 10. **Ship** (cloud session): push the session branch, open a pull request, wait for its checks and the preview, then merge it under `.claude/rules/github.md` and follow the runs on `main` to the end. If the branch's previous pull request was merged, start the branch again from `origin/main` first.
-11. **Report** to the maintainer in German, at most six lines: what is new for the user, how to try it (device, steps, URL — the preview or, once merged, the beta or the lab), anything he must decide, the next task.
+11. **Report** to the maintainer in German, at most six lines: what is new for the user, how to try it (device, steps, URL — the preview or, once merged, the beta), anything he must decide, the next task.

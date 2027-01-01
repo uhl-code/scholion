@@ -102,29 +102,6 @@ test.describe('in a window that is not private', () => {
   });
 });
 
-test.describe('with a console exception', () => {
-  test.use({
-    consoleExceptions: [
-      { line: 'console.error: M00-11c known console error', reason: 'the guards self-test' },
-    ],
-  });
-
-  test('passes: a console error the spec names as known', async ({ page }) => {
-    await page.goto(origin());
-    await page.evaluate(() => {
-      console.error('M00-11c known console error');
-    });
-  });
-
-  test('fails: a console error other than the one the spec names', async ({ page }) => {
-    await page.goto(origin());
-    await page.evaluate(() => {
-      console.error('M00-11c known console error');
-      console.error('M00-11c known console error, and more');
-    });
-  });
-});
-
 test('fails: console.warn', async ({ page }) => {
   await page.goto(origin());
   await page.evaluate(() => {

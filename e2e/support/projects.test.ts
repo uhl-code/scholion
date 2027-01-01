@@ -71,8 +71,7 @@ describe('the Playwright projects', () => {
       ENGINES.flatMap((engine) => [
         [`${engine}-phone`, own],
         [`${engine}-tablet`, own],
-        // M00-11c: the touch path of the lab's outliner needs a touch screen.
-        [`${engine}-desktop`, [...own, 'lab/**']],
+        [`${engine}-desktop`, own],
       ]),
     );
     // No project of the guarded configuration runs a spec that reaches the network.

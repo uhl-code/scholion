@@ -3,9 +3,6 @@ packages:
   - packages/*
   - scripts
   - e2e
-  # Throwaway spikes of M00 and the spike lab; nothing outside spikes/ imports them, and M00-16
-  # removes them (docs/tech/architecture.md#repository-layout).
-  - spikes/*
 
 # Supply chain (docs/tech/security-privacy-legal.md#supply-chain).
 # Dependency lifecycle scripts never run unless the package is listed here after review, with a
@@ -13,7 +10,7 @@ packages:
 allowBuilds:
   # Optional file watcher of Vite on macOS; ships a prebuilt binary, so its node-gyp rebuild is not needed.
   fsevents: false
-  # The next three come with wrangler (apps/web and spikes/lab, deployment only, M00-15). Their scripts only check or
+  # The next three come with wrangler (apps/web, deployment only, M00-15). Their scripts only check or
   # fetch binaries that wrangler's static-asset deployment never runs: esbuild bundles Worker code
   # (we deploy no code), workerd runs Workers locally (`wrangler dev`), sharp transforms images.
   esbuild: false
@@ -103,11 +100,6 @@ catalog:
   '@lingui/native-tools': 0.2.1
   '@lingui/react': 6.13.0
   '@lingui/vite-plugin': 6.13.0
-  # Four Argon2id builds to compare in the spike lab (M00-09a, ADR-0012): @noble/hashes in pure
-  # JavaScript as the baseline, the other three in WebAssembly. hash-wasm was chosen for
-  # packages/crypto (M00-09f); the others go with the lab (M00-16).
-  '@noble/hashes': 2.5.1
-  '@phi-ag/argon2': 0.6.5
   '@playwright/test': 1.66.1
   # Utility classes over the design tokens (M00-05a, ADR-0002): the Vite plugin at build time; of
   # tailwindcss itself only its small reset reaches the app.
@@ -116,16 +108,11 @@ catalog:
   '@tanstack/react-router': 1.172.1
   '@testing-library/dom': 10.4.2
   '@testing-library/react': 16.3.3
-  # Editor framework over ProseMirror (ADR-0004), MIT packages only; for now only the editor spike
-  # (M00-11) uses them, @tiptap/pm brings the ProseMirror modules.
-  '@tiptap/core': 3.35.3
-  '@tiptap/pm': 3.35.3
   '@types/node': 26.6.12
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
   '@vitejs/plugin-react': 6.4.0
   '@vitest/browser-playwright': 5.1.2
-  argon2id: 1.0.1
   # Starts Playwright's Chromium for the Lighthouse run (M00-15d).
   chrome-launcher: 1.2.3
   dependency-cruiser: 18.9.1
@@ -135,21 +122,15 @@ catalog:
   eslint-plugin-react-hooks: 7.1.1
   fast-check: 5.0.1
   happy-dom: 21.0.4
+  # Argon2id in WebAssembly for packages/crypto, chosen among four builds (M00-09f, ADR-0012).
   hash-wasm: 4.13.0
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
   lighthouse: 13.9.1
-  # CRDT of the document state (ADR-0003); for now only the CRDT spike (M00-10) uses it.
-  loro-crdt: 1.21.3
-  # Binds a ProseMirror editor to a Loro container (ADR-0003, editor.md); editor spike (M00-11) only.
-  loro-prosemirror: 0.4.4
   # Utility icons (M00-05a, docs/ux/design-system.md#icons), ISC; only the icons that are imported
   # reach the app.
   lucide-react: 1.96.0
   playwright: 1.66.1
   prettier: 3.10.3
-  # The outliner's list node, list markup and clipboard (ADR-0004, editor.md); editor spike (M00-11)
-  # only — its commands do not fit the sketch schema.
-  prosemirror-flat-list: 0.7.8
   react: 19.3.1
   # Accessible primitives of every control (ADR-0002), first used by the language choice (M00-08a).
   react-aria-components: 1.23.0
@@ -163,6 +144,4 @@ catalog:
   # Cloudflare's deploy tool (M00-15); 4.170.0 is younger than three days.
   wrangler: 4.177.0
   yaml: 2.9.1
-  # Baseline CRDT, only to compare with Loro in the CRDT spike (M00-10b, ADR-0003).
-  yjs: 13.6.33
   zod: 4.6.7
