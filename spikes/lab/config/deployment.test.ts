@@ -79,7 +79,6 @@ describe('the headers of the deployed lab', () => {
       "script-src 'self' 'wasm-unsafe-eval'",
       "style-src 'self'",
       "img-src 'self' data:",
-      "font-src 'self'",
       "connect-src 'self'",
       "worker-src 'self'",
       "base-uri 'none'",

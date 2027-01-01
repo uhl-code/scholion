@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "eslint --max-warnings 0 .",
     "test": "vitest run --config ../../scripts/src/vitest/config.ts --project unit --project component",
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
@@ -26,7 +26,6 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@scholion/web": "workspace:*",
     "@vitest/browser-playwright": "catalog:",
     "eslint": "catalog:",
     "playwright": "catalog:",

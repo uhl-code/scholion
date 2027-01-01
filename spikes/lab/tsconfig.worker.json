@@ -1,6 +1,0 @@
-{
-  // A service worker has the globals of a worker, not those of a page.
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2024", "WebWorker"] },
-  "include": ["src/slow-visit/service-worker.ts"]
-}

@@ -5,6 +5,5 @@
     // `loro-crdt/web` (spikes/editor/src/editor.ts); the types follow, so that both name one LoroDoc.
     "paths": { "loro-crdt": ["./node_modules/loro-crdt/web/index.d.ts"] }
   },
-  "include": ["src"],
-  "exclude": ["src/slow-visit/service-worker.ts"]
+  "include": ["src"]
 }

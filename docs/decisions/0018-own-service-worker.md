@@ -57,4 +57,4 @@ How it behaves:
 
 - `files.test.ts`, `service-worker.test.ts`, `update-notice.test.tsx` in `apps/web`; the deployment test for the host.
 - `e2e/offline.spec.ts` and `e2e/updates.spec.ts`, in every engine, against a server that really stops and really gets newer versions, slow and broken ones too; `e2e/installable.spec.ts` with Chromium's own check.
-- On the devices (M00-07b): the installed app starts in flight mode on the reference phone (done on 2027-01-01; not tried on the iPad, the maintainer's choice).
+- On the devices (M00-07b): the installed app starts in flight mode on the reference phone and took an update over with the button (both on 2027-01-01; not tried on the iPad, the maintainer's choice).

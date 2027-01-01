@@ -1,5 +1,7 @@
 // packages/ui/src/fonts.css: the font files of the npm packages, one per script, which a browser
-// loads only for characters it shows, and the stand-ins from the user's system.
+// loads only for characters it shows; font-stand-ins.css: the fonts of the user's system that take
+// their place until then. Two stylesheets, because Safari paints nothing as long as the page knows a
+// font file that has not loaded, needed or not: so the first stylesheet must not name any.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -64,9 +66,8 @@ function fallbackFaces({ family, ascent, descent, fallbacks }: Font): string[] {
   );
 }
 
-export function fontsCss({ fonts }: Tokens): string {
-  return [
-    HEADER,
-    ...Object.values(fonts).flatMap((each) => [...webFaces(each), ...fallbackFaces(each)]),
-  ].join('\n\n');
-}
+export const fontsCss = ({ fonts }: Tokens): string =>
+  [HEADER, ...Object.values(fonts).flatMap(webFaces)].join('\n\n');
+
+export const fontStandInsCss = ({ fonts }: Tokens): string =>
+  [HEADER, ...Object.values(fonts).flatMap(fallbackFaces)].join('\n\n');

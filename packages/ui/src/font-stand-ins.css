@@ -1,0 +1,257 @@
+/* Generated from packages/ui/tokens.json by `pnpm tokens:generate`. Do not edit.
+   Typefaces, scripts and stand-ins: docs/ux/design-system.md, "Typography". */
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 99.2%;
+  ascent-override: 99.19%;
+  descent-override: 31.85%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Arial';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 102.2%;
+  ascent-override: 96.28%;
+  descent-override: 30.92%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Arial';
+  font-style: normal;
+  font-weight: 700 900;
+  src:
+    local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'),
+    local('LiberationSans-Bold');
+  size-adjust: 98.7%;
+  ascent-override: 99.7%;
+  descent-override: 32.02%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Roboto';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 99.5%;
+  ascent-override: 98.89%;
+  descent-override: 31.76%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Roboto';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 102.6%;
+  ascent-override: 95.91%;
+  descent-override: 30.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Fallback Roboto';
+  font-style: normal;
+  font-weight: 700 900;
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  size-adjust: 105.4%;
+  ascent-override: 93.36%;
+  descent-override: 29.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Georgia';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Georgia');
+  size-adjust: 104.6%;
+  ascent-override: 99.04%;
+  descent-override: 32.03%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Georgia';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Georgia');
+  size-adjust: 99.7%;
+  ascent-override: 103.91%;
+  descent-override: 33.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Georgia';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  size-adjust: 88.2%;
+  ascent-override: 117.46%;
+  descent-override: 37.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Georgia';
+  font-style: normal;
+  font-weight: 700 900;
+  src: local('Georgia Bold'), local('Georgia-Bold');
+  size-adjust: 92.7%;
+  ascent-override: 111.76%;
+  descent-override: 36.14%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Georgia';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Georgia Italic'), local('Georgia-Italic');
+  size-adjust: 93.6%;
+  ascent-override: 110.68%;
+  descent-override: 35.79%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Noto Serif';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Noto Serif'), local('NotoSerif-Regular');
+  size-adjust: 96.6%;
+  ascent-override: 107.25%;
+  descent-override: 34.68%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Noto Serif';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Noto Serif'), local('NotoSerif-Regular');
+  size-adjust: 92.1%;
+  ascent-override: 112.49%;
+  descent-override: 36.37%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Noto Serif';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  size-adjust: 89.3%;
+  ascent-override: 116.01%;
+  descent-override: 37.51%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Noto Serif';
+  font-style: normal;
+  font-weight: 700 900;
+  src: local('Noto Serif Bold'), local('NotoSerif-Bold');
+  size-adjust: 93.9%;
+  ascent-override: 110.33%;
+  descent-override: 35.68%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Noto Serif';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Noto Serif Italic'), local('NotoSerif-Italic');
+  size-adjust: 90.7%;
+  ascent-override: 114.22%;
+  descent-override: 36.93%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Times';
+  font-style: normal;
+  font-weight: 400;
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'),
+    local('LiberationSerif');
+  size-adjust: 115.6%;
+  ascent-override: 89.62%;
+  descent-override: 28.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Times';
+  font-style: normal;
+  font-weight: 500;
+  src:
+    local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif'),
+    local('LiberationSerif');
+  size-adjust: 110.2%;
+  ascent-override: 94.01%;
+  descent-override: 30.4%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Times';
+  font-style: normal;
+  font-weight: 600;
+  src:
+    local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'),
+    local('LiberationSerif-Bold');
+  size-adjust: 106.2%;
+  ascent-override: 97.55%;
+  descent-override: 31.54%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Times';
+  font-style: normal;
+  font-weight: 700 900;
+  src:
+    local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'), local('Liberation Serif Bold'),
+    local('LiberationSerif-Bold');
+  size-adjust: 111.8%;
+  ascent-override: 92.67%;
+  descent-override: 29.96%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Fallback Times';
+  font-style: italic;
+  font-weight: 400;
+  src:
+    local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'),
+    local('Liberation Serif Italic'), local('LiberationSerif-Italic');
+  size-adjust: 104.4%;
+  ascent-override: 99.23%;
+  descent-override: 32.09%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono Fallback Courier';
+  font-style: normal;
+  font-weight: 400;
+  src:
+    local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono');
+  size-adjust: 100%;
+  ascent-override: 102.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}

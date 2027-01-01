@@ -7,6 +7,10 @@ import { createAppRouter } from './routes.ts';
 import { startLanguage } from './ui-language.ts';
 import { watchUpdates } from './updates.ts';
 
+// Not in the first stylesheet: Safari paints nothing as long as the page knows a font file that has not
+// loaded (docs/ux/design-system.md#typefaces). Without them the stand-ins stay.
+void import('@scholion/ui/fonts.css').catch(() => undefined);
+
 const languages = availableLocales(__TEST_AIDS__);
 // Not every browser offers it to every page, such as Firefox in private windows or a page on plain HTTP.
 const updates =

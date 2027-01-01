@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../workspace.ts';
 import { themeCss, tokensCss } from './css.ts';
-import { unicodeRanges } from './fonts.ts';
+import { fontsCss, fontStandInsCss, unicodeRanges } from './fonts.ts';
 import { generateStylesheets } from './generate.ts';
 import { parseTokens, readTokens, UI } from './tokens.ts';
 
@@ -26,7 +26,7 @@ describe('the generated stylesheets', () => {
   it('M00-05 are deterministic and the same as in the repository', async () => {
     const first = await generateStylesheets(readTokens());
     expect(await generateStylesheets(readTokens())).toEqual(first);
-    expect(first.size).toBe(3);
+    expect(first.size).toBe(4);
     for (const [file, css] of first) {
       expect(
         readFileSync(file, 'utf8') === css,
@@ -80,6 +80,16 @@ describe('the theme for Tailwind', () => {
     expect(theme.get('--breakpoint-tablet')).toBe('600px');
     expect(theme.get('--breakpoint-desktop')).toBe('1024px');
     expect(theme.get('--breakpoint-wide')).toBe('1440px');
+  });
+});
+
+describe('the stylesheets of the fonts', () => {
+  const tokens = readTokens();
+
+  it('M00-07b only one names font files, because Safari would wait for them with the first paint', () => {
+    expect(fontStandInsCss(tokens)).toContain("src: local('Arial')");
+    expect(fontStandInsCss(tokens)).not.toMatch(/url\(/);
+    expect(fontsCss(tokens)).not.toMatch(/local\(/);
   });
 });
 

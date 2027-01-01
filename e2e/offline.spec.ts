@@ -1,5 +1,6 @@
 // PLT-01: the app starts offline (docs/tech/platforms-release.md#web-app-pwa).
 import { PROJECT_ADDRESS, UNKNOWN_ADDRESS } from './support/addresses.ts';
+import { expectFonts } from './support/fonts.ts';
 import { expectLanguage } from './support/language.ts';
 import { expect, test, visit } from './support/offline.ts';
 
@@ -55,6 +56,7 @@ test('PLT-01 the host does not learn which script someone writes in', async ({
   const later = await context.newPage();
   await later.goto(`${site.origin}/`);
   await expectLanguage(later, 'en', 'ltr');
+  await expectFonts(later);
   site.forget();
 
   const loaded = await later.evaluate(async () => {
