@@ -4,7 +4,7 @@
 // device writes next to it.
 import type { Node } from '@tiptap/pm/model';
 import type { Transaction } from '@tiptap/pm/state';
-import type { StepMap } from '@tiptap/pm/transform';
+import { Mapping, type StepMap } from '@tiptap/pm/transform';
 import type { LoroText, Value } from 'loro-crdt/web';
 import {
   type Attributes,
@@ -239,7 +239,7 @@ function lineFrom(doc: Node, from: number): number | undefined {
 }
 
 /**
- * Tells the lines that a step left alone what they stand in now: a list put around them, or an item
+ * Tells the lines that steps left alone what they stand in now: a list put around them, or an item
  * moved into another, touches none of their characters. And the one that now comes first in a group
  * has to say of it what the editor shows, which until now only the lines before it may have said.
  */
@@ -247,14 +247,15 @@ function placeLines(
   text: LoroText,
   before: Node,
   after: Node,
-  map: StepMap,
+  maps: readonly StepMap[],
   nameMark: NameMark,
 ): void {
   const start = before.content.findDiffStart(after.content);
   const end = before.content.findDiffEnd(after.content);
   if (start === null || end === null) return;
-  const fresh = rangesOf(map);
-  const back = map.invert();
+  const back = new Mapping(maps).invert();
+  // What one step made is written. Several in a row make no lines.
+  const fresh = maps.length === 1 ? maps.flatMap(rangesOf) : [];
   const to = Math.min(Math.max(start + 1, end.b), after.content.size);
   const lines: number[] = [];
   after.nodesBetween(start, to, (node, pos) => {
@@ -284,23 +285,46 @@ export function startParagraph(text: LoroText, doc: Node, nameMark: NameMark): v
     text.applyDelta([{ insert: first.insert, attributes: stored(first.attributes, nameMark) }]);
 }
 
+/** Whether a step only put something around lines, took it away or joined it, and touched no word. */
+const isAround = (before: Node, after: Node, ranges: readonly Range[]): boolean =>
+  ranges.every(
+    ({ oldStart, oldEnd, newStart, newEnd }) =>
+      runsBetween(before, oldStart, oldEnd).length === 0 &&
+      runsBetween(after, newStart, newEnd).length === 0,
+  );
+
 /** Writes what a transaction did; the text and `tr.before` say the same, with no bare paragraph. */
 export function writeTransaction(text: LoroText, tr: Transaction, nameMark: NameMark): void {
   const docAt = (index: number): Node => tr.docs[index] ?? tr.doc;
   const moves = tr.steps.map((step) => rangesOf(step.getMap()));
-  for (let index = 0; index < tr.steps.length; index += 1) {
+  /** The last of the steps in a row, from `index` on, that are like it. */
+  const lastOf = (index: number, isLike: (ranges: readonly Range[], at: number) => boolean) => {
+    let last = index;
+    for (; last + 1 < moves.length; last += 1) if (!isLike(moves[last + 1] ?? [], last + 1)) break;
+    return last;
+  };
+  const isMove = (ranges: readonly Range[], at: number): boolean =>
+    ranges.length > 0 && isAround(docAt(at), docAt(at + 1), ranges);
+  for (let index = 0; index < moves.length; index += 1) {
     const before = docAt(index);
-    const [step, ranges = []] = [tr.steps[index], moves[index]];
-    if (step !== undefined && ranges.length > 0) {
+    const ranges = moves[index] ?? [];
+    if (isMove(ranges, index)) {
+      // To take a list apart joins its items one by one: each line is written once, not with each.
+      const maps = tr.mapping.maps.slice(index, lastOf(index, isMove) + 1);
+      index += maps.length - 1;
+      placeLines(text, before, docAt(index + 1), maps, nameMark);
+      continue;
+    }
+    if (ranges.length > 0) {
       const after = docAt(index + 1);
       // From the back, so that the offsets in front stay those of `before`.
       for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
-      placeLines(text, before, after, step.getMap(), nameMark);
+      placeLines(text, before, after, tr.mapping.maps.slice(index, index + 1), nameMark);
       continue;
     }
     // Marks and attributes: nothing moves. All such steps in a row at once, as a name for each of
     // many groups would otherwise write every line in them again and again.
-    while (moves[index + 1]?.length === 0) index += 1;
+    index = lastOf(index, (next) => next.length === 0);
     const after = docAt(index + 1);
     const start = before.content.findDiffStart(after.content);
     const end = before.content.findDiffEnd(after.content);

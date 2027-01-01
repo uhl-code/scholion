@@ -178,30 +178,37 @@ function joinNeighbours(tr: Transaction): Transaction {
 }
 
 /**
- * Takes out rows without a cell, which merged cells leave behind: no line says that they exist. The
- * cells that reach through one get shorter by it.
+ * Takes out rows without a cell, which merged cells leave behind, and tables without a row: no line
+ * says that they exist. The cells that reach through such a row get shorter by it.
  */
 function dropEmptyRows(tr: Transaction): Transaction {
+  const isEmpty = ({ childCount }: Node): boolean => childCount === 0;
   const tables: { readonly table: Node; readonly pos: number }[] = [];
   tr.doc.descendants((table, pos) => {
-    if (table.type.name === 'table' && table.children.some(({ childCount }) => childCount === 0))
-      tables.push({ table, pos });
+    if (table.type.name === 'table' && table.children.some(isEmpty)) tables.push({ table, pos });
     return !table.isTextblock;
   });
+  const start = tr.mapping.maps.length;
+  const drop = (pos: number, { nodeSize }: Node): void => {
+    const moved = tr.mapping.slice(start);
+    tr.delete(moved.map(pos), moved.map(pos + nodeSize));
+  };
   for (const { table, pos } of tables.reverse()) {
-    const empty = table.children.flatMap(({ childCount }, row) => (childCount === 0 ? [row] : []));
-    const start = tr.mapping.maps.length;
+    if (table.children.every(isEmpty)) {
+      drop(pos, table);
+      continue;
+    }
+    const empty = table.children.flatMap((row, index) => (isEmpty(row) ? [index] : []));
     table.forEach((row, rowOffset, index) => {
       row.forEach((cellNode, cellOffset) => {
         const span = Number(cellNode.attrs['rowspan']);
         const gone = empty.filter((other) => other > index && other < index + span).length;
-        const at = pos + 1 + rowOffset + 1 + cellOffset;
+        const at = tr.mapping.slice(start).map(pos + 1 + rowOffset + 1 + cellOffset);
         if (gone > 0) tr.setNodeAttribute(at, 'rowspan', span - gone);
       });
     });
     table.forEach((row, rowOffset) => {
-      const at = tr.mapping.slice(start).map(pos + 1 + rowOffset);
-      if (row.childCount === 0) tr.delete(at, at + row.nodeSize);
+      if (isEmpty(row)) drop(pos + 1 + rowOffset, row);
     });
   }
   return tr;
@@ -209,7 +216,7 @@ function dropEmptyRows(tr: Transaction): Transaction {
 
 const isLocal = (tr: Transaction): boolean => tr.docChanged && !isForeign(tr);
 /** What has to follow a change, or the editor would show something else than Loro has. */
-const followed = (tr: Transaction): Transaction => dropEmptyRows(joinNeighbours(tr));
+const followed = (tr: Transaction): Transaction => joinNeighbours(dropEmptyRows(tr));
 
 /**
  * What the editor has to put right after a change of the author's, before it is written. Never after
