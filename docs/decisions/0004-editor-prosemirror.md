@@ -28,7 +28,7 @@ On 2027-01-01, the binding by the maintainer, the rest from the measurements bel
 5. **The risk that remains: no screen reader has read the outliner** (D-14). Roles, names and the accessibility tree are right in the automated checks; what NVDA, Orca, VoiceOver or TalkBack say is unknown. If one announces "list, 1 item" for every block, the schema gets group nodes (`item → line group?`, `group → item+`; gap 6 of M00-11). That changes the editor only: the tree in Loro has no groups, so no stored project changes.
 6. **The sketch keeps its keys** (gap 12 of M00-11). Mod+↑/↓ and Alt+↑/↓ take the place of jumps that text fields have on macOS, iPadOS, Windows and Linux; [interaction.md](../ux/interaction.md#sketch) names them as exceptions. They reach the page in the three engines and on the iPad.
 
-The spike's code is a starting point, not finished: `spikes/editor/src/` with `outline/` (the sketch), `section/` (the prose), `loro-binding.ts` and `undo-steps.ts` (both), and the tests beside them. M01-01, M01-06a and M02-01 bring it into `packages/core` (what is stored, and the checks on what other devices wrote) and `packages/editor` (ProseMirror's side), with its tests. The properties on two devices come first, then the code.
+The spike's code is a starting point, not finished. It left the project with M00-16 and is in commit `38b692e` on `main`: `spikes/editor/src/` with `outline/` (the sketch), `section/` (the prose), `loro-binding.ts` and `undo-steps.ts` (both), and the tests beside them. M01-01, M01-06a and M02-01 bring it into `packages/core` (what is stored, and the checks on what other devices wrote) and `packages/editor` (ProseMirror's side), with its tests. The properties on two devices come first, then the code.
 
 ## Alternatives considered
 

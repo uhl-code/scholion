@@ -228,8 +228,8 @@ export function createLintConfig(root: string): Linter.Config[] {
       rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
     },
     {
-      // Every string users see goes through a macro (docs/tech/i18n.md). Spikes never ship, and
-      // tests, their helpers and build configuration are for developers.
+      // Every string users see goes through a macro (docs/tech/i18n.md). Tests, their helpers and
+      // build configuration are for developers.
       files: ['apps/**', 'packages/**'],
       ignores: [...TEST_FILES, ...DEVELOPER_FILES, ...LANGUAGE_DATA],
       rules: { 'lingui/no-unlocalized-strings': ['error', UNLOCALIZED_STRINGS] },

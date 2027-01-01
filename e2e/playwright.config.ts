@@ -4,7 +4,6 @@ import { defineConfig } from '@playwright/test';
 import { enginesHere } from '@scholion/test-utils/engines';
 import { guardNodeNetwork } from '@scholion/test-utils/network';
 import { BROWSER_SERVER, refuseConnectOverrides } from './support/browser-server.ts';
-import { LAB_ORIGIN, LAB_PORT } from './support/lab.ts';
 import { projects } from './support/projects.ts';
 
 // The runner and every worker load this file first, so Node code of the run is guarded from here
@@ -48,15 +47,6 @@ export default defineConfig({
       // The production build, as users get it; `pnpm e2e` builds it first. Bound to loopback only.
       command: `pnpm --dir ../apps/web exec vite preview --host 127.0.0.1 --port ${String(PORT)} --strictPort`,
       url: ORIGIN,
-      reuseExistingServer: false,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    },
-    {
-      // The spike lab's build, with the headers of its deployment from its own vite.config.ts
-      // (support/lab.ts names the port); M00-16 removes it.
-      command: `pnpm --dir ../spikes/lab exec vite preview --host 127.0.0.1 --port ${String(LAB_PORT)} --strictPort`,
-      url: LAB_ORIGIN,
       reuseExistingServer: false,
       stdout: 'ignore',
       stderr: 'pipe',

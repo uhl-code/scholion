@@ -1,21 +1,16 @@
 // The rules of the deployment (docs/tech/platforms-release.md#web-app-pwa,
 // docs/tech/security-privacy-legal.md#supply-chain) as tests: the Cloudflare token lives in the
-// environment `cloudflare` and reaches only the wrangler step of three jobs (beta, preview, and
-// the one that deletes the spike lab, M00-16); none runs code of a pull request, builds or tests
-// anything, or restores a cache; previews are deployed by main's
-// workflow from the files a pull request of this repository built; wrangler stays quiet; after
-// each deployment a job without secrets checks the deployed site against those files; and then
-// another measures the beta with Lighthouse and keeps the reports with the run.
+// environment `cloudflare` and reaches only the wrangler step of two jobs (beta and preview);
+// neither runs code of a pull request, builds or tests anything, or restores a cache; previews are
+// deployed by main's workflow from the files a pull request of this repository built; wrangler
+// stays quiet; after each deployment a job without secrets checks the deployed site against those
+// files; and then another measures the beta with Lighthouse and keeps the reports with the run.
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../workspace.ts';
 import { actions, jobsOf, type Job, workflows } from './sources.ts';
 
 const WRANGLER = 'pnpm --filter @scholion/web exec wrangler ';
-const LAB_WRANGLER = 'pnpm --filter @scholion/lab exec wrangler ';
-/** The wrangler call of a job with the token: the app's or the lab's. */
-const isWrangler = (run: string | undefined): boolean =>
-  run !== undefined && (run.startsWith(WRANGLER) || run.startsWith(LAB_WRANGLER));
 const SECRETS = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
 const ENVIRONMENT = 'cloudflare';
 /** Pull requests of this repository whose build succeeded; forks get no preview. */
@@ -30,7 +25,6 @@ const preview = jobsOf('preview.yml')['preview'];
 const checkBeta = jobsOf('deploy.yml')['check'];
 const checkPreview = jobsOf('preview.yml')['check'];
 const lighthouse = jobsOf('deploy.yml')['lighthouse'];
-const lab = jobsOf('lab.yml')['delete'];
 
 const DEPLOYMENT_TEST = 'pnpm e2e:deployment';
 const LIGHTHOUSE = 'pnpm e2e:lighthouse';
@@ -63,26 +57,21 @@ const fetched = (job: Job | undefined): Record<string, unknown> | undefined =>
   job?.steps.find(({ uses }) => uses?.startsWith('actions/download-artifact@'))?.with;
 
 describe('the deployment', () => {
-  it('M00-15, M00-15e only the beta, the preview and the lab job get the environment with the Cloudflare secrets', () => {
+  it('M00-15 only the beta and the preview job get the environment with the Cloudflare secrets', () => {
     expect(withEnvironment.map(([file, name, job]) => [file, name, job.environment])).toEqual([
       ['.github/workflows/deploy.yml', 'beta', ENVIRONMENT],
-      ['.github/workflows/lab.yml', 'delete', ENVIRONMENT],
       ['.github/workflows/preview.yml', 'preview', ENVIRONMENT],
     ]);
   });
 
   it('M00-15 the Cloudflare secrets reach only the wrangler step of those jobs', () => {
-    const allowed = [
-      '.github/workflows/deploy.yml',
-      '.github/workflows/lab.yml',
-      '.github/workflows/preview.yml',
-    ];
+    const allowed = ['.github/workflows/deploy.yml', '.github/workflows/preview.yml'];
     for (const { file, text } of [...workflows, ...actions]) {
       // One wrangler step per file, each with both secrets; nowhere else, in no other form.
       expect(secretMentions(text), file).toBe(allowed.includes(file) ? SECRETS.length : 0);
     }
     for (const [file, , job] of withEnvironment) {
-      const wrangler = job.steps.filter(({ run }) => isWrangler(run));
+      const wrangler = job.steps.filter(({ run }) => run?.startsWith(WRANGLER));
       expect(wrangler, file).toHaveLength(1);
       for (const name of SECRETS) {
         expect(wrangler[0]?.env?.[name], `${file}: ${name}`).toBe(`\${{ secrets.${name} }}`);
@@ -101,7 +90,6 @@ describe('the deployment', () => {
       CHECK,
       `${WRANGLER}versions upload --preview-alias "pr-$PULL_REQUEST"`,
     ]);
-    expect(commandsOf(lab)).toEqual([`${LAB_WRANGLER}delete --name scholion-lab`]);
     expect(fetched(beta)).toEqual({ name: 'web', path: 'apps/web/dist/' });
     expect(fetched(preview)).toEqual({
       name: 'web',
@@ -111,7 +99,7 @@ describe('the deployment', () => {
     });
   });
 
-  it('M00-15, M00-15e a job with the token uses no action but checkout, the shared setup and the artifact download', () => {
+  it('M00-15 a job with the token uses no action but checkout, the shared setup and the artifact download', () => {
     // Any other action would run before wrangler, in the job that holds the token.
     for (const [file, name, job] of withEnvironment) {
       const uses = job.steps.flatMap(({ uses }) =>
@@ -120,8 +108,7 @@ describe('the deployment', () => {
       expect(uses, `${file}: ${name}`).toEqual([
         'actions/checkout',
         './.github/actions/setup',
-        // The job that deletes the lab has nothing to publish.
-        ...(job === lab ? [] : ['actions/download-artifact']),
+        'actions/download-artifact',
       ]);
     }
   });
@@ -131,19 +118,6 @@ describe('the deployment', () => {
     expect(workflow?.content.on).toEqual({ push: { branches: ['main'] }, pull_request: null });
     expect(beta?.needs).toBe('build');
     expect(beta?.if).toBe("${{ github.event_name == 'push' }}");
-  });
-
-  it('M00-16 the lab is deleted once, by the push to main that brings the workflow', () => {
-    const workflow = workflows.find(({ file }) => file === '.github/workflows/lab.yml');
-    expect(workflow?.content.on).toEqual({
-      push: { branches: ['main'], paths: ['.github/workflows/lab.yml'] },
-    });
-    expect(Object.keys(workflow?.content.jobs ?? {})).toEqual(['delete']);
-    // Nothing deploys the lab any more, and nothing else can delete a Worker.
-    for (const { file, text } of workflows) {
-      expect(text, file).not.toContain(`${LAB_WRANGLER}deploy`);
-      if (file !== '.github/workflows/lab.yml') expect(text, file).not.toContain('wrangler delete');
-    }
   });
 
   it('M00-15 previews are deployed by main’s workflow, only for pull requests built in this repository', () => {
@@ -187,7 +161,7 @@ describe('the deployment', () => {
     ]);
   });
 
-  it('M00-15, M00-15c, M00-15d, M00-15e jobs that publish or check a deployment restore no cache', () => {
+  it('M00-15, M00-15c, M00-15d jobs that publish or check a deployment restore no cache', () => {
     for (const [name, job] of Object.entries({
       build,
       beta,
@@ -195,7 +169,6 @@ describe('the deployment', () => {
       checkBeta,
       checkPreview,
       lighthouse,
-      lab,
     })) {
       const setup = job?.steps.find(({ uses }) => uses === './.github/actions/setup');
       expect(setup?.with, name).toEqual({ cache: 'false' });
@@ -268,7 +241,7 @@ describe('the deployment', () => {
 
   it('M00-15 wrangler sends no metrics or error reports and makes no update check', () => {
     for (const [file, , job] of withEnvironment) {
-      const env = job.steps.find(({ run }) => isWrangler(run))?.env ?? {};
+      const env = job.steps.find(({ run }) => run?.startsWith(WRANGLER))?.env ?? {};
       expect(env['WRANGLER_SEND_METRICS'], file).toBe('false');
       expect(env['WRANGLER_SEND_ERROR_REPORTS'], file).toBe('false');
       // The update check runs with the banner.

@@ -2,7 +2,7 @@
 
 *Working title.* A free, private workspace in which scholars think a text through and write it — from the first question to the finished Word, LaTeX or PDF file.
 
-**Status:** specification complete; implementation starts with milestone M00. Not usable yet.
+**Status:** specification complete; the foundation (milestone M00) is built: an installable, still empty app. Writing starts with M01. Not usable yet.
 
 ## What it is for
 
