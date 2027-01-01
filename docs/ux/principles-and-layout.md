@@ -167,7 +167,7 @@ Tabs adapt to the selection. Never more than five tabs:
 
 - **Empty states invite action** with one primary button and one prompt; never an illustration-only screen.
 - **Offline**: no banner unless an action needs the network; then the action explains "Needs internet — will work again when online" and keeps the input.
-- **Storage at risk** (non-persistent, Safari tab, quota near full): calm inline notice in the data-safety indicator, with the one action that fixes it.
+- **Storage at risk** (non-persistent, Safari tab, quota near full by the app's own count, [storage-sync.md](../tech/storage-sync.md#persistence-and-browser-realities)): calm inline notice in the data-safety indicator, with the one action that fixes it.
 - **Errors** state what happened and what to do, in the interface voice, without apology ([design-system.md](design-system.md#voice-and-microcopy)). Technical details are behind "Details" and copyable for bug reports.
 - **Crash recovery**: an error boundary per view; the document stays intact; "Reload view" restores state from storage.
 - **Locked** (encrypted projects): a calm lock screen with one passphrase field, passkey and recovery-key options, and no project content ([../tech/encryption.md](../tech/encryption.md#unlocking-and-locking-enc-03)).
