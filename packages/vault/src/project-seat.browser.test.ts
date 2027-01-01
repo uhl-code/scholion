@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { joinProject, type ProjectSeat } from './project-seat.ts';
+import { joinProject, type PageVisibility, type ProjectSeat } from './project-seat.ts';
 
 let projects = 0;
 let leftovers: (() => void)[] = [];
@@ -15,21 +15,38 @@ interface TestWindow {
   readonly told: string[];
 }
 
+/** A window of its own, which a test sends into the background and brings back. */
+class TestPage extends EventTarget implements PageVisibility {
+  visibilityState: DocumentVisibilityState = 'visible';
+  show(visibilityState: DocumentVisibilityState): void {
+    this.visibilityState = visibilityState;
+    this.dispatchEvent(new Event('visibilitychange'));
+  }
+}
+const canStore = (): Promise<boolean> => Promise.resolve(true);
+
 /** A project of its own for each test, and windows that open it. */
 function createProject() {
   projects += 1;
   const id = `prj-${String(projects).padStart(8, '0')}`;
-  const open = async (store: () => Promise<boolean> = () => Promise.resolve(true)) => {
+  const open = async (
+    store: () => Promise<boolean> = () => Promise.resolve(true),
+    page: PageVisibility = new TestPage(),
+  ) => {
     const told: string[] = [];
-    const joined = await joinProject(id, {
-      onWriter: (isWriter) => told.push(isWriter ? 'write' : 'stop'),
-      onNews: () => told.push('news'),
-      onRefused: (reason) => told.push(reason),
-      handOver: () => {
-        told.push('hand over');
-        return store();
+    const joined = await joinProject(
+      id,
+      {
+        onWriter: (isWriter) => told.push(isWriter ? 'write' : 'stop'),
+        onNews: () => told.push('news'),
+        onRefused: (reason) => told.push(reason),
+        handOver: () => {
+          told.push('hand over');
+          return store();
+        },
       },
-    });
+      page,
+    );
     if (!joined.ok) throw new Error(joined.error.code);
     const seat = joined.value;
     leftovers.push(() => {
@@ -286,29 +303,128 @@ describe('STO-02 one window writes a project', () => {
     });
   });
 
-  it('STO-02 a window in the background, which a browser may freeze, is passed over', async () => {
+  it('STO-02 a writer that goes into the background stores and lets go, and writes again when it is back', async () => {
     const { id, open } = createProject();
-    const [first, second] = [await open(), await open()];
-    const worker = openInWorker(id);
+    const [pageOne, pageTwo] = [new TestPage(), new TestPage()];
+    const [first, second] = [await open(canStore, pageOne), await open(canStore, pageTwo)];
+    pageOne.show('hidden');
     await vi.waitFor(() => {
-      expect(worker.said).toEqual(['waits']);
+      expect(second.told).toEqual(['write']);
     });
-    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-    document.dispatchEvent(new Event('visibilitychange'));
-    first.seat.leave();
+    expect(first.told).toEqual(['hand over', 'stop']);
+    pageTwo.show('hidden');
+    pageOne.show('visible');
     await vi.waitFor(() => {
-      expect(worker.said).toEqual(['waits', 'writes']);
+      expect(first.told).toEqual(['hand over', 'stop', 'write']);
     });
-    worker.crash();
+    pageOne.show('hidden');
+    // With both in the background nobody has the lock, which a browser could freeze with them.
     await vi.waitFor(async () => {
       const { held = [], pending = [] } = await navigator.locks.query();
       expect([...held, ...pending].filter(({ name }) => name?.endsWith(id))).toEqual([]);
     });
+  });
+
+  it('STO-02 a window that waits and goes into the background is passed over', async () => {
+    const { open } = createProject();
+    const page = new TestPage();
+    const [first, second, third] = [await open(), await open(canStore, page), await open()];
+    page.show('hidden');
+    first.seat.leave();
+    await vi.waitFor(() => {
+      expect(third.told).toEqual(['write']);
+    });
     expect(second.told).toEqual([]);
+    third.seat.leave();
+    page.show('visible');
+    await vi.waitFor(() => {
+      expect(second.told).toEqual(['write']);
+    });
+  });
+
+  it('STO-02 a writer in the background that cannot store keeps its work and the seat', async () => {
+    const { id, open } = createProject();
+    const page = new TestPage();
+    let isPossible = false;
+    const first = await open(() => Promise.resolve(isPossible), page);
+    const second = await open();
+    page.show('hidden');
+    await untilHeard(id);
+    expect(writers([first, second])).toEqual([true, false]);
+    // It has not asked, so nobody tells it anything.
+    expect(second.told).toEqual([]);
+    second.seat.takeOver();
+    await vi.waitFor(() => {
+      expect(second.told).toEqual(['unsaved']);
+    });
+    isPossible = true;
+    second.seat.takeOver();
+    await vi.waitFor(() => {
+      expect(second.told).toEqual(['unsaved', 'write']);
+    });
+  });
+
+  it('STO-02 a writer in the background that can store again hands over then', async () => {
+    const { id, open } = createProject();
+    const page = new TestPage();
+    let isPossible = false;
+    const first = await open(() => Promise.resolve(isPossible), page);
+    const second = await open();
+    page.show('hidden');
+    await untilHeard(id);
+    expect(writers([first, second])).toEqual([true, false]);
+    isPossible = true;
+    first.seat.announce();
+    await vi.waitFor(() => {
+      // The lock may arrive before the message.
+      expect(second.told.toSorted()).toEqual(['news', 'write']);
+    });
+    expect(first.told).toEqual(['hand over', 'hand over', 'stop']);
+  });
+
+  it('STO-02 a writer that is back before it has stored hands over all the same', async () => {
+    const { open } = createProject();
+    const page = new TestPage();
+    const { promise: stored, resolve: finish } = Promise.withResolvers<boolean>();
+    const first = await open(() => stored, page);
+    page.show('hidden');
+    page.show('visible');
+    finish(true);
+    // It was told to stop, so it has to hear that it may go on.
+    await vi.waitFor(() => {
+      expect(first.told).toEqual(['hand over', 'stop', 'write']);
+    });
+  });
+
+  it('STO-02 a window that opens in the background writes only once it is in front', async () => {
+    const { id, open } = createProject();
+    const page = new TestPage();
+    page.show('hidden');
+    const behind = await open(canStore, page);
+    expect(behind.seat.isWriter).toBe(false);
+    const worker = openInWorker(id);
+    await vi.waitFor(() => {
+      expect(worker.said).toEqual(['writes']);
+    });
+    worker.crash();
+    page.show('visible');
+    await vi.waitFor(() => {
+      expect(behind.told).toEqual(['write']);
+    });
+  });
+
+  it('STO-02 the page of a window tells when it is in the background', async () => {
+    const { open } = createProject();
+    const first = await open(canStore, document);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => {
+      expect(first.told).toEqual(['hand over', 'stop']);
+    });
     visibility.mockRestore();
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(() => {
-      expect(second.told).toEqual(['write']);
+      expect(first.told).toEqual(['hand over', 'stop', 'write']);
     });
   });
 

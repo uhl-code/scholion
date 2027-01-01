@@ -13,6 +13,7 @@ export { createMemoryFS, type MemoryFSOptions } from './memory.ts';
 export { isVaultFolder, isVaultPath } from './paths.ts';
 export {
   joinProject,
+  type PageVisibility,
   type ProjectSeat,
   type SeatError,
   type SeatEvents,

@@ -133,9 +133,36 @@ test('STO-02 of two windows one writes, and the other can take over', async ({ p
     component(other, 'Two windows').getByRole('button', { name: 'Tell the others' }),
   ).toBeFocused();
   await expect(role(page)).toHaveText('Another window writes; this one reads.');
-  await expect(results(page)).toContainText(/was asked and stored in \d+ ms/);
+  await expect(results(page)).toContainText(/stored in \d+ ms, to hand over/);
   await expectNoAxeViolations(other);
 
   await other.close();
+  await expect(role(page)).toHaveText('This window writes.');
+});
+
+test('STO-02 a window that goes into the background hands over, and writes again in front', async ({
+  page,
+  context,
+}) => {
+  // Playwright keeps every page in front.
+  const show = (state: DocumentVisibilityState) =>
+    page.evaluate((visibilityState) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: visibilityState,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await openStoragePage(page);
+  await expect(role(page)).toHaveText('This window writes.');
+  const other = await context.newPage();
+  await openStoragePage(other);
+  await expect(role(other)).toHaveText('Another window writes; this one reads.');
+
+  await show('hidden');
+  await expect(role(other)).toHaveText('This window writes.');
+  await expect(results(page)).toContainText('has handed over');
+  await other.close();
+  await show('visible');
   await expect(role(page)).toHaveText('This window writes.');
 });
