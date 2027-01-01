@@ -311,3 +311,52 @@ The section of 20,029 words as one `LoroText` with the binding of [ADR-0004](000
 - **Opening gains less,** and stays about three to five times ProseMirror alone at this throttling. Part of the gain is that a footnote is only a mark here: its text is not in the section. Reading the text from Loro takes about 9 ms of it in Node; the rest was not taken apart.
 
 Not measured on the devices. The lab page takes `prose/?binding=text` once this is on `main`.
+
+### Importing updates (M00-11n): one by one, not in one batch
+
+M00-10 left a question open: one call of `importBatch` for all 500 update files blocks the main thread for 0.2–0.4 s, where AGENTS.md allows 8 ms at a time. The 300-page project of M00-10 with Loro 1.21.3, in Node on the cloud machine, a fresh process for every run, medians of five; one-off scripts, not kept. The snapshot comes before that (60 ms) and the first view after it (30 ms) in every case. "Slices" imports the files one by one with `import` and gives way to the browser after 6 ms:
+
+| Update files | One batch | Slices: in all | Slices: longest block | and the second longest |
+|---|---|---|---|---|
+| 2 of this device | 236 ms | 35 ms | 33 ms | 2 ms |
+| 20 of this device | 251 ms | 48 ms | 33 ms | 7 ms |
+| 250 of this device | 311 ms | 112 ms | 33 ms | 7 ms |
+| 20, half from another device | 254 ms | 285 ms | 193 ms | 36 ms |
+| 250, half from another device | 328 ms | 518 ms | 191 ms | 35 ms |
+| 500, half from another device | 385 ms | 816 ms | 193 ms | 36 ms |
+| the same, one device after the other | 385 ms | 640 ms | 210 ms | 32 ms |
+
+The engines, five runs after each other in one page, medians for Chromium · Firefox · WebKit. "By way of a second document" stands for a worker, in Node and here: a second document imports everything and exports one snapshot, which the first then imports; no worker was started, so its start and the hand-over are not in the numbers.
+
+| Milliseconds | 100 files of this device | 100, half from another device | 500, half from another device |
+|---|---|---|---|
+| One batch | 224 · 247 · 231 | 227 · 252 · 226 | 299 · 346 · 299 |
+| Slices: in all (longest block) | 43 · 51 · 41 (17 · 18 · 14) | 307 · 347 · 293 (168 · 175 · 161) | 755 · 930 · 729 (163 · 173 · 157) |
+| By way of a second document: there, snapshot included | 321 · 363 · 328 | 320 · 369 · 328 | 406 · 479 · 424 |
+| … and then here, in one block | 43 · 50 · 43 | 44 · 51 · 42 | 45 · 52 · 44 |
+
+- **The batch costs about 240 ms however little is in it,** and every file after that only 0.3 ms. `import` has no such share: the first call takes 33 ms, each further one about 0.3 ms, or 1.2 ms where the files of two devices alternate. So for what the device wrote itself, which is the usual case after a crash, slices are faster as well as gentler.
+- **Where two devices changed the same lists at the same time, one call takes 160–210 ms, once.** Presumably Loro then unpacks the history that it otherwise leaves packed. No slicing divides that; every later merge takes 1–4 ms. The same is to be expected once while the author types, when the first change of that kind arrives; one that only touched text took 35 ms then, and the next ones 1 ms.
+- **In a worker** only the merged snapshot blocks the main thread, for about 45 ms. With the files of this device alone, opening takes longer that way (20 files in Node, all snapshots included: 421 ms, 108 in slices). With 500 files of two devices it takes 573 ms, the batch 445 and slices 876. For a moment two WebAssembly memories hold the whole project.
+- **The update files of this device do not stand on their own.** One that was written after another device's changes had arrived builds on them, and Loro parks it until they are there (checked: the last words are missing until then). The project measured here does not show this, as its two devices wrote apart.
+- `import` also says which file Loro cannot read, so that one can be set aside and reported; `importBatch` does not (security review of M00-10).
+- The document is the same either way (compared as JSON and by version).
+
+**Recommendation for M00-11j, for M01-03:** import the snapshot, then all update files that are there, one by one and in slices, and let the author edit when they are in. In the usual case that is a tenth of a second later than with the snapshot alone; nobody sees a text without the last words written here, or has it move while typing; and the one long call falls into the opening, where nobody types yet. It is a known exception from the 8 ms, on a phone longer than here (M00-10: 287 ms for the batch where the laptop took 162). What arrives later is imported file by file, too, and waits for a running composition like every change from elsewhere; its one long call can then meet the author typing. So M09-02 measures it on the phone and moves the merge into a worker if it is felt there, which could then store the merged snapshot, too. No worker for now: it makes the usual case slower and needs the memory twice.
+
+### A criterion for typing latency (M00-11n)
+
+M00-11e and M00-11k found that 16 ms by Event Timing is missed by the browser alone and does not measure our share. Four more runs per binding (`e2e/perf/prose-typing.spec.ts`, Chromium on the cloud machine, 4× throttled, 2027-01-01) compare the candidates. "Added" is the editor's number minus that of the plain element in the same run:
+
+| Milliseconds, four runs | `loro-prosemirror` | Our binding | ProseMirror alone |
+|---|---|---|---|
+| Event Timing, p95 (plain element: 24) | 24 · 24 · 32 · 24 | 24 · 24 · 24 · 24 | 24 in all |
+| until handled, median (plain: 4.2–4.7) | 13.1–13.3 | 9.5–10.7 | 7.3–7.9 |
+| **added to the plain element, median** | **8.5–9.0** | **5.0–6.3** | **2.8–3.4** |
+| added to the plain element, p95 | 9.8–10.7 | 4.9–7.7 | 2.7–4.2 |
+
+Event Timing counts in steps of 8 ms and includes the wait for the next frame. Here it tells none of them apart. In M00-11k it put our binding level with ProseMirror alone at 32–40 ms and `loro-prosemirror` at 40–64, on the same kind of machine, while the plain element had 24 ms both times. What is added is steady within a session and tells the bindings apart. It still grows with a slower machine: on 2026-12-31 `loro-prosemirror` added about 10–14 ms and our binding about 5–6 (from the medians of M00-11k).
+
+**Recommendation for M00-11j:** in place of "typing latency p95 ≤ 16 ms" quality.md limits what we add: **at most 8 ms per character more than a plain element with the same text in the same run,** until the text, the editor and Loro hold it (median, 4× throttled Chromium, nightly). Our binding keeps it with 1.7–3 ms to spare, which citations (M03) will need; `loro-prosemirror` misses it, if only by 0.5–1 ms here. M00-11j checks the number on the CI machine that is to enforce it. Event Timing stays in the report, without a limit: in M00-11k our binding, like ProseMirror alone, was 8–16 ms behind the plain element, one or two of its steps.
+
+On the devices the lab page `prose/` shows both. On the phone `loro-prosemirror` added 5.2 ms (median, M00-11e); our binding was not measured there.

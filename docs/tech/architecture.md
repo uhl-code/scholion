@@ -174,7 +174,7 @@ The first keystroke must not wait for WebAssembly or storage.
 
 - The app shell (≤ 180 KB gzip JavaScript, critical CSS inline) renders the last-known screen from a tiny cache (project titles, last view) or the first-run page.
 - On first run, the question line is a plain controlled input; keystrokes are buffered in memory. Loro WASM loads with `WebAssembly.instantiateStreaming` in parallel, through the package's `loro-crdt/web` entry: its default entry fetches and compiles the WASM with a synchronous request in browsers and would block input (M00-10). When ready, the project is created and the buffer is committed as the question.
-- For returning users the last project's newest snapshot loads first, then remaining update files; the editor becomes editable as soon as the snapshot is imported.
+- For returning users the last project's newest snapshot loads first, then remaining update files; the editor becomes editable once those that are there are imported, in slices, so that the last words written here are in the text ([ADR-0003](../decisions/0003-crdt-loro.md#importing-updates-m00-11n-one-by-one-not-in-one-batch)).
 - Heavy modules load lazily: Typst, Pandoc, MathLive, PDF.js, citeproc styles, canvas, Mermaid.
 
 ## Resilience
