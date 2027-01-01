@@ -48,8 +48,9 @@ interface Report {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const box = (page: Page) => page.locator('#stage').getByRole('textbox');
 
-async function start(page: Page, tasks?: string): Promise<void> {
-  await page.goto(`${LAB_ORIGIN}/input/${tasks === undefined ? '' : `?tasks=${tasks}`}`);
+async function start(page: Page, tasks?: string, binding?: 'text'): Promise<void> {
+  const asked = new URLSearchParams({ ...(tasks && { tasks }), ...(binding && { binding }) });
+  await page.goto(`${LAB_ORIGIN}/input/?${asked.toString()}`);
   await button(page, 'Run').tap();
 }
 
@@ -361,4 +362,43 @@ test('M00-11h with an input method, the page tells what broke a composition off'
     judgement: { problems: [], compositions: compositions(2, 2) },
   });
   expect(outdent?.judgement?.log.join('\n')).toContain('tap Outdent');
+});
+
+test('M00-11i with our own binding, the word stays whole while another device types', async ({
+  page,
+  browserName,
+}) => {
+  const composes = browserName === 'chromium';
+  const { compose, finish } = await writer(page, composes);
+  await start(page, undefined, 'text');
+
+  await select(page, 'Klage');
+  await page.keyboard.type(' ');
+  await compose('ges');
+  await otherDevice(page);
+  await compose('gestern', 3);
+  await finish('gestern');
+  await button(page, 'Done').tap();
+
+  await task(page, 'Another device waits for your word');
+  await select(page, 'Antrag');
+  await page.keyboard.type(' ');
+  await compose('ges');
+  if (!composes) await otherDevice(page);
+  await compose('gestern', 3);
+  await button(page, 'Done').tap();
+
+  const { tasks } = (await report(page)).results;
+  const once = composes ? 1 : 0;
+  for (const result of tasks) {
+    expect(result).toMatchObject({
+      outcome: 'as expected',
+      // One for the word: nothing breaks it off.
+      judgement: { problems: [], compositions: { started: once, ended: once } },
+    });
+  }
+  expect(tasks.map(({ judgement }) => judgement?.arrival)).toEqual([
+    composes ? 'while composing' : 'between compositions',
+    'between compositions',
+  ]);
 });

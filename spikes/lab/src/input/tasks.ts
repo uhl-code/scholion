@@ -23,6 +23,8 @@ export interface InputTask {
   readonly title: string;
   readonly steps: readonly (readonly Phrase[])[];
   readonly surface: 'prose' | 'sketch';
+  /** The prose editor bound to Loro with a binding of our own (M00-11k), not loro-prosemirror. */
+  readonly ownBinding?: boolean;
   /** The language of the texts, German unless given. */
   readonly lang?: string;
   /** What stands there before and what must stand there after, as reading.ts writes it. */
@@ -227,11 +229,17 @@ export const TASKS: readonly InputTask[] = [
 
 /**
  * All tasks, or with `?tasks=outdent,korean` only those named, in the page's order. A name that is
- * none, such as `?tasks=loro`, leaves only the measurement of Loro's start.
+ * none, such as `?tasks=loro`, leaves only the measurement of Loro's start. `?binding=text` asks for
+ * the tasks with another device, in an editor with our own binding.
  */
 export function tasksFrom(search: string): readonly InputTask[] {
-  const asked = new URLSearchParams(search).get('tasks');
-  if (asked === null) return TASKS;
-  const names = new Set(asked.split(','));
-  return TASKS.filter(({ id }) => names.has(id));
+  const address = new URLSearchParams(search);
+  const asked = address.get('tasks');
+  const names = new Set(asked?.split(','));
+  const tasks = asked === null ? TASKS : TASKS.filter(({ id }) => names.has(id));
+  return address.get('binding') === 'text'
+    ? tasks
+        .filter(({ secondDevice }) => secondDevice !== undefined)
+        .map((task) => ({ ...task, ownBinding: true }))
+    : tasks;
 }

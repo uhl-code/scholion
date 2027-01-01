@@ -5,6 +5,8 @@ import type { LoroStart, StartStep } from './startup.ts';
 import { TASKS } from './tasks.ts';
 
 export interface InputResults {
+  /** `text` is our own binding (M00-11k). */
+  readonly binding: 'loro-prosemirror' | 'text';
   readonly loro: LoroStart;
   readonly tasks: readonly TaskResult[];
 }

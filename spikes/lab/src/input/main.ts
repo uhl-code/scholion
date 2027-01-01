@@ -25,7 +25,8 @@ async function run(progress: (note: string) => void): Promise<InputResults> {
   const loro = await startLoroMeasured({ now, schedule: messageScheduler() });
   const { guide } = await import('./guide.ts');
   progress('The tasks are below.');
-  const tasks = await guide(tasksFrom(location.search), {
+  const asked = tasksFrom(location.search);
+  const tasks = await guide(asked, {
     container: stage,
     now,
     viewport: visualViewport,
@@ -33,7 +34,8 @@ async function run(progress: (note: string) => void): Promise<InputResults> {
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   });
   container.scrollIntoView();
-  return { loro, tasks };
+  const isOurs = asked.some(({ ownBinding }) => ownBinding);
+  return { binding: isOurs ? 'text' : 'loro-prosemirror', loro, tasks };
 }
 
 mountLabPage({

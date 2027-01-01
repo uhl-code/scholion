@@ -14,6 +14,13 @@ describe('the tasks', () => {
     expect(tasksFrom('?tasks=loro')).toEqual([]);
   });
 
+  it('M00-11i our own binding is tried where another device types at the same time', () => {
+    expect(tasksFrom('?binding=text')).toMatchObject([
+      { id: 'second-device', ownBinding: true },
+      { id: 'second-device-waits', ownBinding: true },
+    ]);
+  });
+
   it('M00-11h each asks for a change, written the way an editor is read', () => {
     for (const { id, start, expected, via } of TASKS) {
       expect(expected, id).not.toBe(start);
@@ -105,7 +112,11 @@ describe('the results', () => {
     };
     const loro = { module: step, compile: step, instantiate: step, wasmTransferred: null };
     const failed: TaskResult = { ...skipped, outcome: 'failed', error: 'Error: broken' };
-    const { head, rows } = inputTable({ loro, tasks: [different, skipped, failed] });
+    const { head, rows } = inputTable({
+      binding: 'loro-prosemirror',
+      loro,
+      tasks: [different, skipped, failed],
+    });
     expect(rows.slice(0, 4)).toEqual([
       [
         'A button in the middle of a word',

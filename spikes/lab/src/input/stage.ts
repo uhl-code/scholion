@@ -2,7 +2,7 @@
 // started (startup.ts) before this module's functions run.
 import { insertNode, insertTextRun, rootNode } from '@scholion/spike-crdt';
 import { createSketchEditor } from '@scholion/spike-editor';
-import { createProseEditor } from '@scholion/spike-editor/prose';
+import { configureText, createProseEditor } from '@scholion/spike-editor/prose';
 import { LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt/web';
 import {
   FOOTNOTE,
@@ -13,6 +13,7 @@ import {
   readSketchPage,
   sketchContent,
 } from './reading.ts';
+import { sectionAsText } from '../prose/section.ts';
 import type { InputTask } from './tasks.ts';
 
 export interface Stage {
@@ -36,8 +37,9 @@ const SKETCH = 'sketch:sec-0000000a';
 const random = (bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> =>
   crypto.getRandomValues(bytes);
 
-function copyOf(doc: LoroDoc): LoroDoc {
+function copyOf(doc: LoroDoc, ownBinding = false): LoroDoc {
   const copy = new LoroDoc();
+  if (ownBinding) configureText(copy);
   copy.import(doc.export({ mode: 'update' }));
   return copy;
 }
@@ -73,13 +75,15 @@ function firstRun(doc: LoroDoc): LoroText {
   return node;
 }
 
-async function openProse(host: HTMLElement, start: string): Promise<Stage> {
-  const theirs = writeProse(start);
-  const doc = copyOf(theirs);
+async function openProse(host: HTMLElement, start: string, ownBinding: boolean): Promise<Stage> {
+  const theirs = ownBinding ? sectionAsText(writeProse(start), PROSE).doc : writeProse(start);
+  const doc = copyOf(theirs, ownBinding);
   const open = (element: HTMLElement, source: LoroDoc): ReturnType<typeof createProseEditor> =>
     createProseEditor({
       element,
-      source: { doc: source, containerId: source.getMap(PROSE).id },
+      source: ownBinding
+        ? { doc: source, text: source.getText(PROSE) }
+        : { doc: source, containerId: source.getMap(PROSE).id },
       random,
       label: 'Text',
       lang: 'de',
@@ -92,7 +96,7 @@ async function openProse(host: HTMLElement, start: string): Promise<Stage> {
     reading: () => readProse(editor.getJSON()),
     onPage: () => readProsePage(editor.view.dom),
     elsewhere: async () => {
-      const other = open(document.createElement('div'), copyOf(doc));
+      const other = open(document.createElement('div'), copyOf(doc, ownBinding));
       await other.ready;
       const reading = readProse(other.editor.getJSON());
       other.destroy();
@@ -102,7 +106,9 @@ async function openProse(host: HTMLElement, start: string): Promise<Stage> {
       editor.on('transaction', listener);
     },
     receive: (text, waits, arrived) => {
-      firstRun(theirs).insert(0, text);
+      // In the one text of a section, a paragraph starts with a character of its own.
+      if (ownBinding) theirs.getText(PROSE).insert(1, text);
+      else firstRun(theirs).insert(0, text);
       theirs.commit();
       const arrive = (): void => {
         doc.import(theirs.export({ mode: 'update', from: doc.oplogVersion() }));
@@ -155,5 +161,8 @@ async function openSketch(host: HTMLElement, start: string): Promise<Stage> {
   };
 }
 
-export const openStage = (host: HTMLElement, { surface, start }: InputTask): Promise<Stage> =>
-  surface === 'prose' ? openProse(host, start) : openSketch(host, start);
+export const openStage = (
+  host: HTMLElement,
+  { surface, start, ownBinding = false }: InputTask,
+): Promise<Stage> =>
+  surface === 'prose' ? openProse(host, start, ownBinding) : openSketch(host, start);
