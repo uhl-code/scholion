@@ -16,12 +16,20 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { fixTables } from '@tiptap/pm/tables';
-import type { Value } from 'loro-crdt/web';
-import { type BlockKinds, blockIds, isIdOf, type BlockPrefix, type RandomBytes } from '../ids.ts';
+import {
+  type BlockKinds,
+  blockIds,
+  blockIdsKey,
+  type BlockPrefix,
+  isIdOf,
+  type RandomBytes,
+} from '../ids.ts';
 import { isForeign } from './binding.ts';
+import { isAffordable } from './cost.ts';
 import { sparing } from './ids.ts';
-import { isReadable, isSame } from './lines.ts';
-import { LONG, sectionExtensions } from './schema.ts';
+import { isReadable } from './lines.ts';
+import { isOneInLoro } from './neighbours.ts';
+import { sectionExtensions, WEIGHT } from './schema.ts';
 
 /** Prefixes as in data-model.md, where everything without one of its own is a block of the prose. */
 const KINDS = {
@@ -78,7 +86,7 @@ const block = (
     addAttributes: () => ({
       id: idAttribute(KINDS[name]),
       ...(content === 'block+' ? { more: KEPT } : {}),
-      ...(content === 'inline*' ? LONG : {}),
+      ...(content === 'inline*' ? WEIGHT : {}),
       ...Object.fromEntries(attributes.map((attribute) => [attribute, textAttribute(attribute)])),
     }),
     parseHTML: () => [{ tag }],
@@ -150,16 +158,6 @@ export const blockExtensions = [
 
 export const blockSchema = (): Schema => getSchema(blockExtensions);
 
-const LISTS = ['bulletList', 'orderedList'];
-
-/** Whether lines of the two, next to each other in Loro, are read as one group (lines.ts). */
-const isOneInLoro = (node: Node | null, next: Node | null | undefined): boolean =>
-  node !== null &&
-  next?.type === node.type &&
-  (LISTS.includes(node.type.name) ||
-    (node.type.name === 'unknownGroup' &&
-      isSame(node.attrs['raw'] as Value, next.attrs['raw'] as Value)));
-
 /** Joins what a change put next to each other and Loro does not keep apart. */
 function joinNeighbours(tr: Transaction): Transaction {
   const places: number[] = [];
@@ -210,6 +208,8 @@ function dropEmptyRows(tr: Transaction): Transaction {
 }
 
 const isLocal = (tr: Transaction): boolean => tr.docChanged && !isForeign(tr);
+/** What has to follow a change, or the editor would show something else than Loro has. */
+const followed = (tr: Transaction): Transaction => dropEmptyRows(joinNeighbours(tr));
 
 /**
  * What the editor has to put right after a change of the author's, before it is written. Never after
@@ -218,14 +218,23 @@ const isLocal = (tr: Transaction): boolean => tr.docChanged && !isForeign(tr);
  */
 export const blockPlugins = (random: RandomBytes): Plugin[] => [
   // Refused instead of put right: what reading would make of it is not what the author wanted.
-  new Plugin({ filterTransaction: (tr) => !isLocal(tr) || isReadable(tr.doc) }),
+  new Plugin({
+    filterTransaction: (tr) =>
+      !isLocal(tr) ||
+      // Names are in what was counted for the change that needs them.
+      Boolean(tr.getMeta(blockIdsKey)) ||
+      (isReadable(tr.doc) &&
+        isAffordable(tr) &&
+        isAffordable(followed(EditorState.create({ doc: tr.doc }).tr))),
+  }),
   new Plugin({
     appendTransaction: (transactions, _old, state) => {
       if (!transactions.some(isLocal)) return null;
-      const tr = dropEmptyRows(joinNeighbours(state.tr));
+      const tr = followed(state.tr);
       return tr.docChanged ? tr : null;
     },
   }),
+  // Left out where it would write too much: a grid with gaps is shown as well.
   new Plugin({
     appendTransaction: (transactions, old, state) =>
       transactions.some(isLocal) ? fixTables(state, old) : null,

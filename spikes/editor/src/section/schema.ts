@@ -24,8 +24,8 @@ const Unknown = Node.create({
   renderHTML: () => ['span', { class: 'prose-unknown' }],
 });
 
-/** Set where a line says so much that it is not written again for a name alone (lines.ts, ids.ts). */
-export const LONG = { isLong: { default: null, rendered: false, parseHTML: () => null } };
+/** How much a line said when it was read, where that is a lot (lines.ts, ids.ts, cost.ts). */
+export const WEIGHT = { weight: { default: null, rendered: false, parseHTML: () => null } };
 
 export const sectionExtensions = [
   ...proseExtensions
@@ -34,7 +34,7 @@ export const sectionExtensions = [
       extension instanceof Node && extension.name === 'paragraph'
         ? extension.extend({
             addAttributes() {
-              return { ...this.parent?.(), ...LONG };
+              return { ...this.parent?.(), ...WEIGHT };
             },
           })
         : extension,

@@ -24,9 +24,9 @@ export const shown = (doc: Node): string =>
     )
     .join('|');
 
-/** All that a section shows, without what its lines were when they were read (`isLong`). */
+/** All that a section shows, without what its lines were when they were read (`weight`). */
 export const said = (doc: Node): unknown =>
-  JSON.parse(JSON.stringify(doc, (key, value: unknown) => (key === 'isLong' ? undefined : value)));
+  JSON.parse(JSON.stringify(doc, (key, value: unknown) => (key === 'weight' ? undefined : value)));
 
 /** A block as one line of text: `bulletList(listItem(one), listItem(two))`. */
 export function outlined(node: Node): string {

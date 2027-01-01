@@ -9,10 +9,11 @@ import type { Node } from '@tiptap/pm/model';
 import type { Plugin } from '@tiptap/pm/state';
 import { blockIds, MAX_BESIDE, type RandomBytes, type Sparing } from '../ids.ts';
 import { isForeign } from './binding.ts';
+import { isOneByName } from './neighbours.ts';
 
 /** The lines in a block, each of which would be written again; without end where one says a lot. */
 function costOf(node: Node): number {
-  if (node.isTextblock) return node.attrs['isLong'] === true ? Infinity : 1;
+  if (node.isTextblock) return node.attrs['weight'] === null ? 1 : Infinity;
   let cost = 0;
   for (const child of node.children) if (cost <= MAX_BESIDE) cost += costOf(child);
   return cost;
@@ -25,7 +26,7 @@ export const sparing: Sparing = {
    */
   isNeeded: ({ node, before }, isTouched) => {
     const id: unknown = node.attrs['id'];
-    return node.isTextblock || id === '' ? isTouched : before?.attrs['id'] === id;
+    return node.isTextblock || id === '' ? isTouched : isOneByName(before, node);
   },
   costOf,
 };

@@ -78,7 +78,7 @@ const sizes = new WeakMap<object, number>();
  * How much there is in a value, without end if it is nested too deep. One mark can say the same of
  * thousands of lines, and Loro hands out one object for them all: it is measured once.
  */
-function sizeOf(value: Value, depth = MAX_NESTING): number {
+export function sizeOf(value: Value, depth = MAX_NESTING): number {
   if (typeof value === 'string') return 1 + value.length;
   if (typeof value !== 'object' || value === null) return 1;
   if (depth === 0) return Infinity;
@@ -152,8 +152,9 @@ export function lineNode(schema: Schema, value: Attributes, content: readonly No
   const type = isString(value['type']) ? value['type'] : '';
   const names = LINES.get(type);
   const isKnown = names !== undefined && schema.nodes[type] !== undefined;
-  const isLong = sizeOf(value) > MAX_LINE ? true : null;
-  const attrs = { id: nameOf(value), ...pick(value, isKnown ? names : []), isLong };
+  const size = sizeOf(value);
+  const weight = size > MAX_LINE ? size : null;
+  const attrs = { id: nameOf(value), ...pick(value, isKnown ? names : []), weight };
   return schema.node(isKnown ? type : 'paragraph', attrs, content);
 }
 
@@ -341,9 +342,9 @@ export function lineValue(doc: Node, position: number): Attributes {
       });
     } else path.push(groupEntry($position.node(depth)));
   }
-  // What the line was when it was read, for ids.ts alone.
+  // How much the line said when it was read, for ids.ts and cost.ts alone.
   const own: Attributes = { ...block.attrs };
-  delete own['isLong'];
+  delete own['weight'];
   return {
     ...own,
     ...(block.type.name === 'paragraph' ? {} : { type: block.type.name }),

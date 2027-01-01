@@ -99,7 +99,10 @@ describe('the limits of reading', () => {
         null,
         blocksOf(
           BLOCKS.schema,
-          lines.map(([text, value = {}]) => ({ value, content: [BLOCKS.schema.text(text)] })),
+          lines.map(([text, value = {}]) => ({
+            value,
+            content: [BLOCKS.schema.text(String(text))],
+          })),
         ),
       ),
     );
