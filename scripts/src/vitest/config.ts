@@ -15,7 +15,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 import { browserProfiles } from './profiles.ts';
 import { filesOf, type ProjectName } from './projects.ts';
-import { fastCheckSettings, fixtureRun, propertyTimeout } from './settings.ts';
+import { fastCheckSettings, fixtureRun, propertyTimeout, TEST_TIMEOUT } from './settings.ts';
 
 // A path, not an import: Vitest loads setup files inside the test run, from the package they
 // belong to, so their imports (fast-check, Testing Library) resolve from packages/test-utils.
@@ -76,6 +76,7 @@ export default defineConfig({
     // After-hooks run in reverse order of registration (Vitest's default, pinned): the network
     // guard's, registered first by its setup file, run last.
     sequence: { hooks: 'stack' },
+    testTimeout: TEST_TIMEOUT,
     projects: [
       {
         extends: true,

@@ -16,8 +16,8 @@ import {
   type Unlocked,
 } from './unlock.ts';
 
-/** Grows with `FC_NUM_RUNS`; a run takes about 9 ms, more while other packages are tested too. */
-const TIMEOUT_MS = 5_000 + (fc.readConfigureGlobal().numRuns ?? 100) * 60;
+/** Grows with `FC_NUM_RUNS`; a run takes about 9 ms, up to 76 in CI, where other packages are tested too. */
+const TIMEOUT_MS = 5_000 + (fc.readConfigureGlobal().numRuns ?? 100) * 150;
 
 const { projectId } = PLACE;
 const created = await createProjectKey(startWorker, projectId, 'passphrase 0');
