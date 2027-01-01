@@ -117,6 +117,7 @@ test('PLT-05 a second window keeps its version whole until its user reloads it',
 
 test('PLT-05 a version still being loaded survives the step to the one before it', async ({
   page,
+  context,
   site,
 }) => {
   await visit(page, site);
@@ -135,13 +136,13 @@ test('PLT-05 a version still being loaded survives the step to the one before it
 
   await pressUpdate(page);
   await expect(versionOf(page)).toHaveAttribute('content', '0000000000000003');
-  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
-  // Firefox reports files that a page still loads when it is left.
-  await expect(heading).toBeVisible();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   await site.goOffline();
-  await page.goto(`${site.origin}/`);
-  await expect(versionOf(page)).toHaveAttribute('content', '0000000000000003');
-  await expect(heading).toBeVisible();
+  // In another window: Firefox reports an error when a page is left while its icon still loads.
+  const later = await context.newPage();
+  await later.goto(`${site.origin}/`);
+  await expect(versionOf(later)).toHaveAttribute('content', '0000000000000003');
+  await expect(later.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('PLT-05 a reload by the user leaves a version that does not start', async ({ page, site }) => {

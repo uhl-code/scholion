@@ -14,6 +14,8 @@ test('PLT-01 the app starts offline after the first visit, at every address', as
   await page.close();
   await site.goOffline();
 
+  // Each address in a window of its own: Firefox reports an error when a page is left while the
+  // service worker still hands over its icon, and nothing tells a test when the icon is there.
   const later = await context.newPage();
   const response = await later.goto(`${site.origin}/`);
   await expect(later.getByRole('heading', { level: 1, name: QUESTION })).toBeVisible();
@@ -21,12 +23,14 @@ test('PLT-01 the app starts offline after the first visit, at every address', as
   expect(response?.headers()['content-security-policy']).toContain("default-src 'self'");
 
   for (const address of [PROJECT_ADDRESS, UNKNOWN_ADDRESS]) {
-    await later.goto(site.origin + address);
-    await expect(later.getByRole('main').getByRole('link')).toBeVisible();
+    const another = await context.newPage();
+    await another.goto(site.origin + address);
+    await expect(another.getByRole('main').getByRole('link')).toBeVisible();
   }
   // A file of the app at its own address is that file.
-  await later.goto(`${site.origin}/third-party-notices.txt`);
-  await expect(later.locator('body')).toContainText('react-dom');
+  const file = await context.newPage();
+  await file.goto(`${site.origin}/third-party-notices.txt`);
+  await expect(file.locator('body')).toContainText('react-dom');
 });
 
 test('PLT-01 the first visit already goes on without a network', async ({ page, site }) => {
