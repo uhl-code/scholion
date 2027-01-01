@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   at,
   both,
+  bytesOf,
   check,
   devices,
   enter,
@@ -21,12 +22,6 @@ import {
 import { MAX_DEPTH } from './lines.ts';
 import { BLOCKS, type Device, outlined } from './testing.ts';
 
-/** The bytes another device would get for what `change` does. */
-function bytesOf(device: Device, change: () => void): number {
-  const from = device.doc.oplogVersion();
-  change();
-  return device.doc.export({ mode: 'update', from }).length;
-}
 const isNamed = (device: Device): boolean[] => valuesOf(device).map(({ id }) => Boolean(id));
 
 describe('a letter', () => {

@@ -36,7 +36,8 @@ export function open(origin: LoroDoc, peer: bigint): Device {
   return new Device(doc, random, BLOCKS);
 }
 
-export type Line = readonly [text: string, value?: Attributes];
+/** A number stands for that many empty lines; one mark speaks of them all, which takes a few bytes. */
+export type Line = readonly [text: string | number, value?: Attributes];
 /** Two devices with the same section, one paragraph per text, or one line per value. */
 export function devices(...lines: (string | Line)[]): [Device, Device] {
   const origin = new LoroDoc();
@@ -47,8 +48,11 @@ export function devices(...lines: (string | Line)[]): [Device, Device] {
       const [text, value = {}] = typeof line === 'string' ? [line] : line;
       const id = `par-0000000${String(index + 1)}`;
       return [
-        { insert: '\n', attributes: { [`p:${String(index)}`]: { id, ...value } } },
-        ...(text === '' ? [] : [{ insert: text }]),
+        {
+          insert: '\n'.repeat(typeof text === 'number' ? text : 1),
+          attributes: { [`p:${String(index)}`]: { id, ...value } },
+        },
+        ...(typeof text === 'number' || text === '' ? [] : [{ insert: text }]),
       ];
     }),
   );
@@ -65,6 +69,13 @@ export function marked(count: number, value: Attributes): Device {
   text.mark({ start: 0, end: count }, 'p:1', value);
   origin.commit();
   return open(origin, 1n);
+}
+
+/** The bytes another device would get for what `change` does. */
+export function bytesOf(device: Device, change: () => void): number {
+  const from = device.doc.oplogVersion();
+  change();
+  return device.doc.export({ mode: 'update', from }).length;
 }
 
 /** The position in front of the first occurrence of `text`. */
