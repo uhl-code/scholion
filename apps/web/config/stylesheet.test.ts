@@ -44,6 +44,7 @@ describe('the search for physical sides', () => {
 
 describe('the stylesheet of the app', () => {
   let css = '';
+  let first = '';
   beforeAll(async () => {
     const result = await build({ root: ROOT, logLevel: 'silent', build: { write: false } });
     if (!('output' in result)) throw new Error('expected one build');
@@ -52,6 +53,12 @@ describe('the stylesheet of the app', () => {
         file.type === 'asset' && file.fileName.endsWith('.css') ? [String(file.source)] : [],
       )
       .join('\n');
+    const source = (name: string | undefined): string => {
+      const file = result.output.find(({ fileName }) => fileName === name);
+      return file?.type === 'asset' ? String(file.source) : '';
+    };
+    const linked = /<link rel="stylesheet"[^>]* href="\/([^"]+)"/g;
+    first = [...source('index.html').matchAll(linked)].map(([, name]) => source(name)).join('\n');
   }, 60_000);
 
   it('I18N-03 mirrors with the page: it names no left or right side', () => {
@@ -65,6 +72,12 @@ describe('the stylesheet of the app', () => {
     expect(css).toMatch(/\.z-bar\{z-index:var\(--layer-bar\)\}/);
     // Nothing of Tailwind's own theme: its colours are written in oklch, its sizes named text-sm.
     expect(css).not.toMatch(/oklch|--text-(?:xs|sm|base)\b|--color-(?:red|gray|slate)-\d/);
+  });
+
+  it('M00-07b names no font file in the part that the first paint waits for', () => {
+    expect(first).toContain('@font-face');
+    expect(first).not.toContain('.woff2');
+    expect(css).toContain('.woff2');
   });
 
   it('M00-05a asks nobody for anything: every address in it is a file of the build', () => {

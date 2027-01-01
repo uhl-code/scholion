@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { z } from 'zod';
+import { expectFonts } from './support/fonts.ts';
 import { expectLanguage } from './support/language.ts';
 import { expect, test } from './support/test.ts';
 
@@ -123,8 +124,8 @@ test('M00-05 forced colours win over every theme', async ({ page }) => {
 
 /** The typefaces the page has loaded and those that failed, without the system's stand-ins. */
 async function typefaces(page: Page) {
-  return page.evaluate(async () => {
-    await document.fonts.ready;
+  await expectFonts(page);
+  return page.evaluate(() => {
     const faces = [...document.fonts]
       .map(({ family, style, status }) => ({
         family: family.replaceAll(/["']/g, ''),

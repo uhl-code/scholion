@@ -14,7 +14,8 @@
 
 @import '@scholion/ui/tokens.css';
 @import '@scholion/ui/theme.css';
-@import '@scholion/ui/fonts.css';
+/* Without the files themselves, which the script brings (src/index.ts). */
+@import '@scholion/ui/font-stand-ins.css';
 @import '@scholion/ui/motion.css';
 
 /* The page reaches below the notch and the rounded corners of a phone held sideways

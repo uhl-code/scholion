@@ -34,7 +34,7 @@ function themeDeclarations(tokens: Tokens, name: ThemeName): Declarations {
 
 const quoted = (family: string): string => (/^[a-z-]+$/.test(family) ? family : `'${family}'`);
 
-/** The family of a stand-in, as fonts.css defines it. */
+/** The family of a stand-in, as font-stand-ins.css defines it. */
 export const fallbackFamily = (family: string, fallback: string): string =>
   `${family} Fallback ${fallback}`;
 

@@ -1,8 +1,9 @@
-// The stand-ins of fonts.css (docs/ux/design-system.md, "Typefaces"): text set in them takes the
+// The stand-ins of font-stand-ins.css (docs/ux/design-system.md, "Typefaces"): text set in them takes the
 // room it takes in the typeface itself, so that nothing jumps when the file has loaded.
 import { expect, it } from 'vitest';
 import { server } from 'vitest/browser';
 import tokens from '../tokens.json' with { type: 'json' };
+import './font-stand-ins.css';
 import './fonts.css';
 
 const TEXT =

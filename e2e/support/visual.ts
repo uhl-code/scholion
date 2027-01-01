@@ -3,6 +3,7 @@
 // (ADR-0015), scale 1, reduced motion; the configuration adds CSS pixels, stopped animations and a
 // hidden caret. This helper adds what a project cannot: every font has loaded, none failed.
 import { expect, type Locator, type Page } from '@playwright/test';
+import { expectFonts } from './fonts.ts';
 import { VISUAL_PREFIX } from './projects.ts';
 import { test } from './test.ts';
 
@@ -41,7 +42,7 @@ const failedFonts = (page: Page): Promise<string[]> =>
     await document.fonts.ready;
     const failed: string[] = [];
     document.fonts.forEach((face) => {
-      // The stand-ins of fonts.css name fonts of several systems; no system has all of them.
+      // The stand-ins (font-stand-ins.css) name fonts of several systems; no system has all of them.
       if (face.family.includes(' Fallback ')) return;
       if (face.status === 'error') failed.push(`${face.family} ${face.style} ${face.weight}`);
     });
@@ -63,6 +64,7 @@ export async function expectScreen(
   if (!NAME.test(name)) {
     throw new Error(`Screen names are lowercase words joined by hyphens, not "${name}".`);
   }
+  await expectFonts(page);
   // Asked again for a while: WebKit reports `error` for a font that takes a moment longer, until it has
   // arrived after all.
   await expect

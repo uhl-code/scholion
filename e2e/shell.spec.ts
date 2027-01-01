@@ -2,6 +2,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { APP_NAME } from '@scholion/core';
 import { expectNoAxeViolations } from './support/axe.ts';
+import { expectFonts } from './support/fonts.ts';
 import {
   breakLanguages,
   chooseLanguage,
@@ -153,18 +154,23 @@ test('M00-05a the app takes over the first paint without a jump', async ({ page,
     page.evaluate(() =>
       ['header', 'header svg', 'header svg + span', 'main'].map((selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect();
-        return [selector, box?.x, box?.y, box?.width, box?.height];
+        return [selector, box?.x, box?.y, box?.height, selector.endsWith('span') || box?.width];
       }),
     );
-  await expect(page.getByRole('banner').getByText(APP_NAME, { exact: true })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  const name = page.getByRole('banner').getByText(APP_NAME, { exact: true });
+  const width = () => name.evaluate((element) => element.getBoundingClientRect().width);
+  await expect(name).toBeVisible();
   const painted = await places();
   expect(painted.flat()).not.toContain(undefined);
+  const paintedWidth = await width();
 
   await page.evaluate(() => dispatchEvent(new Event('start-app')));
   await expectLanguage(page, 'de', 'ltr');
-  await page.evaluate(() => document.fonts.ready);
+  await expectFonts(page);
   expect(await places()).toEqual(painted);
+  // The name was in a stand-in, which takes the room of the typeface within 2 %
+  // (docs/ux/design-system.md#typefaces).
+  expect(Math.abs((await width()) / paintedWidth - 1)).toBeLessThan(0.02);
 
   // Only Chromium counts what moves; the budget is none (docs/tech/quality.md).
   if (browserName !== 'chromium') return;
@@ -199,9 +205,8 @@ test('M00-05a a language that does not load leaves the bar and the page in their
 for (const cause of ['no language arrives', 'the app does not start'] as const) {
   test(`M00-05a the page says so when ${cause}`, async ({ page }) => {
     if (cause === 'no language arrives') await breakLanguages(page);
-    // For the page the same as a script that never arrives. An open request would also keep the
-    // page from loading, and Playwright's WebKit then draws no frame of it
-    // (docs/roadmap/M00-foundation.md, M00-07b).
+    // For the page the same as a script that never arrives, but `goto` waits for an open request. With
+    // one: first-paint.spec.ts.
     else
       await page.route('**/assets/index-*.js', (route) =>
         route.fulfill({ contentType: 'text/javascript', body: '' }),
