@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { enter, indent, joinBackward, joinForward, moveDown, moveUp, outdent } from '../edits.ts';
 import { sync } from '../testing/bound-device.ts';
 import { Device, shown } from './testing.ts';
+import { isGone } from './tree.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
 const TIMEOUT_MS = RUNS * 60;
@@ -81,6 +82,16 @@ function lettersOf(doc: Node): Map<string, string> {
   return letters;
 }
 
+/** The blocks that are marked as taken away. They still show while another block is in them. */
+function goneOf({ sketch }: Device): Set<string> {
+  const gone = new Set<string>();
+  for (const [id, node] of sketch.nodes) {
+    const found = sketch.tree.getNodeByID(node);
+    if (found && isGone(found)) gone.add(id);
+  }
+  return gone;
+}
+
 class Writer {
   readonly device: Device;
   /** Letters and blocks this device made appear or disappear, and letters it took out of a block. */
@@ -107,6 +118,17 @@ class Writer {
     ];
     for (const one of old) if (!now.has(one)) this.removed.add(one);
     for (const one of now) if (!old.has(one)) this.made.add(one);
+  }
+
+  /**
+   * Undoes or redoes a step. That can take back a block this device made while it still shows,
+   * because a block of the other device is in it; it then goes with that one.
+   */
+  rewind(step: 'undo' | 'redo'): void {
+    const before = goneOf(this.device);
+    this.note(() => this.device.history[step]());
+    for (const id of goneOf(this.device))
+      if (!before.has(id) && this.made.has(id)) this.removed.add(id);
   }
 
   edit(one: Edit): void {
@@ -183,7 +205,20 @@ function check({ device }: Writer, note: string): void {
   expect(device.state.doc.toJSON(), note).toEqual(device.stored().toJSON());
 }
 
-function run(steps: ReturnType<typeof script> extends fc.Arbitrary<infer T> ? T : never): void {
+type Steps = ReturnType<typeof script> extends fc.Arbitrary<infer T> ? T : never;
+
+/** Found by the nightly run of 2027-01-01: undo on both sides of a new block the other one used. */
+const BOTH_UNDO: Steps = [
+  { who: 0, edit: { kind: 'enter', at: 1, offset: 0 } },
+  'sync',
+  { who: 1, edit: { kind: 'indent', at: 2 } },
+  'sync',
+  { who: 1, undo: true },
+  { who: 0, undo: true },
+  'sync',
+];
+
+function run(steps: Steps): void {
   const writers = start();
   const [a, b] = writers;
   const origin = a.device.state.doc;
@@ -191,11 +226,11 @@ function run(steps: ReturnType<typeof script> extends fc.Arbitrary<infer T> ? T 
     if (one === 'sync') sync(a.device, b.device);
     else {
       const writer = writers[one.who === 0 ? 0 : 1];
-      writer.note(() => {
-        if (!('undo' in one)) writer.edit(one.edit);
-        else if (one.undo) writer.device.history.undo();
-        else writer.device.history.redo();
-      });
+      if ('undo' in one) writer.rewind(one.undo ? 'undo' : 'redo');
+      else
+        writer.note(() => {
+          writer.edit(one.edit);
+        });
     }
     for (const writer of writers) check(writer, `after ${JSON.stringify(one)}`);
   }
@@ -231,6 +266,7 @@ describe('a sketch as a Loro tree', () => {
     async () => {
       await fc.assert(fc.property(script(fc.oneof(typing, shaping, ...others)), run), {
         numRuns: RUNS,
+        examples: [[BOTH_UNDO]],
       });
     },
     TIMEOUT_MS,
