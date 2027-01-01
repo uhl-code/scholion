@@ -316,7 +316,7 @@ What lies beyond stays in Loro, entry by entry, as long as the editor changes no
 | A letter from another device | 0.2 ms | 0.3 ms |
 | Enter from another device, in a list | 0.4 ms (in a paragraph) | 21 ms |
 
-The last one is over the 8 ms of [quality.md](../tech/quality.md) for the main thread, because the whole section is read. Reading only the outermost block that changed is possible in this format and belongs to M02-01.
+The last one is over the 8 ms that AGENTS.md allows on the main thread, because the whole section is read. Reading only the outermost block that changed is possible in this format and belongs to M02-01.
 
 **Limits of its own:**
 
