@@ -960,6 +960,9 @@ importers:
         specifier: 'catalog:'
         version: 1.21.3
     devDependencies:
+      '@scholion/web':
+        specifier: workspace:*
+        version: link:../../apps/web
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

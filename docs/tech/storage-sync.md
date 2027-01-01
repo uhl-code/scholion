@@ -95,7 +95,7 @@ The same rules hold on every system, so that a project written on one opens on e
 ## Persistence and browser realities
 
 - After the first meaningful content, call `navigator.storage.persist()` and show the result in the data-safety indicator; show `navigator.storage.estimate()` usage.
-- **Safari (iOS, iPadOS, macOS tabs):** WebKit deletes all script-writable storage of a site — including OPFS — after seven days of Safari use without interaction with that site. Web apps added to the Home Screen are exempt and have their own counter; `persist()` does not exempt a Safari tab. Home Screen apps also have *separate* storage from Safari tabs. Therefore the onboarding notice ([../ux/onboarding-and-help.md](../ux/onboarding-and-help.md#first-run)) recommends installing early and offers "Move my project" (archive export in Safari → import in the installed app).
+- **Safari (iOS, iPadOS, macOS tabs):** WebKit deletes all script-writable storage of a site — including OPFS — after seven days of Safari use without interaction with that site. Web apps added to the Home Screen are exempt and have their own counter; `persist()` does not exempt a Safari tab. Home Screen apps also have *separate* storage from Safari tabs. Therefore the onboarding notice ([../ux/onboarding-and-help.md](../ux/onboarding-and-help.md#first-run)) recommends installing early and offers "Move my project" (archive export in Safari → import in the installed app). Nobody has tried this on a device yet (M01-16).
 - Private/incognito windows: show a clear notice that data disappears when the window closes; offer archive export.
 
 ## Canonical data files
