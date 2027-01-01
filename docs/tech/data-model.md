@@ -36,17 +36,19 @@ The canonical state of a project is **one Loro document** (CRDT). Everything a u
 ```
 LoroDoc
 ├── meta            LoroMap   formatVersion, projectId, title, createdAt, contentLang,
-│                             packIds[], settings (LoroMap), trashRootId, nurseryRootId
+│                             packIds[], settings (LoroMap), trashRootId, nurseryRootId,
+│                             unsortedRootId
 ├── brief           LoroMap   question (LoroText), thesis (LoroText), audience, scope (LoroText),
 │                             deadline, wordLimit, wordLimitCountsFootnotes, pageLimit,
 │                             citationStyleId, templateId, numberingScheme
 ├── outline         LoroTree  nodes = sections (see below); two hidden roots: the trash node holds
 │                             deleted sections, the nursery node new and withdrawn ones (invariant 6)
-├── sketch:<secId>  LoroMap   ProseMirror document (sketch schema) — one root container per section;
-│                             "sketch:root" holds blocks not yet placed in a section
-├── prose:<secId>   LoroMap   ProseMirror document (prose schema) — one per section
+├── sketch          LoroTree  the sketch blocks of all sections (see below), under one node per
+│                             section and one for blocks not yet placed in a section
+├── prose:<secId>   LoroText  the prose of a section, one text with marks (see below)
+├── footnote:<fntId> LoroText the text of a footnote, formatted like prose, in one line
 ├── notes           LoroMap   noteId → { id, title (LoroText), kind, tags (LoroList), createdAt }
-├── note:<nteId>    LoroMap   ProseMirror document (note schema)
+├── note:<nteId>    LoroText  the text of a note, in the form of prose
 ├── sources         LoroMap   srcId → Source
 ├── excerpts        LoroMap   excId → Excerpt
 ├── debates         LoroMap   debId → Debate
@@ -68,9 +70,52 @@ LoroDoc
 
 **Device-local state** never enters the document and is never synced: interface preferences (theme, text size, density, shortcuts), workspace memory per project (view, panes, scroll and caret, collapsed sections, inspector tab), navigation history, recent projects and the personal snippet library (snippets the user made available in all projects; exportable as a file). It lives in IndexedDB of the origin or the desktop app's settings file and can be reset in settings. One exception: the chosen language of the interface lives in `localStorage`, because it must be known before the first text appears ([i18n.md](i18n.md#ui-translation)).
 
-Rich text that users edit inside structured objects (debate theses, derivation steps, excerpts) is stored as `LoroText` with marks; longer structured text (notes, sketch, prose) uses ProseMirror documents bound through `loro-prosemirror`.
+Rich text that users edit inside structured objects (debate theses, derivation steps, excerpts) is stored as `LoroText` with marks. Sketch, prose and notes have a form of their own, described next; a binding of our own carries them into the editor and back ([ADR-0004](../decisions/0004-editor-prosemirror.md#decided-in-m00-11j)).
 
 A container that is created on first use under a key another peer may also use, such as a `ledgerIndex` list for a block, is a mergeable container (`ensureMergeableList` and its siblings on `LoroMap`): two peers creating an ordinary child container under the same key concurrently each make one, and the map keeps only one of them, which hides the other's entries. Loro deprecated `getOrCreateContainer` for this reason (found in M00-10).
+
+## Sketches in Loro
+
+Tried in M00-11l, decided in M00-11j ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11l-a-sketch-as-a-loro-tree)). Every block is a node of the tree `sketch`, so that indenting, moving and dragging into another section are moves, which Loro merges with what another device types into the block.
+
+```
+sketch
+├── { section: 'sec-…' }           one node per section, made in the commit of the section's birth;
+│   │                              the section's data names it in `sketch`
+│   └── { id: 'blk-…', text: LoroText, type?, checked?, collapsed?, derivedTo?, gone? }
+│       └── …                      the blocks below it
+└── { }                            blocks not yet placed in a section (`meta.unsortedRootId`)
+```
+
+- What is missing has its default: `type` *thought*, not checked, not collapsed. An `embed` also has its `ref`, an `ink` block its path.
+- **No device deletes a block's node.** A block the author takes away is emptied and marked `gone`. It is hidden only while it has neither text nor blocks to show, so that what another device typed into it or put under it comes to light where the block was. A new block is born `gone`, in a commit the undo stack leaves out, and shown by the author's own change. When the nodes of such blocks may be cleared is decided in M01-01, as for the trash.
+- A block keeps the ID it has on this device. One that arrives with the same ID, or with none, shows under a stand-in, which is stored with the author's next change.
+- The spike's text is plain. Formatting, line breaks, citations and formulas in a block follow the rules for marks and nodes below; a line feed means nothing in a block.
+
+## Prose in Loro
+
+Tried in M00-11k and M00-11m, decided in M00-11j ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11m-lists-quotes-theorems-figures-and-tables-in-one-text)). A section is one `LoroText`, so that a word stays where it was typed whatever happens to the paragraph, list or table around it, and an anchor on a sentence stays on its characters.
+
+- **A line** is a block with words of its own: a paragraph, a run-in heading, a whole block of code, the TeX source of a display formula, the caption of a figure. It starts with a line feed that carries the mark `line:…`; the other marks of the table say what the line is. `…` is the line's name, the same in all its marks, and a later name sorts behind an earlier one. Text in front of the first such line feed is a paragraph without an ID.
+
+| Mark on the line feed | Says | Missing means |
+|---|---|---|
+| `line:…` | the ID (`par-…`, `fig-…`, `eqn-…`), or nothing where a line has none | the line feed starts no line |
+| `kind:…` | `type` and its attributes: language of the code; image, alternative text and label of a figure; label of a formula | a paragraph |
+| `in:…` | what the line stands in, from the outside to the inside, as a list of entries | nothing around it |
+| `lineLang:…` | the language, where it is not the section's | the section's |
+| `from:…` | the sketch blocks it was formulated from (`derivedFrom`) | none |
+
+- **Only marks with the line's own name count.** Loro can leave a neighbour's marks on a line feed (below). Of several `line:…` the last name is the line's own, and a `kind:…`, `in:…`, `lineLang:…` or `from:…` with another name says nothing. Otherwise a paragraph, which has no `kind:…`, would take its neighbour's.
+- **An ID that is missing or stands there twice** is replaced by a stand-in when the editor opens, and the stand-in is stored with the author's next change. So is the ID of the paragraph that an empty section shows.
+- **An entry of `in`** has a `type` and an `id`. Lines next to each other that name the same quote, theorem, item or cell stand in the same one. An item is one entry with its list (`bulletList`, `orderedList`), and items of one kind next to each other are one list. A theorem's entry has its `kind`, `title` (plain text) and `label`. A cell's entry has its table, `row`, `cell`, `column`, `header`, `colspan`, `rowspan` and the table's `label`; a table's caption is a line whose entry has `part: 'caption'` instead of a cell. What a group says of itself is repeated in each of its lines, and the first one counts. So every row of lines is a valid document, whatever two devices did at the same time.
+- **Only lines have `lang` and `derivedFrom`;** a list, a quote or a table has what its lines have. The citation of a block quote is an ordinary one at the end of its last line.
+- **A node between the words** (citation, footnote, inline formula, cross-reference, link to a note, term, line break) is the character U+FFFC with a mark `atom:…` that holds its type and attributes. A changed one is a new character. A footnote's mark holds its ID only; its text is the container `footnote:<fntId>`.
+- **`…` is unique for every mark of a line or an atom,** because Loro changes or removes a mark also on what another device inserts right behind it ([limit 3](../decisions/0004-editor-prosemirror.md#spike-results-m00-11k-a-section-of-prose-as-one-loro-text)). Bold, italic, links, `lang` for words in another language and the other formatting of words are marks that are shared; Loro looks up how a mark grows by the part in front of the colon, so no such mark has the name of a line's or an atom's. A line feed or U+FFFC without its mark is plain text, as the line feeds inside a block of code are.
+- Every document that reads or writes such a text configures the marks first, where `packages/core` opens it; Loro refuses to write one it has no style for.
+- Paragraphs cannot be moved, only taken out and put in again: what another device types into one meanwhile stays where it was.
+
+**What other devices wrote is checked when it is read,** in both forms: unknown types, marks and fields stay in Loro and are shown as unknown; nesting, entries, tables and what one change may write have limits (values in ADR-0004, M00-11l and M00-11m). Where the editor and Loro no longer agree, the editor becomes read-only and says so.
 
 ## Entities
 
@@ -88,6 +133,7 @@ interface Section {               // data of an outline tree node
   keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
   numberingOverride?: string;     // rarely used, e.g. "Exkurs"
   collapsed: boolean;
+  sketch: TreeID;                 // the section's node in the tree `sketch`
   deletedAt?: string;             // dates the deletion; read only under the trash node (invariant 6)
   born: { parent: `sec-${string}` | null; title: string };
                                   // written once, in the commit of the birth (invariant 6)
@@ -205,7 +251,7 @@ interface InboxItem {               // inbox (captures, share targets) and parki
 
 interface SentenceRecord {          // see versioning.md
   id: `snt-${string}`;
-  blockId: `par-${string}`;
+  blockId: `par-${string}` | `fig-${string}`;   // a figure's line is its caption
   status: 'active' | 'deleted' | 'merged';
   anchor?: Uint8Array;              // encoded Loro cursor at sentence start; none once an edit deleted it, until the ledger's next commit
   versions: LoroList<{ t: string; text: string; content?: unknown /* PM slice JSON */; src: Provenance; dev: string; ref?: string }>;
@@ -232,8 +278,8 @@ interface ChangeSet {               // see ai-interop.md
 
 ## Invariants (tested with property tests)
 
-1. Every section node of the outline has exactly one `sketch:` and one `prose:` container; the trash and nursery nodes, which are no sections, have neither.
-2. IDs are unique per project and their prefix matches their kind.
+1. Every section node of the outline has exactly one node in the tree `sketch`, which names it, and one `prose:` text; the trash and nursery nodes, which are no sections, have neither.
+2. The IDs `packages/core` hands out are unique per project and their prefix matches their kind. In Loro an ID can be missing or stand twice, after changes on two devices at the same time, until the author's next change; whoever reads it gets a stand-in meanwhile.
 3. Section numbers are derived from the tree and the numbering scheme; they are never stored (except `numberingOverride`).
 4. Every sentence of every prose block maps to exactly one `active` ledger record, and the record's latest version equals the current sentence text.
 5. A citation whose source no longer exists is shown as dangling and reported by a check; it is never silently dropped.
@@ -245,7 +291,7 @@ interface ChangeSet {               // see ai-interop.md
 All mutations go through named commands in `packages/core/src/commands/` (`outline.moveSection`, `sketch.setBlockType`, `prose.sendToText`, `source.addByIdentifier`, `debate.addArgument`, `changeSet.apply` …). A command:
 
 - has a zod argument schema and a pure implementation `(doc, args, ctx) => result`;
-- runs inside one Loro transaction (`doc.commit` with origin and message; the origin names the command, because the undo manager's `onPush` sees only the origin); `outline.createSection` makes two, the first with an origin the undo stack excludes (invariant 6);
+- runs inside one Loro transaction (`doc.commit` with origin and message; the origin names the command, because the undo manager's `onPush` sees only the origin); where something is born, two, the first with an origin the undo stack excludes: `outline.createSection` (invariant 6) and every command that makes a sketch block ([Sketches in Loro](#sketches-in-loro)); and the repair of an ID goes ahead of the author's change in such a commit, too;
 - is undoable through Loro's `UndoManager` (local peer only, merge interval 0) as one undo step: every command runs in an undo group of its own, and so does every step of typing, which goes on until a new word starts, a pause of 500 ms, another place or another device's change in the section, except that a composition of an input method is one step however long it takes ([interaction.md](../ux/interaction.md#undo-toasts-and-confirmations)); Loro's own merge interval counts from a step's first change, so it would cut steady typing inside words and merge commands into the typing around them (M00-10c, M00-11f); the command layer owns the undo manager and its callbacks `onPush` and `onPop`, which no editor plugin may take (`LoroUndoPlugin` does, M00-11f); commits the app makes on its own, such as the commit in which a section is born, carry an origin the undo stack excludes, and they leave the redo stack as it is. Undo and redo take back only this device's changes: a move or value another device set later stays. Loro still pops and reports a step that such a commit of this device left without effect, or whose operations change nothing, so the command layer passes over every step that leaves the document as it was (compared with `doc.diff` between the versions before and after, not with events, which report deleting an absent key as a change) and names only a step that changed something (a text diff can also report marks a range already had, but since Loro 1.21.3 only next to a real change, ADR-0003, M00-10d); after every undo and redo and every `doc.import` of updates it moves sections out of withdrawn ones (invariant 6, M00-10e);
 - carries sentence anchors through undo and redo: before every command, undo and redo it hands the undo stack fresh cursors for the anchors of the blocks concerned, and after an undo or redo it writes back the moved ones whose character died, in a commit the undo stack excludes ([versioning.md](versioning.md#anchors-under-undo-sync-and-trimming), M00-10d);
 - sets the origin of a commit the undo stack excludes before every write (`setNextCommitOrigin`), not only at `doc.commit`: some reads commit what is pending — `doc.diff`, `doc.export`, resolving a cursor on a deleted character — with the origin set for the next commit, once, or with none, and a write committed without its origin becomes an undo step of its own, which the next undo would take back instead of the author's last change (M00-10d);
