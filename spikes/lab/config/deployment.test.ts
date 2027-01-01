@@ -3,7 +3,6 @@
 // built lab and keeps no logs.
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import type { UserConfig } from 'vite';
 import { describe, expect, it } from 'vitest';
 import viteConfig from '../vite.config.ts';
 import { labHeaders, parseLabHeaders } from './headers.ts';
@@ -104,7 +103,7 @@ describe('the headers of the deployed lab', () => {
   });
 
   it('M00-15e vite preview serves the same headers, the dev server only the isolating pair', () => {
-    const config: UserConfig = viteConfig;
+    const config = viteConfig;
     // Over plain HTTP on loopback, upgrade-insecure-requests would have WebKit ask for https://.
     // no-store: Vite answers a revalidation without any of these headers (M00-09a).
     expect(config.preview?.headers).toEqual({

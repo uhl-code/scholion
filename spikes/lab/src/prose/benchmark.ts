@@ -144,7 +144,7 @@ async function byHand(
 /** The text of a node as loro-prosemirror stores it: a run of text, or a map with `children`. */
 function storedText(value: unknown): string {
   if (typeof value === 'string') return value;
-  const children: unknown = (value as Partial<Record<string, unknown>> | null)?.['children'];
+  const children = (value as Partial<Record<string, unknown>> | null)?.['children'];
   return Array.isArray(children) ? children.map(storedText).join('') : '';
 }
 

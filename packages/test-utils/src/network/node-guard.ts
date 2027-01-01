@@ -127,7 +127,7 @@ function targetOf(args: readonly unknown[]): Target {
   const [first, second] = args;
   // net.connect() and tls.connect() pass their arguments already normalised, as [options,
   // callback] marked with Node's internal symbol; any other array is itself the options object.
-  const options: unknown = isNormalized(first) ? first[0] : first;
+  const options = isNormalized(first) ? first[0] : first;
   if (typeof options === 'object' && options !== null) {
     const { path, host, port } = options as Record<string, unknown>;
     // Node takes any truthy path instead of a host: a Unix socket or a Windows named pipe.

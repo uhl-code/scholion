@@ -21,7 +21,7 @@ export const bullets = wrapInList(node('bulletList'));
 export const numbers = wrapInList(node('orderedList'));
 export const sink = sinkListItem(node('listItem'));
 export const raise = liftListItem(node('listItem'));
-export const enter: Command = chainCommands(splitListItem(node('listItem')), splitBlock);
+export const enter = chainCommands(splitListItem(node('listItem')), splitBlock);
 export const quote = wrapIn(node('blockquote'));
 export const theorem = wrapIn(node('theorem'), { kind: 'lemma' });
 

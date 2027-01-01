@@ -1,6 +1,6 @@
 // Sketch documents for tests: a block as `{ text, type?, collapsed?, children? }`, its ID made from
 // its text, and an EditorState with the outliner's plugins and the caret where a test wants it.
-import type { Node as PmNode, Schema } from '@tiptap/pm/model';
+import type { Node as PmNode } from '@tiptap/pm/model';
 import { type Command, EditorState, type Plugin, TextSelection } from '@tiptap/pm/state';
 import { collapsePlugin } from '../collapse.ts';
 import { blockIds, type RandomBytes } from '../ids.ts';
@@ -15,7 +15,7 @@ export interface BlockSpec {
   readonly children?: readonly BlockSpec[];
 }
 
-export const schema: Schema = sketchSchema();
+export const schema = sketchSchema();
 
 /** `blk-` and the text's letters, padded: readable in failures and valid as an ID. */
 export function idOf(text: string): string {

@@ -14,7 +14,7 @@ import { sectionSchema } from './schema.ts';
 import { configureText, readSection } from './text.ts';
 
 export const SECTION = 'prose:sec-0000000a';
-export const schema: Schema = sectionSchema();
+export const schema = sectionSchema();
 
 /** The section as one line: `|` before a paragraph with a line feed in Loro, atoms as `[name]`. */
 export const shown = (doc: Node): string =>

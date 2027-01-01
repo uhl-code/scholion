@@ -10,7 +10,7 @@ import { isBlockId } from './ids.ts';
 import { isBlockType } from './schema.ts';
 import { places } from './structure.ts';
 import { outline } from './testing/sketch.ts';
-import { inMap, inTree, type SourceOf, SOURCES } from './testing/sources.ts';
+import { inMap, inTree, SOURCES } from './testing/sources.ts';
 import './outliner.css';
 
 const mounted: SketchEditor[] = [];
@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 /** How the sketches of a test are stored. */
-let sourceOf: SourceOf = inMap;
+let sourceOf = inMap;
 
 async function mount(doc: LoroDoc): Promise<SketchEditor> {
   const element = document.createElement('div');

@@ -142,8 +142,8 @@ const move =
     return true;
   };
 
-export const moveUp: Command = move('up');
-export const moveDown: Command = move('down');
+export const moveUp = move('up');
+export const moveDown = move('down');
 
 /**
  * Enter (interaction.md: "New block below, splits at caret"). An empty block without children

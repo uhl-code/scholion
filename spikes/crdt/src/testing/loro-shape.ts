@@ -41,7 +41,7 @@ class Shaper {
     if (value instanceof LoroMap) return this.map(value);
     if (value instanceof LoroTree) return value.roots().map((node) => this.node(node));
     if (value instanceof LoroList || value instanceof LoroMovableList) {
-      return value.toArray().map((item: unknown) => this.value(item));
+      return value.toArray().map((item) => this.value(item));
     }
     throw new Error(`no shape for ${value.kind()}`);
   }

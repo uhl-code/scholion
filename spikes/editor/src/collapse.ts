@@ -59,8 +59,8 @@ const atCaret =
     return true;
   };
 
-export const collapse: Command = atCaret(true);
-export const expand: Command = atCaret(false);
+export const collapse = atCaret(true);
+export const expand = atCaret(false);
 
 /** The toggle button's action, for the block at `pos`. */
 export function setCollapsedAt(view: EditorView, pos: number, collapsed: boolean): void {
