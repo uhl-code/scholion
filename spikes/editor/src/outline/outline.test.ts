@@ -218,6 +218,18 @@ describe('undo', () => {
     expect(both(a, b)).toBe('one, mine and yours');
   });
 
+  it('M00-11l of a new block takes it away as soon as no block of another device is in it', () => {
+    const [a, b] = devices('one', 'two');
+    run(a, 'two', enter);
+    sync(a, b);
+    run(b, 'two', indent);
+    expect(both(a, b)).toBe('one, (two)');
+    a.history.undo();
+    expect(both(a, b)).toBe('one, (two)');
+    b.history.undo();
+    expect(both(a, b)).toBe('one, two');
+  });
+
   it('M00-11l of a move puts the block back, with the children it got elsewhere in the meantime', () => {
     const [a, b] = devices('one', 'two', 'three');
     run(a, 'two', indent);
