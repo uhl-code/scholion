@@ -83,7 +83,7 @@ Neueste stabile Versionen laut npm-Registry und nodejs.org; beim Installieren we
 | Playwright-Docker-Image (nur Bildvergleich, ADR-0015) | `mcr.microsoft.com/playwright:v1.66.1-noble` (mit #40), per Digest festgelegt in `e2e/support/browser-server.ts`; Ubuntu 24.04 mit allen drei Browsern | Apache-2.0 (Playwright), Ubuntu-Pakete gemischt – nur Testwerkzeug, nie ausgeliefert | 2026-12-22 |
 | `@axe-core/playwright` | 4.14.1 | MPL-2.0 | 2026-11-29 |
 | ESLint, `@eslint/js` | 10.17.0 (von Renovate am 2026-12-17, #32), 10.0.1 | MIT | 2026-12-17 |
-| typescript-eslint | 8.77.0 (von Renovate am 2026-12-27, #88) | MIT | 2026-12-27 |
+| typescript-eslint | 8.79.0 (von Renovate am 2027-01-01, #123) | MIT | 2027-01-01 |
 | `eslint-plugin-react-hooks` | 7.1.1 | MIT | 2026-11-29 |
 | `eslint-plugin-jsx-a11y` | 6.10.2 über `@eslint/compat` 2.1.1 (Ersatz: `eslint-plugin-jsx-a11y-x` 0.2.0) | MIT, Compat Apache-2.0 | 2026-11-29 |
 | `@eslint-community/eslint-plugin-eslint-comments` (verlangt eine Begründung bei jeder abgeschalteten Regel) | 4.8.1 | MIT | 2026-11-29 |
