@@ -26,7 +26,7 @@ These values never change: a suite is fixed once it exists, and another format g
 
 ## `passphrase.json`
 
-Computed on 2026-12-24 in Python 3.13 (`unicodedata`, which has Unicode 15.1, and Argon2id of `cryptography` 50.0.1, which is OpenSSL's 4.0.2) by a script that follows the rules of encryption.md and shares nothing with the TypeScript code. A test in `scripts/` computes the keys again with the OpenSSL of Node, which also computes the test vector of RFC 9106.
+Computed on 2026-12-24 in Python 3.13 (`unicodedata`, which has Unicode 15.1, and Argon2id of `cryptography` 50.0.1, which is OpenSSL's 4.0.2) by a script that follows the rules of encryption.md and shares nothing with the TypeScript code. The Argon2id keys are from 2027-01-01, when the memory changed to 128 MiB (M00-09i, OpenSSL 4.1.1), by a script that first computed the earlier ones again. A test in `scripts/` computes the keys again with the OpenSSL of Node, which also computes the test vector of RFC 9106.
 
 - `unicode`: number (`count`) and SHA-256 of a list with one line for each code point, in ascending order, without a line break at the end. `assigned` lists every code point that Unicode 15.1 assigns, without surrogates, in lower-case hexadecimal. `normalized` lists those with a combining class or a normal form of their own, as `<code point>=<NFC>=<NFD>`, code points in hexadecimal with spaces between them.
 - `normalization`: `typed`, the text as a keyboard gives it, and `utf8`, its bytes for Argon2id in hexadecimal.
@@ -34,7 +34,7 @@ Computed on 2026-12-24 in Python 3.13 (`unicodedata`, which has Unicode 15.1, an
 
 ## `key-files.json`
 
-Computed on 2026-12-24 in Python 3.13 (`cryptography` 50.0.1, `hashlib`, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code. Bytes are hexadecimal.
+Computed on 2026-12-24 in Python 3.13 (`cryptography` 50.0.1, `hashlib`, `hmac`) by a script written from the text of encryption.md and sharing nothing with the TypeScript code; what depends on Argon2id's parameters again on 2027-01-01 for 128 MiB (M00-09i), in the same way. Bytes are hexadecimal.
 
 - `projectId`, `projectKey`, `passphrase` (in its normalized form) and `recoveryKey`: the inputs. Salts and nonces are patterns; a real file has random ones.
 - `passphraseKey`, `recoveryWrappingKey` and `associatedData`: the intermediate values.

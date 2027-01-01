@@ -4,12 +4,12 @@
     "projectId": "prj-3k9x2m1q",
     "projectKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
     "passphrase": "correct horse battery staple",
-    "passphraseKey": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e",
+    "passphraseKey": "04bcda12921de9eb356711dc2c45129dc5f56b330f232cbbb683f5dd83a0736c",
     "recoveryKey": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
     "recoveryKeyText": "40GJ-48S4-4MK2-EA19-58NJ-RB9E-5WR3-2CHK-6GTK-CDSR-74X3-PF1X-7RZQ-5PXQ",
     "recoveryWrappingKey": "c779ac9d6c676352987e6bfab02be0ff1fd877cfc9bbb4577acf6c2ca6d75f1e",
     "associatedData": {
-      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d336b3978326d3171000400000000000a70617373706872617365000400000001001c000100000000000300000001000102030405060708090a0b0c0d0e0f",
+      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d336b3978326d3171000400000000000a70617373706872617365000400000001001c000200000000000300000001000102030405060708090a0b0c0d0e0f",
       "recoveryKey": "00125343484c2f312f777261707065642d6b6579000c70726a2d336b3978326d3171000400000000000c7265636f766572792d6b65790004000000010000"
     },
     "keyFile": {
@@ -19,20 +19,20 @@
         "formatVersion": 1,
         "epoch": 0,
         "passphrase": {
-          "memoryKiB": 65536,
+          "memoryKiB": 131072,
           "passes": 3,
           "lanes": 1,
           "salt": "000102030405060708090a0b0c0d0e0f",
           "revision": 1,
           "nonce": "6465666768696a6b6c6d6e6f",
-          "wrappedKey": "6a5a2a7937d0862b61b728a1078c6267a4a786380b85c1a1c26bf5281d8fe534f407e02afc677674af779cd8b63e2f29"
+          "wrappedKey": "55bced4828b0504f92fc08fc3aa7644be6367d726cb32d1cc4a9787078ffbb8e35abb1d3454629b77e2fe341979427c2"
         },
         "recoveryKey": {
           "revision": 1,
           "nonce": "c8c9cacbcccdcecfd0d1d2d3",
           "wrappedKey": "d91ebafc53ac295402d726a6d432c4e87c12d55026246c975668914604f8ed75a9505dc67d0287935097ea3584c59b62"
         },
-        "mac": "110f754d487135324dd6498d3de4cd45ed2f7f456f2b891e38c4de80b1118496"
+        "mac": "9fb88c18116697c26b8d5760c620fd36d1743d1be8a499725b49a6e9b8d18bc4"
       }
     },
     "keyIdentifier": "929c5676fd0c83924b8c331903c9b7af387ec1c4c904eaada96fc437ef3a1ec1",
@@ -46,12 +46,12 @@
     "projectId": "prj-zzzzzzzz",
     "projectKey": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "passphrase": "M\u00e4rz Stra\u00dfe",
-    "passphraseKey": "c97f7206c50c3a8e15ec14ae8d80e39583df499306548c8fd6d08430a6392dfe",
+    "passphraseKey": "e55a1570268e05561127ff768d923ff450fef8f41f05ca808da70da9db7b061b",
     "recoveryKey": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
     "recoveryKeyText": "ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZT-Z5GK",
     "recoveryWrappingKey": "9b6974d709801da827e0d540aad93864f3f6d31160ca80739cedfad20e39dc5a",
     "associatedData": {
-      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d7a7a7a7a7a7a7a7a0004ffffffff000a706173737068726173650004ffffffff001c000100000000000500000001ffffffffffffffffffffffffffffffff",
+      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d7a7a7a7a7a7a7a7a0004ffffffff000a706173737068726173650004ffffffff001c000200000000000500000001ffffffffffffffffffffffffffffffff",
       "recoveryKey": "00125343484c2f312f777261707065642d6b6579000c70726a2d7a7a7a7a7a7a7a7a0004ffffffff000c7265636f766572792d6b65790004000000020000"
     },
     "keyFile": {
@@ -61,20 +61,20 @@
         "formatVersion": 1,
         "epoch": 4294967295,
         "passphrase": {
-          "memoryKiB": 65536,
+          "memoryKiB": 131072,
           "passes": 5,
           "lanes": 1,
           "salt": "ffffffffffffffffffffffffffffffff",
           "revision": 4294967295,
           "nonce": "000000000000000000000000",
-          "wrappedKey": "463e4b60cede5e127bb3a16ecd979a3e1288ae19e0cb7f50737ec79f9aca17ae47a5c2dd9e2d60cc5fa96d4253debb5c"
+          "wrappedKey": "f1e0c9a558458631fffdb4f6b0071f630442497e5cee203de228f65c43121a538bda47ec6c841085fbc6e960f547efcf"
         },
         "recoveryKey": {
           "revision": 2,
           "nonce": "ffffffffffffffffffffffff",
           "wrappedKey": "eeb50d0a8565c7e35d503acd72aff7599d872d764ce2294634d5fbe43ee8cd9b5477b24e335939b8f2e2ee10a4bac2f8"
         },
-        "mac": "f73b4f032d732e321ab7c243f7941a93a870f25e01135abc30342b5031e42f6c"
+        "mac": "791aa0a3652eeeff1f797b15152dc210927587f0c7e46bf4485d80ef22880791"
       }
     },
     "keyIdentifier": "7f8447081effa64d85d3555bfa2be2ea8bd3ae447ba69a10c3b8fd589b2da944",
@@ -88,12 +88,12 @@
     "projectId": "prj-00000000",
     "projectKey": "0000000000000000000000000000000000000000000000000000000000000001",
     "passphrase": "x",
-    "passphraseKey": "716f71be8a02903919ba14b3af4dc828e760a109668737ccd70517213a5447de",
+    "passphraseKey": "4a0a71fbe755929bb6e6cb301f4aa9b90e2550c32595e3ad0ca2ce2cb30d060d",
     "recoveryKey": "0000000000000000000000000000000000000000000000000000000000000000",
     "recoveryKeyText": "0000-0000-0000-0000-0000-0000-0000-0000-0000-0000-0000-0000-0006-CT3T",
     "recoveryWrappingKey": "8b2c7db56c90456a05bd48ebd64d36cd0fde9e29d9724c96e70a501219713553",
     "associatedData": {
-      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d3030303030303030000400000001000a70617373706872617365000400000003001c00010000000000030000000100000000000000000000000000000000",
+      "passphrase": "00125343484c2f312f777261707065642d6b6579000c70726a2d3030303030303030000400000001000a70617373706872617365000400000003001c00020000000000030000000100000000000000000000000000000000",
       "recoveryKey": "00125343484c2f312f777261707065642d6b6579000c70726a2d3030303030303030000400000001000c7265636f766572792d6b65790004000001020000"
     },
     "keyFile": {
@@ -103,20 +103,20 @@
         "formatVersion": 1,
         "epoch": 1,
         "passphrase": {
-          "memoryKiB": 65536,
+          "memoryKiB": 131072,
           "passes": 3,
           "lanes": 1,
           "salt": "00000000000000000000000000000000",
           "revision": 3,
           "nonce": "000000000000000000000001",
-          "wrappedKey": "e168d1a3e4de827fe0839869faede3b75e18dd7c1dc39c8609ba094360bee6a00e755772294d2dae0bf108e4e740d203"
+          "wrappedKey": "5c31d2034ba6789cf875d5d227a9075660fc2468a4c90d2a24945f072e7eab5cede11e87c88434249750a6b93f118acd"
         },
         "recoveryKey": {
           "revision": 258,
           "nonce": "000000000000000000000000",
           "wrappedKey": "4906cdb95bcd7bb4afc095012f4fce606238bfe678a4de56760236e039dbc0c5e1b7bb064d0c84f9b7f479f41af84275"
         },
-        "mac": "fb9804852be914d40ee89081cb9986e39d8c43556e6be66793a2072b9cd42c0c"
+        "mac": "9da7cced2c7ae9849995e30e1a5102fab55230d2b95195d4c54c9e9b073715be"
       }
     },
     "keyIdentifier": "5cbc175c7c579e2bad9f9fac6d2d2c630a570564b7b9de1f1ed1cbcb201057fa",

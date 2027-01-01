@@ -9,7 +9,7 @@ export const KEY_IDENTIFIER = '0c3b8f2ccbe06d744ca6f1bf3af61f50b573d475913ad8680
 export const SALT = '101112131415161718191a1b1c1d1e1f';
 
 const format = { format: 'scholion-keys', formatVersion: 1, epoch: 0 } as const;
-const work = { memoryKiB: 65_536, lanes: 1, salt: SALT, revision: 1 };
+const work = { memoryKiB: 131_072, lanes: 1, salt: SALT, revision: 1 };
 const nonce = '000102030405060708090a0b';
 const recoveryKey = {
   revision: 1,
@@ -28,21 +28,21 @@ export const KEY_FILES: readonly KeyFile[] = [
       passes: 3,
       nonce,
       wrappedKey:
-        'f8d98cda0cee5b3b01f17999545694c82365f3ab636a3075811a12fdca384e0e71b9f30241c21749e189cdb206368112',
+        '642fcd41e931d8f566baf848d6f3dec8d482159c97ccc594245e6635473c3461c6b0b56f246041bcfbc3b943647b0a9f',
     },
-    mac: '131bf813b221ebcd21e039475a30e0eeba153aa3906e79efb91bce84733644bf',
+    mac: 'd9eefad280782bbbee27013fac14abd6132467a5a3c06c7e2e842d433f567016',
   },
   {
     ...format,
     recoveryKey,
     passphrase: {
       ...work,
-      passes: 10,
+      passes: 5,
       nonce,
       wrappedKey:
-        '9c619a45128cc3a3b93e9bc149d2af806d4bb91ce5b762765d8ec06aa4d6c61fc9abd1dcc53a812d3d6ac56fe9fb3182',
+        '6e03c97f056b87251f768bb8acd8f108b9222eda04d820132e029ad19d30f20a74fb3e8b163a92c16c598d73f5556707',
     },
-    mac: '0e88f803a86f80ad3f62bc68331350cc263e5099ec44810354d050582c9fd894',
+    mac: '40408a13e4be4c19056221a5569746602859d827a23c6e1c9ab63cfd578df447',
   },
 ];
 
@@ -53,7 +53,7 @@ export interface Derivation {
   readonly sealed: string;
 }
 
-/** About the same wait, but twice the memory for whoever tries passphrases (ADR-0012, M00-09f). */
+/** About the same wait, but twice the memory for whoever tries passphrases (ADR-0012, M00-09i). */
 export const DERIVATIONS: readonly Derivation[] = [
   { memoryKiB: 65_536, passes: 10, sealed: '14455e69fc3b7031e0de37c7b4a2b26573' },
   { memoryKiB: 131_072, passes: 5, sealed: 'df54548d7f21a256490581c50d35eea936' },

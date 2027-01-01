@@ -36,7 +36,7 @@ PROJECT_ID = "prj-0000test"
 OTHER_PROJECT_ID = "prj-0001test"
 PASSPHRASE = "Unter der Linde sitzt ein Übersetzer"
 RECOVERY_KEY = bytes(range(100, 132))
-PARAMETERS = Argon2idParameters(memory_kib=65536, passes=3, lanes=1, salt=b"0123456789abcdef")
+PARAMETERS = Argon2idParameters(memory_kib=131072, passes=3, lanes=1, salt=b"0123456789abcdef")
 
 FILE_SALT = bytes(range(64, 96))
 NONCE_PREFIX = b"prefix7"
@@ -137,8 +137,8 @@ class TypedPassphrase(ReferenceTest):
 
 class Argon2idLimits(ReferenceTest):
     def test_parameters_outside_the_limits_are_refused_before_any_derivation(self) -> None:
-        outside = [{"passes": passes} for passes in (0, 1, 2, 33, 2**32 - 1)]
-        outside += [{"memory_kib": memory} for memory in (0, 8, 65535, 65537, 2**32 - 1)]
+        outside = [{"passes": passes} for passes in (0, 1, 2, 17, 2**32 - 1)]
+        outside += [{"memory_kib": memory} for memory in (0, 8, 65536, 131071, 131073, 2**32 - 1)]
         outside += [{"lanes": lanes} for lanes in (0, 2, 2**32 - 1)]
         outside += [{"salt": bytes(length)} for length in (0, 15, 17)]
         with mock.patch.object(reference, "hash_secret_raw") as derivation:
@@ -152,7 +152,7 @@ class Argon2idLimits(ReferenceTest):
 
     def test_the_limits_themselves_are_allowed(self) -> None:
         with mock.patch.object(reference, "hash_secret_raw") as derivation:
-            for passes in (3, 32):
+            for passes in (3, 16):
                 reference.argon2id_key(b"x", replace(PARAMETERS, passes=passes))
         self.assertEqual(derivation.call_count, 2)
 

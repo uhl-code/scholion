@@ -25,7 +25,7 @@ function ask(uses: readonly WrappingUse[]): {
   answer: Promise<DerivationAnswer>;
 } {
   const passphrase = new Uint8Array(6).fill(1);
-  const parameters = { memoryKiB: 65_536, passes: 3, lanes: 1, salt: new Uint8Array(16) };
+  const parameters = { memoryKiB: 131_072, passes: 3, lanes: 1, salt: new Uint8Array(16) };
   const answer = new Promise<DerivationAnswer>((resolve) => {
     vi.stubGlobal('postMessage', resolve);
   });

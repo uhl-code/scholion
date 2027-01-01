@@ -1,5 +1,5 @@
 // From a passphrase to the key that wraps a project key (docs/tech/encryption.md#cryptography).
-// Every derivation runs in a fresh worker that is ended right after it: that frees the 64 MiB and
+// Every derivation runs in a fresh worker that is ended right after it: that frees the 128 MiB and
 // whatever Argon2id left in them.
 import {
   ARGON2ID_SALT_BYTES,

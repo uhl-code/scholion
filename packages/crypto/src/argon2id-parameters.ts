@@ -2,14 +2,14 @@
 // accepts and the calibration when a passphrase is set.
 import type { Bytes } from './result.ts';
 
-export const MEMORY_KIB = 64 * 1024;
+export const MEMORY_KIB = 128 * 1024;
 export const LANES = 1;
 export const ARGON2ID_SALT_BYTES = 16;
 export const MIN_PASSES = 3;
 /** What the reference phone does in about one second; every device of the author has to unlock. */
-export const MAX_CALIBRATED_PASSES = 10;
+export const MAX_CALIBRATED_PASSES = 5;
 /** Leaves room for the ceiling of the calibration to rise with the devices. */
-export const MAX_PASSES = 32;
+export const MAX_PASSES = 16;
 const TARGET_MS = 1_000;
 
 export interface Argon2idParameters {

@@ -5,7 +5,7 @@ import { normalizePassphrase } from './passphrase.ts';
 
 const salt = new Uint8Array(16);
 
-it('ENC-01: calibrates to at most 10 passes, at least 3, and to the most that fit in a second', async () => {
+it('ENC-01: calibrates to at most 5 passes, at least 3, and to the most that fit in a second', async () => {
   const duration = fc.double({ min: 0.01, max: 5_000, noNaN: true });
   await fc.assert(
     fc.property(duration, duration, (fixedMs, perPassMs) => {
@@ -13,22 +13,22 @@ it('ENC-01: calibrates to at most 10 passes, at least 3, and to the most that fi
         totalMs: fixedMs + 3 * perPassMs,
         deriveMs: 3 * perPassMs,
       });
-      expect(Number.isInteger(passes) && passes >= 3 && passes <= 10).toBe(true);
-      expect(withinLimits({ memoryKiB: 65_536, passes, lanes: 1, salt })).toBe(true);
+      expect(Number.isInteger(passes) && passes >= 3 && passes <= 5).toBe(true);
+      expect(withinLimits({ memoryKiB: 131_072, passes, lanes: 1, salt })).toBe(true);
       // A thousandth of a millisecond for the rounding of the sums.
       const unlockMs = (count: number): number => fixedMs + count * perPassMs;
       if (passes > 3) expect(unlockMs(passes)).toBeLessThan(1_000.001);
-      if (passes < 10) expect(unlockMs(passes + 1)).toBeGreaterThan(999.999);
+      if (passes < 5) expect(unlockMs(passes + 1)).toBeGreaterThan(999.999);
     }),
   );
 });
 
-it('ENC-01: accepts whole numbers of passes from 3 to 32 and nothing else', async () => {
+it('ENC-01: accepts whole numbers of passes from 3 to 16 and nothing else', async () => {
   const passes = fc.oneof(fc.integer({ min: -5, max: 50 }), fc.integer(), fc.double());
   await fc.assert(
     fc.property(passes, (count) => {
-      const parameters = { memoryKiB: 65_536, passes: count, lanes: 1, salt };
-      expect(withinLimits(parameters)).toBe(Number.isInteger(count) && count >= 3 && count <= 32);
+      const parameters = { memoryKiB: 131_072, passes: count, lanes: 1, salt };
+      expect(withinLimits(parameters)).toBe(Number.isInteger(count) && count >= 3 && count <= 16);
     }),
   );
 });

@@ -11,7 +11,7 @@ type Listener = (event: { data?: unknown; message?: string }) => void;
 
 const KEY = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt']);
 const UNLOCK: Argon2idParameters = {
-  memoryKiB: 65_536,
+  memoryKiB: 131_072,
   passes: 3,
   lanes: 1,
   salt: new Uint8Array(16).fill(5),
@@ -91,7 +91,7 @@ describe('the key of a passphrase', () => {
 
   it('ENC-01: refuses weakened and oversized parameters before a worker starts', async () => {
     const start = answering({ key: KEY, deriveMs: 1 });
-    for (const changed of [{ passes: 2 }, { passes: 33 }, { memoryKiB: 1_024 }, { lanes: 4 }]) {
+    for (const changed of [{ passes: 2 }, { passes: 17 }, { memoryKiB: 65_536 }, { lanes: 4 }]) {
       expect(await passphraseKey(start, 'x', { ...UNLOCK, ...changed }, ['encrypt'])).toEqual({
         ok: false,
         error: { code: 'unsupported-parameters' },
@@ -166,30 +166,30 @@ describe('the key of a passphrase', () => {
 });
 
 describe('the parameters for a new passphrase', () => {
-  // 450 ms to derive are 150 ms for each pass; the rest is the start of the worker.
+  // 600 ms to derive are 200 ms for each pass; the rest is the start of the worker.
   it.each([
-    ['one run is enough for the most passes', [[200, 150]], 10],
+    ['one run is enough for the most passes', [[200, 150]], 5],
     [
       'a slow first start does not count',
       [
-        [1_400, 450],
-        [550, 450],
+        [1_400, 600],
+        [700, 600],
       ],
-      6,
+      4,
     ],
     [
       'nor does a slow second one',
       [
-        [550, 450],
-        [1_400, 450],
+        [700, 600],
+        [1_400, 600],
       ],
-      6,
+      4,
     ],
     [
       'a device that is slow twice gets the least',
       [
-        [1_400, 450],
-        [1_400, 450],
+        [1_400, 600],
+        [1_400, 600],
       ],
       3,
     ],
@@ -205,7 +205,7 @@ describe('the parameters for a new passphrase', () => {
     await vi.advanceTimersByTimeAsync(3_000);
     expect(await measuring).toMatchObject({
       ok: true,
-      value: { memoryKiB: 65_536, passes, lanes: 1 },
+      value: { memoryKiB: 131_072, passes, lanes: 1 },
     });
     expect(requests.map(({ parameters }) => parameters.passes)).toEqual(runs.map(() => 3));
   });

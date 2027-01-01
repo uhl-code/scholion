@@ -3,7 +3,7 @@
 export type Question =
   /** Opens the project with the key file of this many passes and keeps its key. */
   | { readonly kind: 'unlock'; readonly passes: number }
-  /** Argon2id alone, also with memory that packages/crypto does not accept (yet). */
+  /** Argon2id alone, also with the 64 MiB that packages/crypto no longer accepts. */
   | { readonly kind: 'derive'; readonly memoryKiB: number; readonly passes: number }
   /** Encrypts files with the key of the last unlock. */
   | { readonly kind: 'seal'; readonly bytes: number; readonly files: number };

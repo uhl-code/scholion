@@ -15,7 +15,7 @@
 - [ ] **M11-05 PWA polish.** Share target and file handling where supported; iOS install guidance review; storage notices.
 - [ ] **M11-06 Store assets.** Screenshots per locale (automated with Playwright), descriptions, privacy labels, trader-status declarations.
 - [ ] **M11-07 Testing tracks.** Closed testing on Google Play; F-Droid metadata and build recipe (merge request to fdroiddata); TestFlight only if D-05 changes.
-- [ ] **M11-08 Device test pass.** Full scenario list on the Android phone and the iPad; fixes.
+- [ ] **M11-08 Device test pass.** Full scenario list on the Android phone and the iPad; unlocking with the passphrase on a phone with 3 or 4 GB of memory as well, a tester's if need be (ADR-0012, M00-09i); fixes.
 
 ## Demo script
 
