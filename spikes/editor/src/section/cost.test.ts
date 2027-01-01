@@ -1,8 +1,15 @@
 // What a change of the author writes beside the words (M00-11m). Every line says again what stands
 // around it, and a file can say a lot of hundreds of lines in a few bytes: to write all of that again
 // would make an update of many megabytes out of one key.
-import { deleteSelection, joinBackward, joinForward, lift } from '@tiptap/pm/commands';
+import {
+  deleteSelection,
+  joinBackward,
+  joinForward,
+  lift,
+  setBlockType,
+} from '@tiptap/pm/commands';
 import type { Node } from '@tiptap/pm/model';
+import { deleteColumn } from '@tiptap/pm/tables';
 import { describe, expect, it } from 'vitest';
 import {
   at,
@@ -19,6 +26,7 @@ import {
   type,
   valuesOf,
 } from './blocks-testing.ts';
+import { onWholeGrid } from './blocks.ts';
 import type { Attributes } from './lines.ts';
 import { BLOCKS, type Device, outlined } from './testing.ts';
 
@@ -96,6 +104,33 @@ describe('a change that would write a lot', () => {
     expect(both(a, b) !== before).toBe(isDone);
     type(a, 'one', 'my ');
     expect(both(a, b)).toMatch(/my one$/);
+  });
+
+  it('M00-11m is refused where the lines would say all of it as headings', () => {
+    const [a, b] = devices(many(100), 'one');
+    const heading = setBlockType(node('minorHeading'));
+    const kindsOf = (): number =>
+      valuesOf(b).filter(({ type: kind }) => kind === 'minorHeading').length;
+    a.run(heading, 1, a.state.doc.content.size - 1);
+    both(a, b);
+    expect(kindsOf()).toBe(0);
+    // Each would get a name, though it says the same as before.
+    const again = (): boolean => a.run(setBlockType(node('paragraph')), 1, 199);
+    expect(bytesOf(a, again)).toBeLessThan(100);
+    const same = (): void => {
+      a.dispatch(a.state.tr.replaceWith(0, 200, a.state.doc.slice(0, 200).content));
+    };
+    expect(bytesOf(a, same)).toBeLessThan(100);
+    // A few at a time can, and still count for what they say afterwards.
+    for (let from = 0; from < 100; from += 20) a.run(heading, 2 * from + 1, 2 * (from + 20) - 1);
+    both(a, b);
+    expect(kindsOf()).toBe(100);
+    for (const command of [setBlockType(node('paragraph')), quote]) {
+      a.run(command, 1, 199);
+      both(a, b);
+      expect(kindsOf()).toBe(100);
+      expect(a.state.doc.childCount).toBe(101);
+    }
   });
 
   it('M00-11m is refused where groups of one name would stand next to each other', () => {
@@ -228,6 +263,34 @@ describe('a long list', () => {
       }),
     ).toBeLessThan(30_000);
     expect(both(a, b)).toBe(items.map(([text]) => text).join(' | '));
+  });
+});
+
+describe('a column', () => {
+  it('M00-11m goes in one go, and what goes with it is not written first', () => {
+    const wide = (name: string): Attributes => cell('b', name, { colspan: 29 });
+    const row = Array.from({ length: 30 }, (_, index): Line => {
+      const name = String(index + 10);
+      return [
+        name,
+        { id: `par-000000${name}`, in: [{ ...cell('a', ''), cell: `par-000001${name}` }] },
+      ];
+    });
+    const lines: Line = [100, { id: '', future: long, in: [wide('x')] }];
+    const [a, b] = devices(
+      ...row,
+      lines,
+      ['big', { in: [wide('x')] }],
+      ['end', { in: [cell('b', 'y')] }],
+    );
+    const drop = onWholeGrid(deleteColumn);
+    expect(
+      bytesOf(a, () => {
+        a.run(drop, at(a, 'big'));
+      }),
+    ).toBeLessThan(2000);
+    both(a, b);
+    expect(b.state.doc.textContent).toBe('39end');
   });
 });
 

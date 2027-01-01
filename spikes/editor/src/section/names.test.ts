@@ -2,6 +2,7 @@
 // thousands of line feeds takes a few bytes, but a name for one of them is a mark of its own, with all
 // that the line says.
 import { type Node, NodeRange } from '@tiptap/pm/model';
+import type { Transaction } from '@tiptap/pm/state';
 import type { Value } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
 import {
@@ -163,6 +164,99 @@ describe('lines that say a lot', () => {
     expect(both(a, b)).toBe('blockquote(unknownGroup(theorem(blockquote(one)))) | two');
     const [quote, theorem] = [{ type: 'blockquote' }, { type: 'theorem' }];
     expect(placesOf(a)[0]).toMatchObject([quote, aside, theorem, quote]);
+  });
+
+  it('M00-11m keep the right one of two such entries, whichever is dissolved', () => {
+    const [outer, inner] = [
+      { type: 'aside', note: long },
+      { type: 'panel', note: long },
+    ];
+    for (const [depth, kept] of [
+      [2, outer],
+      [1, inner],
+    ] as const) {
+      const [a, b] = devices(['one', { in: [outer, inner] }], 'two');
+      const { tr } = a.state;
+      const $one = tr.doc.resolve(at(a, 'one'));
+      a.dispatch(tr.lift(new NodeRange($one, $one, depth), depth - 1));
+      expect(both(a, b)).toBe('unknownGroup(one) | two');
+      expect(placesOf(a)[0]).toEqual([kept]);
+    }
+  });
+
+  describe('of which some are in a group that is split', () => {
+    const quote = { type: 'blockquote', id: 'par-0000000q' };
+    const aside = { type: 'aside', note: long };
+    const panel = { type: 'panel', note: long };
+    const around = { type: 'blockquote', id: 'par-0000000w' };
+    /** The line with these words, and so many of the groups around it. */
+    const rangeAt = ({ doc }: Transaction, text: string, groups: number): NodeRange => {
+      let $pos = doc.resolve(0);
+      doc.descendants((inner, pos) => {
+        if (inner.text === text) $pos = doc.resolve(pos);
+      });
+      return new NodeRange($pos, $pos, $pos.depth - 1 - groups);
+    };
+    const wrap = (tr: Transaction, text: string, groups: number): void => {
+      const type = node(around.type);
+      tr.wrap(rangeAt(tr, text, groups), [{ type, attrs: { id: around.id } }]);
+    };
+
+    it('M00-11m keep them where the second part loses what stood around it', () => {
+      const place = [quote, aside, panel];
+      const [a, b] = devices(
+        ['one', { in: place }],
+        ['two', { in: place }],
+        ['three', { in: place }],
+      );
+      const { tr } = a.state;
+      tr.lift(rangeAt(tr, 'two', 0), 0);
+      tr.lift(rangeAt(tr, 'three', 2), 0);
+      a.dispatch(tr);
+      expect(both(a, b)).toMatch(/^blockquote.* \| two \| unknownGroup\(unknownGroup\(three\)\)$/);
+      expect(placesOf(a)).toEqual([place, undefined, [aside, panel]]);
+    });
+
+    it('M00-11m keep them where another starts behind what was taken out', () => {
+      const [a, b] = devices(
+        ['one', { in: [aside] }],
+        ['two', { in: [aside] }],
+        ['three', { in: [aside, panel] }],
+      );
+      const { tr } = a.state;
+      tr.lift(rangeAt(tr, 'two', 0), 0);
+      wrap(tr, 'three', 0);
+      a.dispatch(tr);
+      both(a, b);
+      expect(placesOf(a)).toEqual([[aside], undefined, [aside, panel, around]]);
+    });
+
+    it('M00-11m keep them where something is put around the second part', () => {
+      const place = [aside, panel];
+      const [a, b] = devices(
+        ['one', { in: place }],
+        ['two', { in: place }],
+        ['three', { in: place }],
+      );
+      const { tr } = a.state;
+      tr.lift(rangeAt(tr, 'two', 0), 1);
+      wrap(tr, 'three', 1);
+      a.dispatch(tr);
+      both(a, b);
+      expect(placesOf(a)).toEqual([place, [aside], [aside, around, panel]]);
+    });
+
+    it('M00-11m keep them in a cell and in an item', () => {
+      const cell = { type: 'table', id: 'tbl-0000000t', row: 'par-0000000r', cell: 'par-0000000c' };
+      for (const group of [cell, { type: 'bulletList', id: 'par-0000000i' }]) {
+        const [a, b] = devices(['one', { in: [group, aside] }], 'two');
+        const { tr } = a.state;
+        wrap(tr, 'one', 1);
+        a.dispatch(tr);
+        both(a, b);
+        expect(placesOf(a)[0]).toMatchObject([group, around, aside]);
+      }
+    });
   });
 
   it('M00-11m keep the levels too deep to be drawn when one above gets its name', () => {

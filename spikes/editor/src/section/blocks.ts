@@ -24,7 +24,9 @@ import {
   isIdOf,
   type RandomBytes,
 } from '../ids.ts';
+import { Mapping } from '@tiptap/pm/transform';
 import { isForeign } from './binding.ts';
+import { changesOf } from './changes.ts';
 import { isAffordable } from './cost.ts';
 import { sparing } from './ids.ts';
 import { isReadable } from './lines.ts';
@@ -215,8 +217,28 @@ function dropEmptyRows(tr: Transaction): Transaction {
 }
 
 const isLocal = (tr: Transaction): boolean => tr.docChanged && !isForeign(tr);
-/** What has to follow a change, or the editor would show something else than Loro has. */
-const followed = (tr: Transaction): Transaction => joinNeighbours(dropEmptyRows(tr));
+
+/** A line that became a heading still says all it said, which the new block does not know. */
+function keepWeights(tr: Transaction, made: readonly Transaction[]): Transaction {
+  const maps = made.flatMap(({ mapping }) => mapping.maps);
+  let passed = 0;
+  for (const one of made) {
+    passed += one.mapping.maps.length;
+    for (const { pos, old } of changesOf(one).lines) {
+      const weight: unknown = old === undefined ? null : one.before.nodeAt(old)?.attrs['weight'];
+      if (typeof weight !== 'number') continue;
+      const now = new Mapping(maps.slice(passed)).map(pos);
+      const node = tr.doc.nodeAt(now);
+      if (node?.isTextblock && node.attrs['weight'] === null)
+        tr.setNodeAttribute(now, 'weight', weight);
+    }
+  }
+  return tr;
+}
+
+/** What has to follow changes, or the editor would show something else than Loro has. */
+const followed = (tr: Transaction, made: readonly Transaction[]): Transaction =>
+  joinNeighbours(dropEmptyRows(keepWeights(tr, made)));
 
 /**
  * What the editor has to put right after a change of the author's, before it is written. Never after
@@ -232,12 +254,12 @@ export const blockPlugins = (random: RandomBytes): Plugin[] => [
       Boolean(tr.getMeta(blockIdsKey)) ||
       (isReadable(tr.doc) &&
         isAffordable(tr) &&
-        isAffordable(followed(EditorState.create({ doc: tr.doc }).tr))),
+        isAffordable(followed(EditorState.create({ doc: tr.doc }).tr, [tr]))),
   }),
   new Plugin({
     appendTransaction: (transactions, _old, state) => {
       if (!transactions.some(isLocal)) return null;
-      const tr = followed(state.tr);
+      const tr = followed(state.tr, transactions);
       return tr.docChanged ? tr : null;
     },
   }),
