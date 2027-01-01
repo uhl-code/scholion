@@ -207,7 +207,7 @@ The maintainer ran `/unlock/` on 2027-01-01 (build `4628b62`), five runs of each
 | Encrypt 65 KB, 200 files | 0.17 (1.11) | 0.06 (0.84) | |
 
 - **Every limit holds**, no step ran out of memory, and every key was right, in Safari too, where a worker passes it to another. One of the 200 small files on the phone took 2.13 ms; 95 of 100 stayed below 0.31 ms.
-- **An unlock adds about 30 ms on the phone** to the derivation in its worker (848 against 820 ms), so 5 passes over 128 MiB unlock in about 0.92 s there. That sum was not measured as a whole, nor 128 MiB twice in a row, as when a passphrase is set; the lab page does both since this change, and the maintainer runs it once more.
+- **An unlock adds about 30 ms on the phone** to the derivation in its worker (848 against 820 ms), so 5 passes over 128 MiB unlock in about 0.92 s there. Measured as a whole later that day on the phone (build `eaf5282`, five runs of each, one unlock right after the other, as when a passphrase is set): 0.86 s for 5 passes (0.88 s at most) and 0.58 s for 3 (0.65 s at most), every key right and no memory error. The same on the iPad is still to come.
 
 **Decision: 128 MiB with 3 to 5 passes.** The wait is the same as with 64 MiB and 10 passes (9 % longer on the phone, 3 % shorter on the iPad), and whoever tries passphrases needs twice the memory for each attempt, which is what makes graphics cards and special hardware expensive. RFC 9106 gives the same order: memory first, then passes.
 
