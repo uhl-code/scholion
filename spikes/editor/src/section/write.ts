@@ -7,14 +7,20 @@ import type { Transaction } from '@tiptap/pm/state';
 import type { StepMap } from '@tiptap/pm/transform';
 import type { LoroText, Value } from 'loro-crdt/web';
 import {
-  ATOM,
   type Attributes,
+  isRecord,
+  isSame,
+  isSameIn,
+  lineValue,
+  offsetAt,
+  shownValue,
+} from './lines.ts';
+import {
+  ATOM,
   attributesAt,
   isKnownMark,
   isMarkOf,
-  isRecord,
   type NameMark,
-  offsetAt,
   ownMark,
   PARAGRAPH,
   readAttributes,
@@ -40,7 +46,6 @@ function rangesOf(map: StepMap): Range[] {
 const lengthOf = (runs: readonly Run[]): number =>
   runs.reduce((length, { insert }) => length + insert.length, 0);
 const charactersOf = (runs: readonly Run[]): string => runs.map(({ insert }) => insert).join('');
-const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** What Loro gets for the attributes of new characters. */
 const stored = (attributes: Attributes, nameMark: NameMark): Attributes =>
@@ -69,22 +74,71 @@ function replaced(text: LoroText, offset: number, was: Run, run: Run): Attribute
   };
 }
 
-/** Gives a line feed the attributes of a paragraph, or takes them away; unknown ones stay. */
+/** Nested deeper, Loro can read a value but not write it again. */
+const MAX_NESTING = 1000;
+function isWritable(value: Value): boolean {
+  let level: Value[] = [value];
+  for (let depth = 0; level.length > 0; depth += 1) {
+    if (depth === MAX_NESTING) return false;
+    level = level.flatMap((inner) =>
+      typeof inner === 'object' && inner !== null ? (Object.values(inner) as Value[]) : [],
+    );
+  }
+  return true;
+}
+/** What cannot be written is not drawn either (lines.ts). */
+const writable = (entry: Value): Value => (isWritable(entry) ? entry : null);
+
+/**
+ * What a line stands in now. An entry of which the editor says the same as before stays as Loro has
+ * it, and so do the levels too deep to be drawn.
+ */
+function placeOf(
+  stored: Value | undefined,
+  was: Value | undefined,
+  is: Value | undefined,
+): Value | undefined {
+  if (!Array.isArray(stored) || !Array.isArray(was) || !Array.isArray(is)) return is;
+  const most = Math.min(was.length, is.length);
+  let [front, back] = [0, 0];
+  while (front < most && isSame(was[front], is[front])) front += 1;
+  while (front + back < most && isSame(was.at(-1 - back), is.at(-1 - back))) back += 1;
+  const end = is.length === was.length ? stored.length : was.length;
+  return [
+    ...stored.slice(0, front).map(writable),
+    ...is.slice(front, is.length - back),
+    ...stored.slice(was.length - back, end).map(writable),
+  ];
+}
+
+/**
+ * Gives a line feed the attributes of a paragraph or another block, or takes them away. Where the
+ * editor says the same as before (`was`), Loro keeps what it has: a newer version may have said more
+ * there than this one shows.
+ */
 function formatParagraph(
   text: LoroText,
   offset: number,
+  was: Value | undefined,
   value: Value | undefined,
   nameMark: NameMark,
 ): void {
   const range = { start: offset, end: offset + 1 };
   const before = attributesAt(text, offset);
   const own = ownMark(before, PARAGRAPH);
-  if (value !== undefined)
+  if (isRecord(value)) {
+    const known = isRecord(was) ? was : {};
+    const old = Object.entries(own === undefined ? {} : (before[own] as Attributes));
+    const kept = old.filter(
+      ([name, stays]) => isSame(known[name], value[name]) && isWritable(stays),
+    );
+    const place = placeOf(Object.fromEntries(old)['in'], known['in'], value['in']);
     text.mark(range, own ?? nameMark(PARAGRAPH), {
-      ...(own === undefined ? {} : (before[own] as object)),
-      ...(value as object),
+      ...value,
+      ...Object.fromEntries(kept),
+      ...(place === undefined ? {} : { in: place }),
     });
-  else
+  } else
     for (const name of Object.keys(before)) if (isMarkOf(PARAGRAPH, name)) text.unmark(range, name);
 }
 
@@ -119,7 +173,8 @@ function format(
           ]);
           break;
         }
-        if (key === PARAGRAPH) formatParagraph(text, position, value, nameMark);
+        if (key === PARAGRAPH)
+          formatParagraph(text, position, was.attributes[key], value, nameMark);
         else if (value === undefined) text.unmark(range, key);
         else text.mark(range, key, value);
       }
@@ -173,6 +228,55 @@ function replace(
   ]);
 }
 
+/** The first line that starts at `from` or behind it. */
+function lineFrom(doc: Node, from: number): number | undefined {
+  let found: number | undefined;
+  doc.nodesBetween(Math.min(from, doc.content.size), doc.content.size, (node, pos) => {
+    if (found === undefined && node.isTextblock && pos >= from) found = pos;
+    return found === undefined && !node.isTextblock;
+  });
+  return found;
+}
+
+/**
+ * Tells the lines that a step left alone what they stand in now: a list put around them, or an item
+ * moved into another, touches none of their characters. And the one that now comes first in a group
+ * has to say of it what the editor shows, which until now only the lines before it may have said.
+ */
+function placeLines(
+  text: LoroText,
+  before: Node,
+  after: Node,
+  map: StepMap,
+  nameMark: NameMark,
+): void {
+  const start = before.content.findDiffStart(after.content);
+  const end = before.content.findDiffEnd(after.content);
+  if (start === null || end === null) return;
+  const fresh = rangesOf(map);
+  const back = map.invert();
+  const to = Math.min(Math.max(start + 1, end.b), after.content.size);
+  const lines: number[] = [];
+  after.nodesBetween(start, to, (node, pos) => {
+    if (node.isTextblock) lines.push(pos);
+    return !node.isTextblock;
+  });
+  const next = lineFrom(after, Math.max(to, (lines.at(-1) ?? -1) + 1));
+  if (next !== undefined) lines.push(next);
+  for (const pos of lines) {
+    if (fresh.some(({ newStart, newEnd }) => pos >= newStart && pos < newEnd)) continue;
+    const [was, is] = [lineValue(before, back.map(pos)), lineValue(after, pos)];
+    const offset = offsetAt(after, pos);
+    if (!isSame(was, is)) formatParagraph(text, offset, was, is, nameMark);
+    const $pos = after.resolve(pos);
+    if ($pos.depth === 0 || $pos.parentOffset > 0) continue;
+    const stored = readAttributes(attributesAt(text, offset))[PARAGRAPH];
+    if (!isRecord(stored) || isSameIn(stored, is)) continue;
+    const shown = shownValue(after.type.schema, stored);
+    if (!isSameIn(shown, is)) formatParagraph(text, offset, shown, is, nameMark);
+  }
+}
+
 /** Gives the bare first paragraph its line feed, before anything else is written. */
 export function startParagraph(text: LoroText, doc: Node, nameMark: NameMark): void {
   const [first] = runsBetween(doc, 0, 1);
@@ -182,17 +286,25 @@ export function startParagraph(text: LoroText, doc: Node, nameMark: NameMark): v
 
 /** Writes what a transaction did; the text and `tr.before` say the same, with no bare paragraph. */
 export function writeTransaction(text: LoroText, tr: Transaction, nameMark: NameMark): void {
-  tr.steps.forEach((step, index) => {
-    const before = tr.docs[index] ?? tr.before;
-    const after = tr.docs[index + 1] ?? tr.doc;
-    const ranges = rangesOf(step.getMap());
-    // From the back, so that the offsets in front stay those of `before`.
-    for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
-    if (ranges.length > 0) return;
-    // Marks and attributes: nothing moves.
+  const docAt = (index: number): Node => tr.docs[index] ?? tr.doc;
+  const moves = tr.steps.map((step) => rangesOf(step.getMap()));
+  for (let index = 0; index < tr.steps.length; index += 1) {
+    const before = docAt(index);
+    const [step, ranges = []] = [tr.steps[index], moves[index]];
+    if (step !== undefined && ranges.length > 0) {
+      const after = docAt(index + 1);
+      // From the back, so that the offsets in front stay those of `before`.
+      for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
+      placeLines(text, before, after, step.getMap(), nameMark);
+      continue;
+    }
+    // Marks and attributes: nothing moves. All such steps in a row at once, as a name for each of
+    // many groups would otherwise write every line in them again and again.
+    while (moves[index + 1]?.length === 0) index += 1;
+    const after = docAt(index + 1);
     const start = before.content.findDiffStart(after.content);
     const end = before.content.findDiffEnd(after.content);
-    if (start === null || end === null) return;
+    if (start === null || end === null) continue;
     const to = Math.max(start + 1, end.a);
     format(
       text,
@@ -201,5 +313,5 @@ export function writeTransaction(text: LoroText, tr: Transaction, nameMark: Name
       runsBetween(after, start, to),
       nameMark,
     );
-  });
+  }
 }

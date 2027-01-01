@@ -24,8 +24,21 @@ const Unknown = Node.create({
   renderHTML: () => ['span', { class: 'prose-unknown' }],
 });
 
+/** Set where a line says so much that it is not written again for a name alone (lines.ts, ids.ts). */
+export const LONG = { isLong: { default: null, rendered: false, parseHTML: () => null } };
+
 export const sectionExtensions = [
-  ...proseExtensions.filter(({ name }) => name !== 'footnote'),
+  ...proseExtensions
+    .filter(({ name }) => name !== 'footnote')
+    .map((extension) =>
+      extension instanceof Node && extension.name === 'paragraph'
+        ? extension.extend({
+            addAttributes() {
+              return { ...this.parent?.(), ...LONG };
+            },
+          })
+        : extension,
+    ),
   Footnote,
   Unknown,
 ];

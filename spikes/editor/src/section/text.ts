@@ -3,7 +3,8 @@
 // of characters, which Loro merges one by one:
 //
 // - a paragraph starts with a line feed that carries a mark `p:…`, the paragraph's attributes; Enter
-//   inserts one, joining two paragraphs deletes the second one's;
+//   inserts one, joining two paragraphs deletes the second one's. Every other block with words of its
+//   own is such a line, too, and says there what it stands in: a list, a quote, a table (lines.ts);
 // - a citation, footnote or formula is one object replacement character with a mark `atom:…`;
 // - bold and italic are marks of the same name.
 //
@@ -18,8 +19,17 @@
 //
 // Text in front of the first line feed belongs to a paragraph without attributes. It exists while a
 // section is empty, and where an undo took away the line feed another device relied on.
-import type { Attrs, Mark, Node, Schema } from '@tiptap/pm/model';
+import type { Mark, Node, Schema } from '@tiptap/pm/model';
 import type { Delta, LoroDoc, LoroText, Value } from 'loro-crdt/web';
+import {
+  type Attributes,
+  blocksOf,
+  isRecord,
+  isShallow,
+  lengthOf,
+  type Line,
+  lineValue,
+} from './lines.ts';
 
 export const PARAGRAPH = 'p';
 export const ATOM = 'atom';
@@ -65,7 +75,6 @@ export function configureText(doc: LoroDoc): void {
 }
 
 export type TextDelta = Delta<string>;
-export type Attributes = Record<string, Value>;
 
 /** The name of a character's own mark of a kind, among those its neighbours left on it. */
 export const ownMark = (stored: Attributes, kind: string): string | undefined =>
@@ -93,9 +102,6 @@ export interface Run {
   readonly attributes: Attributes;
 }
 
-export const isRecord = (value: unknown): value is Attributes =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 export const isParagraph = ({ insert, attributes }: Run): boolean =>
   insert === PARAGRAPH_CHARACTER && isRecord(attributes[PARAGRAPH]);
 export const isAtom = ({ insert, attributes }: Run): boolean =>
@@ -118,12 +124,6 @@ export function* runsOf(insert: string, told: Attributes = {}): Generator<Run> {
   if (from < insert.length) yield { insert: insert.slice(from), attributes };
 }
 
-/** The attributes of a paragraph node; whatever else a newer version wrote stays in Loro. */
-export function paragraphAttrs(value: unknown): Attrs {
-  const id = isRecord(value) ? value['id'] : undefined;
-  return { id: typeof id === 'string' ? id : '' };
-}
-
 /** What the attributes of each atom must be to be drawn; other devices and versions write them too. */
 const ATOMS = new Map<unknown, (attrs: Attributes) => boolean>([
   [
@@ -133,13 +133,6 @@ const ATOMS = new Map<unknown, (attrs: Attributes) => boolean>([
   ['footnote', ({ id }) => typeof id === 'string'],
   ['mathInline', ({ tex }) => typeof tex === 'string'],
 ]);
-
-/** Far more than any atom needs, and little enough for everything that walks a value by recursion. */
-const MAX_DEPTH = 32;
-const isShallow = (value: Value, depth = MAX_DEPTH): boolean =>
-  typeof value !== 'object' ||
-  value === null ||
-  (depth > 0 && Object.values(value).every((inner) => isShallow(inner, depth - 1)));
 
 /** One this version does not know or cannot read is shown as such, and written nowhere but moved. */
 export function atomNode(schema: Schema, value: Value): Node {
@@ -176,36 +169,29 @@ export interface Section {
 
 /** The whole section. */
 export function readSection(schema: Schema, delta: readonly TextDelta[]): Section {
-  const paragraphs: { attrs: Attrs; content: Node[] }[] = [];
+  const lines: (Line & { readonly content: Node[] })[] = [];
   let bare = false;
   for (const { insert, attributes } of delta) {
     if (insert === undefined) continue;
     for (const run of runsOf(insert, attributes)) {
       if (isParagraph(run)) {
-        paragraphs.push({ attrs: paragraphAttrs(run.attributes[PARAGRAPH]), content: [] });
+        lines.push({ value: run.attributes[PARAGRAPH] as Attributes, content: [] });
         continue;
       }
-      let last = paragraphs.at(-1);
+      let last = lines.at(-1);
       if (last === undefined) {
         bare = true;
-        last = { attrs: paragraphAttrs(undefined), content: [] };
-        paragraphs.push(last);
+        last = { value: {}, content: [] };
+        lines.push(last);
       }
       last.content.push(inlineNode(schema, run));
     }
   }
-  if (paragraphs.length === 0) {
+  if (lines.length === 0) {
     bare = true;
-    paragraphs.push({ attrs: paragraphAttrs(undefined), content: [] });
+    lines.push({ value: {}, content: [] });
   }
-  return {
-    doc: schema.node(
-      'doc',
-      null,
-      paragraphs.map(({ attrs, content }) => schema.node('paragraph', attrs, content)),
-    ),
-    bare,
-  };
+  return { doc: schema.node('doc', null, blocksOf(schema, lines)), bare };
 }
 
 /** What stands between two positions of the editor, as characters of the text. */
@@ -218,12 +204,9 @@ export function runsBetween(doc: Node, from: number, to: number): Run[] {
       if (insert !== '') runs.push({ insert, attributes: formatted });
     } else if (pos < from || pos >= to) {
       return;
-    } else if (node.type.name === 'paragraph') {
-      runs.push({
-        insert: PARAGRAPH_CHARACTER,
-        attributes: { [PARAGRAPH]: { ...node.attrs } },
-      });
-    } else {
+    } else if (node.isTextblock) {
+      runs.push({ insert: PARAGRAPH_CHARACTER, attributes: { [PARAGRAPH]: lineValue(doc, pos) } });
+    } else if (node.isInline) {
       runs.push({
         insert: ATOM_CHARACTER,
         attributes: { ...formatted, [ATOM]: atomValue(node) },
@@ -238,35 +221,7 @@ export function runsBetween(doc: Node, from: number, to: number): Run[] {
  * when the two have drifted apart, after which every further change would land in the wrong place.
  */
 export const isInStep = (text: LoroText, doc: Node, bare: boolean): boolean =>
-  text.length === doc.content.size - doc.childCount - (bare ? 1 : 0);
-
-/** How many characters of the text stand in front of a position, if no paragraph is bare. */
-export function offsetAt(doc: Node, position: number, bare = false): number {
-  let offset = bare ? -1 : 0;
-  let start = 0;
-  for (const paragraph of doc.children) {
-    if (position <= start) return Math.max(0, offset);
-    const inside = position - start - 1;
-    if (inside <= paragraph.content.size) return offset + 1 + inside;
-    offset += 1 + paragraph.content.size;
-    start += paragraph.nodeSize;
-  }
-  return Math.max(0, offset);
-}
-
-/** The position inside a paragraph that has `offset` characters in front of it. */
-export function positionAt(doc: Node, offset: number, bare = false): number {
-  let first = bare ? 0 : 1;
-  let start = 0;
-  let last = 1;
-  for (const paragraph of doc.children) {
-    last = start + 1 + Math.max(0, Math.min(offset - first, paragraph.content.size));
-    if (offset <= first + paragraph.content.size) return last;
-    first += paragraph.content.size + 1;
-    start += paragraph.nodeSize;
-  }
-  return last;
-}
+  text.length === lengthOf(doc) - (bare ? 1 : 0);
 
 /** What Loro has at a paragraph's or an atom's character, which take one place in the text. */
 export const attributesAt = (text: LoroText, offset: number): Attributes =>

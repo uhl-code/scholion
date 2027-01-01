@@ -10,15 +10,9 @@ import { foreignTransaction } from '../loro-binding.ts';
 import { UndoSteps } from '../undo-steps.ts';
 import { sync } from '../testing/bound-device.ts';
 import { isForeign, sectionKey, sectionPlaces } from './binding.ts';
-import { Device, schema, SECTION, shown } from './testing.ts';
-import {
-  ATOM_CHARACTER,
-  type Attributes,
-  attributesAt,
-  configureText,
-  ownMark,
-  readAttributes,
-} from './text.ts';
+import { Device, said, schema, SECTION, shown } from './testing.ts';
+import type { Attributes } from './lines.ts';
+import { ATOM_CHARACTER, attributesAt, configureText, ownMark, readAttributes } from './text.ts';
 
 let seed = 0;
 const random = (bytes: Uint8Array<ArrayBuffer>): Uint8Array =>
@@ -87,8 +81,8 @@ const ids = ({ state }: Device): unknown[] =>
 
 function both(a: Device, b: Device): string {
   sync(a, b);
-  expect(a.state.doc.toJSON()).toEqual(b.state.doc.toJSON());
-  expect(a.state.doc.toJSON()).toEqual(a.stored().toJSON());
+  expect(said(a.state.doc)).toEqual(said(b.state.doc));
+  expect(said(a.state.doc)).toEqual(said(a.stored()));
   return shown(a.state.doc);
 }
 
@@ -369,7 +363,11 @@ describe('content', () => {
       ],
     });
     sync(a, b);
-    for (let round = 0; round < 3; round += 1) type(a, 'One', 'x');
+    // The one the author types in first.
+    a.dispatch(a.state.tr.insertText('y', a.state.doc.content.size - 1));
+    expect(ids(a).at(-1)).toMatch(/^par-.{8}$/);
+    expect(new Set(ids(a)).size).toBeLessThan(60);
+    for (let round = 0; round < 24; round += 1) type(a, 'One', 'x');
     expect(Math.max(...steps)).toBeLessThanOrEqual(500);
     expect(new Set(ids(a)).size).toBe(1201);
     expect(a.state.doc.eq(a.stored())).toBe(true);
@@ -388,7 +386,7 @@ describe('content', () => {
     a.dispatch(a.state.tr.setNodeMarkup(6, undefined, { id: 'par-0000000z' }));
     expect(lineFeed && a.doc.getCursorPos(lineFeed)).toMatchObject({ offset: 5 });
     expect(lineFeed && a.doc.getCursorPos(lineFeed)?.update).toBeUndefined();
-    expect(a.stored().child(1).attrs).toEqual({ id: 'par-0000000z' });
+    expect(a.stored().child(1).attrs).toMatchObject({ id: 'par-0000000z' });
   });
 
   it('M00-11k shows it, too, when a peer rewrites the mark of a character, which this version never does', () => {
