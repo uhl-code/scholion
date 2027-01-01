@@ -144,7 +144,7 @@ describe('unlocking', () => {
     });
   });
 
-  it.each([2, 33, 3.5, 2 ** 32 + 3])(
+  it.each([2, 17, 3.5, 2 ** 32 + 3])(
     'ENC-01: refuses %d passes before any work, and not as a wrong passphrase',
     async (passes) => {
       const changed = { ...keyFile, passphrase: { ...keyFile.passphrase, passes } };
@@ -156,7 +156,7 @@ describe('unlocking', () => {
   );
 
   it('ENC-02: opens with the recovery key whatever Argon2id parameters the file has', async () => {
-    for (const passes of [0, 2, 33, 2 ** 32 - 1]) {
+    for (const passes of [0, 2, 17, 2 ** 32 - 1]) {
       const changed = { ...keyFile, passphrase: { ...keyFile.passphrase, passes } };
       const file = valueOf(readKeyFile(valueOf(writeKeyFile(changed))));
       const opened = valueOf(await unlock(never, UNKNOWN, file, { recoveryKey }));
@@ -164,10 +164,11 @@ describe('unlocking', () => {
     }
   });
 
-  // The stand-in derives the same key whatever the parameters are, so with more passes or another
+  // The stand-in derives the same key whatever the parameters are, so with other passes or another
   // salt it is their binding that refuses, not another derivation.
   it.each<[string, (file: KeyFile) => KeyFile]>([
-    ['more passes', (file) => ({ ...file, passphrase: { ...file.passphrase, passes: 11 } })],
+    ['more passes', (file) => ({ ...file, passphrase: { ...file.passphrase, passes: 6 } })],
+    ['fewer passes', (file) => ({ ...file, passphrase: { ...file.passphrase, passes: 4 } })],
     [
       'another salt',
       (file) => ({ ...file, passphrase: { ...file.passphrase, salt: '00'.repeat(16) } }),
@@ -203,7 +204,7 @@ describe('unlocking', () => {
     expect(await unlock(parametersIgnored, UNKNOWN, changed, passphrase)).toEqual(NOT_OPENED);
     // The entry of the recovery key is as it was, which opens and tells of the other one.
     const withRecoveryKey = await unlock(never, UNKNOWN, changed, { recoveryKey });
-    if (what === 'more passes' || what === 'another salt') {
+    if (what.endsWith('passes') || what === 'another salt') {
       expect(valueOf(withRecoveryKey).notices).toEqual(['damaged']);
     } else expect(withRecoveryKey).toEqual(NOT_OPENED);
   });

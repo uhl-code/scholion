@@ -150,9 +150,9 @@ class Argon2idParameters:
 def check_argon2id_limits(parameters: Argon2idParameters) -> None:
     """The "limits on unlock". A tampered key file could otherwise make the derivation endless."""
     within_limits = (
-        parameters.memory_kib == 64 * 1024
+        parameters.memory_kib == 128 * 1024
         and parameters.lanes == 1
-        and 3 <= parameters.passes <= 32
+        and 3 <= parameters.passes <= 16
         and len(parameters.salt) == 16
     )
     if not within_limits:

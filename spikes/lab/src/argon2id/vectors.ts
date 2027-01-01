@@ -60,7 +60,7 @@ export const SMALL_VECTORS: readonly Vector[] = [
   },
 ];
 
-/** The minimum parameters of an encrypted project (docs/tech/encryption.md#cryptography). */
+/** What an encrypted project was to take at least, before M00-09i gave it 128 MiB (ADR-0012). */
 export const UNLOCK: Vector = {
   name: 'unlock: 64 MiB, 3 passes, 1 lane',
   input: {

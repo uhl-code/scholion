@@ -26,7 +26,7 @@ describe('the unlock benchmark', () => {
     const results = await benchmarkUnlock(SETTINGS, { ask });
     const round = [
       { kind: 'unlock', passes: 3 },
-      { kind: 'unlock', passes: 10 },
+      { kind: 'unlock', passes: 5 },
       { kind: 'derive', memoryKiB: 65_536, passes: 10 },
       { kind: 'derive', memoryKiB: 131_072, passes: 5 },
     ];
@@ -46,8 +46,8 @@ describe('the unlock benchmark', () => {
       caption: '3 runs, 4 files of each size; times in ms',
       head: ['Step', 'Median', 'Slowest', 'Limit'],
       rows: [
-        ['Unlock, 64 MiB, 3 passes', '20', '30', '1,500'],
-        ['Unlock, 64 MiB, 10 passes', '20', '30', '1,500'],
+        ['Unlock, 128 MiB, 3 passes', '20', '30', '1,500'],
+        ['Unlock, 128 MiB, 5 passes', '20', '30', '1,500'],
         ['Argon2id alone, 64 MiB, 10 passes', '20', '30', '1,500'],
         ['Argon2id alone, 128 MiB, 5 passes', '20', '30', '1,500'],
         ['Encrypt 2.1 KB', '2.00', '3.00', '2'],

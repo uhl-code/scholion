@@ -1,5 +1,5 @@
 // How long an unlock and an encrypted change take on a device (M00-09h, ADR-0012), with the code of
-// the app. The numbers settle whether Argon2id gets 128 MiB instead of more passes.
+// the app. The numbers settled that Argon2id gets 128 MiB instead of more passes.
 import type { ResultTable } from '../shared/page.ts';
 import { summarize, type Timing } from '../shared/stats.ts';
 import { DERIVATIONS, KEY_FILES } from './known.ts';

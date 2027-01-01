@@ -128,50 +128,50 @@
       "typed": "correct horse battery staple",
       "utf8": "636f727265637420686f727365206261747465727920737461706c65",
       "salt": "000102030405060708090a0b0c0d0e0f",
-      "memoryKiB": 65536,
+      "memoryKiB": 131072,
       "passes": 3,
       "lanes": 1,
-      "key": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e"
+      "key": "04bcda12921de9eb356711dc2c45129dc5f56b330f232cbbb683f5dd83a0736c"
     },
     {
       "comment": "typed another way: decomposed, with a no-break space and one space more",
       "typed": "Ma\u0308rz\u00a0Stra\u00dfe \u5bc6\u7801 ",
       "utf8": "4dc3a4727a2053747261c39f6520e5af86e7a081",
       "salt": "101112131415161718191a1b1c1d1e1f",
-      "memoryKiB": 65536,
+      "memoryKiB": 131072,
       "passes": 3,
       "lanes": 1,
-      "key": "d414efc2c33a5e80c8bd70033012d3eb4b18d0c7d125a8e25ae61aacdd8ce9d2"
+      "key": "ea95859f91faef1a87aa871d27f4ae62b5464896e55987c1124579879c44783d"
     },
     {
       "comment": "longer than one block of BLAKE2b (128 bytes)",
       "typed": "six random words six random words six random words six random words six random words six random words six random words six random words ",
       "utf8": "7369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473207369782072616e646f6d20776f726473",
       "salt": "ffffffffffffffffffffffffffffffff",
-      "memoryKiB": 65536,
+      "memoryKiB": 131072,
       "passes": 4,
       "lanes": 1,
-      "key": "536ad67a52b31012616bff65aa140b4ae0b50aa35a553d4d352280768b62fd96"
+      "key": "4c1cf58bf39600f993e52d08e814dd7252b447aa433e25d8cdfb2b382650d0cd"
     },
     {
       "comment": "the most work of the calibration",
       "typed": "x",
       "utf8": "78",
       "salt": "00000000000000000000000000000000",
-      "memoryKiB": 65536,
-      "passes": 10,
+      "memoryKiB": 131072,
+      "passes": 5,
       "lanes": 1,
-      "key": "29e536045245684eba9b6a1db1b185a724cb6a1d62b83217a196f4b5fcb3c2a9"
+      "key": "1ea3f0926fb095aec09cd98536c71a40fb80d7e4cbaff8a94fc4452a0436a6b7"
     },
     {
       "comment": "the most work an unlock accepts",
       "typed": "x",
       "utf8": "78",
       "salt": "00000000000000000000000000000000",
-      "memoryKiB": 65536,
-      "passes": 32,
+      "memoryKiB": 131072,
+      "passes": 16,
       "lanes": 1,
-      "key": "e8312b7070ae230c70cfc338491c2c83f30c3bec3405da79f9a31162e6eaaa03"
+      "key": "06fcf8b70aae1a7b03e5aec86ba9c4e6566345a19aa98e004388e57aa8a8e6ba"
     }
   ]
 }

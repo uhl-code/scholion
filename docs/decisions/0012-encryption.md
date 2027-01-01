@@ -1,6 +1,6 @@
 # ADR-0012: Encryption at rest and in transit
 
-- **Status:** Accepted (Argon2id implementation: hash-wasm, compared in M00-09a, measured on the devices and chosen in M00-09f)
+- **Status:** Accepted (Argon2id: hash-wasm, compared in M00-09a, measured on the devices and chosen in M00-09f; its memory and passes settled in M00-09i)
 - **Date:** 2026-11-25
 - **Related:** ENC-01…ENC-10, SYN-04, [encryption.md](../tech/encryption.md), ADR-0001, ADR-0006, ADR-0011
 
@@ -11,7 +11,7 @@ The maintainer requires that users can protect stored data with strong encryptio
 ## Decision
 
 1. **Optional per project, available from M01.** Encrypted projects keep every byte on disk encrypted: updates, snapshots, attachments, change sets, caches, backups and archives. No plain-text mirror unless the user opts in to a local, non-synced copy.
-2. **Standard primitives through Web Crypto**: AES-256-GCM in the STREAM construction (64 KiB segments, per-file keys via HKDF-SHA-256, key commitment, associated data binding project, kind and name), HMAC-SHA-256 for names and key-change records. **Argon2id** (RFC 9106; m = 64 MiB, p = 1, and 3 to 10 passes, calibrated to about one second, see M00-09f below) in WebAssembly (hash-wasm) turns the passphrase into a key. No PBKDF2 fallback.
+2. **Standard primitives through Web Crypto**: AES-256-GCM in the STREAM construction (64 KiB segments, per-file keys via HKDF-SHA-256, key commitment, associated data binding project, kind and name), HMAC-SHA-256 for names and key-change records. **Argon2id** (RFC 9106; m = 128 MiB, p = 1, and 3 to 5 passes, calibrated to about one second, see M00-09i below) in WebAssembly (hash-wasm) turns the passphrase into a key. No PBKDF2 fallback.
 3. **Key hierarchy**: one random 256-bit project key, wrapped separately by the passphrase (required), a recovery key (required, shown once), and optionally passkeys (WebAuthn PRF) and the desktop OS keychain. Keys live as non-extractable `CryptoKey` objects. Devices detect unauthenticated key changes.
 4. **Lock and auto-lock**, default after 30 minutes of inactivity.
 5. **In transit**: HTTPS only with HSTS; hybrid post-quantum key exchange (X25519MLKEM768) as provided by Cloudflare and current browsers; content of encrypted projects is encrypted before it travels. Future public-key features must use hybrid ML-KEM-768 + X25519.
@@ -41,11 +41,11 @@ The maintainer requires that users can protect stored data with strong encryptio
 
 The spike (M00-09a, M00-09f) and the crypto core (M00-09b … 09d), accepted when all hold:
 
-- known-answer tests pass (Wycheproof AES-GCM, RFC 5869, RFC 4231, RFC 9106; for an Argon2id build that takes no associated data, vectors from OpenSSL instead, see below);
-- the Python reference implementation decrypts a suite-1 project written by the app;
-- unlock ≤ 1.5 s with 10 passes, the most the calibration sets, and Argon2id with m = 64 MiB runs without memory errors on the maintainer's Android phone and iPad;
-- encrypting an update file ≤ 2 ms on the phone;
-- the chosen Argon2id build is maintained and MIT-, BSD-, ISC- or Apache-licensed; the choice is recorded in this ADR.
+- [x] known-answer tests pass (Wycheproof AES-GCM, RFC 5869, RFC 4231, RFC 9106; for an Argon2id build that takes no associated data, vectors from OpenSSL instead, see below);
+- [x] the Python reference implementation decrypts a suite-1 project written by the app;
+- [x] unlock ≤ 1.5 s with the most passes the calibration sets, without memory errors, on the maintainer's Android phone and iPad (M00-09i: 0.9 s and 0.4 s, added up from two measurements);
+- [x] encrypting an update file ≤ 2 ms on the phone, in 95 of 100 files (M00-09i: 0.31 ms);
+- [x] the chosen Argon2id build is maintained and MIT-, BSD-, ISC- or Apache-licensed; the choice is recorded in this ADR.
 
 ## M00-09a: Argon2id builds compared
 
@@ -129,9 +129,9 @@ What the choice asks of `packages/crypto` (M00-09c), besides the rules above for
 | 10 | 1.0 s | 1.0 s | 0.5 s |
 | 23 (one second on the iPad) | 2.1 s | 2.2 s | 1.0 s |
 
-A passphrase set on the iPad and calibrated there to one second would take the phone past the limit of 1.5 s. So the calibration chooses between 3 and **10 passes**, what the reference phone does in about one second. This costs protection only where a fast device sets the passphrase: against one second on the iPad at most a factor of 2.3, about one bit. An unlock accepts up to 32 passes, so that the ceiling can rise with the devices. The value is extrapolated; M00-09d measures 10 passes on the phone.
+A passphrase set on the iPad and calibrated there to one second would take the phone past the limit of 1.5 s. So the calibration chooses between 3 and **10 passes**, what the reference phone does in about one second. This costs protection only where a fast device sets the passphrase: against one second on the iPad at most a factor of 2.3, about one bit. An unlock accepts up to 32 passes, so that the ceiling can rise with the devices. (These numbers are for 64 MiB; M00-09i replaced them.)
 
-**Passes or memory?** RFC 9106 advises to take as much memory as one can afford first, and then passes. 128 MiB with 5 passes make an attacker pay for twice the memory of 64 MiB with 10, for about the same wait (in Node on the cloud machine a fifth longer: 1.2 to 1.3 s against 1.0 to 1.1 s). But 128 MiB are untried on the phone and the iPad, so 64 MiB stand for now; M00-09d measures both, before any project is encrypted, and settles it.
+**Passes or memory?** RFC 9106 advises to take as much memory as one can afford first, and then passes. 128 MiB with 5 passes make an attacker pay for twice the memory of 64 MiB with 10, for about the same wait (in Node on the cloud machine a fifth longer: 1.2 to 1.3 s against 1.0 to 1.1 s). But 128 MiB are untried on the phone and the iPad, so 64 MiB stand for now; M00-09i measures both, before any project is encrypted, and settles it.
 
 ## M00-09b: the file format fixed
 
@@ -154,7 +154,7 @@ A passphrase set on the iPad and calibrated there to one second would take the p
 - **Only characters of Unicode 15.1 in a new passphrase.** An engine has two tables of Unicode, and they can differ in version: Playwright's WebKit 27.2 knows the characters of Unicode 17 in regular expressions, but the system library that normalizes for it does not (found by the security review). For 66 characters it gave other bytes than Chromium and Firefox, and a passphrase with one of them would have opened nowhere else. A test compares each engine's tables with those of Unicode 15.1 from Python, over all code points; it fails when an engine knows a newer version, until its characters are on the list as well.
 - **Characters that show nothing do not count,** such as a zero-width space or a byte order mark from pasted text, and neither do joiners and variation selectors: keyboards differ in whether they send ❤ with U+FE0F, and an owner whose new phone leaves it out would be locked out (found by the second security review). Persian words lose the joiner that shapes them, a joined emoji becomes its parts; that costs hardly any guesses, and the strength estimate looks at the shortened text. The rarer ones, such as the Hangul filler, are refused in a new passphrase.
 - **Spaces at the ends and runs of them do not count,** which goes beyond RFC 8265 as well: phone keyboards add a space behind a suggested word, and a suggested passphrase is six words. An attacker gains nothing, because the strength estimate looks at the shortened text.
-- **The calibration measures twice** if the first run gives fewer than 10 passes. With one run, a worker that loads slowly the first time would have given a fast device 3 passes for good, up to 3.3 times less work for an attacker.
+- **The calibration measures twice** if the first run gives fewer than 10 passes (5 since M00-09i). With one run, a worker that loads slowly the first time would have given a fast device 3 passes for good, up to 3.3 times less work for an attacker (1.7 times since M00-09i).
 - **What the pinned hashes do not cover** is the JavaScript of hash-wasm around its WebAssembly; the lockfile alone holds that. A test also checks that Vite takes the file whose modules are pinned.
 - **The vectors cover the whole way** from the typed text to the key (`fixtures/crypto/passphrase.json`), computed in Python; a test has the OpenSSL of Node compute them again, and that OpenSSL computes the vector of RFC 9106.
 
@@ -190,3 +190,29 @@ The measurements on the devices, which earlier sections expect from M00-09d, mov
 ## M00-09h: the lab page for the budgets
 
 `/unlock/` in the lab measures with the code of `packages/crypto` what the budgets name, and Argon2id alone with 64 MiB and 10 passes against 128 MiB and 5. The storage worker's stand-in starts the Argon2id worker and uses the key it gets, under the lab's content security policy with Trusted Types enforced; Playwright's three engines do it on phone and tablet. First numbers, medians in Chromium on the cloud machine: unlock 0.3 s with 3 passes and 0.8 s with 10; Argon2id alone 0.82 s with 64 MiB and 0.89 s with 128 MiB; one update file of 2.1 KB 0.03 ms, of 65 KB 0.1 ms. What counts are the phone and the iPad (M00-09i).
+
+## M00-09i: measured on the devices, 128 MiB chosen
+
+The maintainer ran `/unlock/` on 2027-01-01 (build `4628b62`), five runs of each step in turn, every derivation in a fresh worker. Median in ms, the slowest in brackets.
+
+| | Galaxy S21 FE, Brave 159 | iPad Air, Safari 27.2 | Limit |
+|---|---|---|---|
+| Unlock, 64 MiB, 3 passes | 376 (663) | 159 (229) | 1,500 |
+| Unlock, 64 MiB, 10 passes | 848 (1,021) | 416 (473) | 1,500 |
+| Argon2id alone, 64 MiB, 10 passes | 820 (907) | 413 (421) | |
+| – derive | 732 (738) | 344 (352) | |
+| Argon2id alone, 128 MiB, 5 passes | 890 (935) | 399 (435) | |
+| – derive | 784 (798) | 355 (360) | |
+| Encrypt 2.1 KB, 200 files | 0.16 (2.13) | 0.04 (0.46) | 2 |
+| Encrypt 65 KB, 200 files | 0.17 (1.11) | 0.06 (0.84) | |
+
+- **Every limit holds**, no step ran out of memory, and every key was right, in Safari too, where a worker passes it to another. One of the 200 small files on the phone took 2.13 ms; 95 of 100 stayed below 0.31 ms.
+- **An unlock adds about 30 ms on the phone** to the derivation in its worker (848 against 820 ms), so 5 passes over 128 MiB unlock in about 0.92 s there. That sum was not measured as a whole, nor 128 MiB twice in a row, as when a passphrase is set; the lab page does both since this change, and the maintainer runs it once more.
+
+**Decision: 128 MiB with 3 to 5 passes.** The wait is the same as with 64 MiB and 10 passes (9 % longer on the phone, 3 % shorter on the iPad), and whoever tries passphrases needs twice the memory for each attempt, which is what makes graphics cards and special hardware expensive. RFC 9106 gives the same order: memory first, then passes.
+
+- **At least 3 passes** stay, so the least work is now twice that of before. A phone half as fast as the reference phone needs about 1.2 s for them.
+- **At most 5** on any device, for the reason given in M00-09f: a project is unlocked on all of its author's devices. The laptop would get 4 by extrapolation (0.7 s for 3 passes, 0.18 s for each more).
+- **An unlock accepts up to 16 passes** (about 2.6 s on the reference phone) and no other memory. A passphrase keeps the parameters it was set with, so a later change of the memory would have to accept both values, and wrap the project key anew at the next unlock with the passphrase.
+- **What it costs:** 128 MiB have to be free for about a second. Where the browser refuses them, the app says that Argon2id cannot run, does not call the passphrase wrong, and offers the recovery key, which needs no Argon2id (M01-23). Where the system ends the tab instead, no message can appear. Phones with little memory have not been tried (M11-08).
+- Nobody has encrypted a project yet, so there is nothing to convert. The fixed vectors were computed anew by a script that first reproduced the old ones.

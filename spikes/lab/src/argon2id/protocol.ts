@@ -1,5 +1,5 @@
 // What the page and its worker say to each other: one request, one answer, then the page ends the
-// worker, as the app will after every unlock – that is what frees the 64 MiB.
+// worker, as the app will after every unlock – that is what frees its memory.
 import type { Argon2idInput } from './vectors.ts';
 
 export const BUILD_NAMES = ['hash-wasm', 'argon2id', '@phi-ag/argon2', '@noble/hashes'] as const;

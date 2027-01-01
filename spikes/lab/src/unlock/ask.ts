@@ -3,7 +3,7 @@ import storageWorkerUrl from './storage-worker.ts?worker&url';
 import { trustedWorkerUrl } from '../shared/worker-url.ts';
 import type { Answer, Ask } from './protocol.ts';
 
-/** Ten passes take a second on a phone; no answer after this long means that a worker died. */
+/** An unlock takes a second on a phone; no answer after this long means that a worker died. */
 const TIMEOUT_MS = 60_000;
 
 const scriptUrl = trustedWorkerUrl(storageWorkerUrl);

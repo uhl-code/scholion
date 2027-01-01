@@ -13,7 +13,7 @@ import { ARGON2ID, hex, toHex } from './testing/vectors.ts';
 const { subtle } = crypto;
 const GCM = { name: 'AES-GCM', iv: new Uint8Array(12) };
 /** Many passes take their time on a loaded machine; Node derives them all (argon2id.test.ts). */
-const QUICK = ARGON2ID.filter(({ passes }) => passes < 10);
+const QUICK = ARGON2ID.filter(({ passes }) => passes <= 5);
 
 /** What the key of a vector makes of one zero byte: enough to tell whether another key is it. */
 async function sealedWith(keyInHex: string): Promise<string> {
@@ -90,9 +90,9 @@ describe('the Argon2id worker', () => {
       };
     };
     const parameters = await newParameters(start);
-    expect(parameters).toMatchObject({ ok: true, value: { memoryKiB: 65_536, lanes: 1 } });
+    expect(parameters).toMatchObject({ ok: true, value: { memoryKiB: 131_072, lanes: 1 } });
     const passes = parameters.ok ? parameters.value.passes : 0;
-    expect(passes >= 3 && passes <= 10).toBe(true);
+    expect(passes >= 3 && passes <= 5).toBe(true);
     expect(moved?.passphrase.byteLength).toBe(0);
   }, 30_000);
 
