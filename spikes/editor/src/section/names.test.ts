@@ -1,7 +1,7 @@
 // Which blocks a change of the author names, and what it writes of their lines (M00-11m). A mark over
 // thousands of line feeds takes a few bytes, but a name for one of them is a mark of its own, with all
 // that the line says.
-import type { Node } from '@tiptap/pm/model';
+import { type Node, NodeRange } from '@tiptap/pm/model';
 import type { Value } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
 import {
@@ -19,7 +19,7 @@ import {
   type,
   valuesOf,
 } from './blocks-testing.ts';
-import { MAX_DEPTH } from './lines.ts';
+import { type Attributes, MAX_DEPTH } from './lines.ts';
 import { BLOCKS, type Device, outlined } from './testing.ts';
 
 const isNamed = (device: Device): boolean[] => valuesOf(device).map(({ id }) => Boolean(id));
@@ -134,6 +134,35 @@ describe('lines that say a lot', () => {
       [{ id: 'par-0000000r' }, aside, { type: 'blockquote' }],
       [{ id: 'par-0000000r' }, aside],
     ]);
+  });
+
+  it('M00-11m keep such an entry when what is around it and inside it gets a name', () => {
+    const aside = { type: 'aside', note: long };
+    const unnamed = (type: string): Attributes => ({ type, id: '' });
+    const place = [unnamed('blockquote'), aside, unnamed('blockquote')];
+    const [a, b] = devices(['one', { in: place }], 'two');
+    type(a, 'one', 'my ');
+    both(a, b);
+    const name = expect.stringMatching(/^par-.{8}$/) as string;
+    expect(placesOf(b)[0]).toMatchObject([{ id: name }, aside, { id: name }]);
+  });
+
+  it('M00-11m keep such an entry when one change puts something around it and inside it', () => {
+    const aside = { type: 'aside', note: long };
+    const [a, b] = devices(['one', { in: [aside] }], 'two');
+    const { tr } = a.state;
+    const wrap = (depth: number, name: string): void => {
+      const $start = tr.doc.resolve(at(a, 'one') + tr.steps.length);
+      const range = new NodeRange($start, $start, depth);
+      tr.wrap(range, [{ type: node(name) }]);
+    };
+    wrap(0, 'blockquote');
+    wrap(2, 'theorem');
+    wrap(3, 'blockquote');
+    a.dispatch(tr);
+    expect(both(a, b)).toBe('blockquote(unknownGroup(theorem(blockquote(one)))) | two');
+    const [quote, theorem] = [{ type: 'blockquote' }, { type: 'theorem' }];
+    expect(placesOf(a)[0]).toMatchObject([quote, aside, theorem, quote]);
   });
 
   it('M00-11m keep the levels too deep to be drawn when one above gets its name', () => {

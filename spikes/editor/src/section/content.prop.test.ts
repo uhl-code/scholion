@@ -25,7 +25,7 @@ import { sync } from '../testing/bound-device.ts';
 import { onWholeGrid } from './blocks.ts';
 import { check, devices, node } from './blocks-testing.ts';
 import type { Attributes } from './lines.ts';
-import { said } from './testing.ts';
+import { type Device, said, SECTION } from './testing.ts';
 
 const RUNS = Math.max(1000, fc.readConfigureGlobal().numRuns ?? 0);
 const TIMEOUT_MS = RUNS * 90;
@@ -115,6 +115,10 @@ const line = fc.record(
   },
   { requiredKeys: [] },
 );
+/** How often a section holds the entry that is too long to be shown. */
+const hidden = (device: Device): number =>
+  JSON.stringify(device.doc.getText(SECTION).toDelta()).split(TOO_LONG).length - 1;
+
 const at = fc.nat({ max: 999 });
 const step = fc.record({
   who: fc.constantFrom(0, 1),
@@ -144,8 +148,10 @@ it(
             const words = doc.textContent.length;
             const made = COMMANDS[command ?? -1];
             if (made === undefined) {
+              const held = hidden(device);
               device.dispatch(device.state.tr.insertText('z', place(from)));
               expect(device.state.doc.textContent).toHaveLength(words + 1);
+              expect(hidden(device)).toBe(held);
             } else device.run(made, place(from), place(to));
             if (isSynced) sync(...both);
             both.forEach(check);

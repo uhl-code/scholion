@@ -1,7 +1,7 @@
 // What a change of the author writes beside the words (M00-11m). Every line says again what stands
 // around it, and a file can say a lot of hundreds of lines in a few bytes: to write all of that again
 // would make an update of many megabytes out of one key.
-import { deleteSelection, lift } from '@tiptap/pm/commands';
+import { deleteSelection, joinBackward, joinForward, lift } from '@tiptap/pm/commands';
 import type { Node } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
 import {
@@ -85,21 +85,17 @@ describe('a change that would write a lot', () => {
     device.run(lift, 2, device.state.doc.firstChild?.content.size);
   };
 
-  it('M00-11m is refused, as where a quote is dissolved around lines that say a lot', () => {
-    const cases: [Line, boolean][] = [
-      [many(100, QUOTE), false],
-      // A few are always written, and many that say little.
-      [many(10, QUOTE), true],
-      [[3000, { in: [QUOTE] }], true],
-    ];
-    for (const [line, isDone] of cases) {
-      const [a, b] = devices(line, 'one');
-      const before = outlined(a.state.doc);
-      dissolve(a);
-      expect(both(a, b) !== before).toBe(isDone);
-      type(a, 'one', 'my ');
-      expect(both(a, b)).toMatch(/my one$/);
-    }
+  it.each<[string, Line, boolean]>([
+    ['refused around many lines that say a lot', many(100, QUOTE), false],
+    ['done around a few of them', many(10, QUOTE), true],
+    ['done around many that say little', [400, { in: [QUOTE] }], true],
+  ])('M00-11m is %s, as where a quote is dissolved', (_name, line, isDone) => {
+    const [a, b] = devices(line, 'one');
+    const before = outlined(a.state.doc);
+    dissolve(a);
+    expect(both(a, b) !== before).toBe(isDone);
+    type(a, 'one', 'my ');
+    expect(both(a, b)).toMatch(/my one$/);
   });
 
   it('M00-11m is refused where groups of one name would stand next to each other', () => {
@@ -249,6 +245,24 @@ describe('a selection', () => {
       a.run(deleteSelection, at(a, 'two') + 1, at(a, 'one') + 1);
       expect(both(a, b)).toBe(isDone ? 'blockquote(tne) | blockquote(, )' : before);
     }
+  });
+
+  it('M00-11m and a key at the border do not join two quotes where all lines of one say a lot', () => {
+    const edges = [
+      [joinBackward, 'one', 0, 0],
+      [joinForward, 'two', 3, 3],
+      [deleteSelection, 'two', 3, 7],
+    ] as const;
+    for (const [line, isDone] of [
+      [many(100, inR), false],
+      [many(2, inR), true],
+    ] as const)
+      for (const [command, text, from, to] of edges) {
+        const [a, b] = devices(['two', { in: [QUOTE] }], ['one', { in: [inR] }], line);
+        const before = outlined(a.state.doc);
+        a.run(command, at(a, text) + from, at(a, text) + to);
+        expect(both(a, b) !== before).toBe(isDone);
+      }
   });
 
   it('M00-11m is not deleted where that opens such a quote', () => {

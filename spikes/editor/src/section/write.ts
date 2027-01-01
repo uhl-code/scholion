@@ -99,22 +99,26 @@ function placeOf(
   is: Value | undefined,
 ): Value | undefined {
   if (!Array.isArray(stored) || !Array.isArray(was) || !Array.isArray(is)) return is;
+  // As many as before: each in its place, as where some get a name.
+  if (is.length === was.length)
+    return stored.map((entry: Value, index) =>
+      isSame(was[index], is[index]) ? writable(entry) : (is[index] ?? null),
+    );
   const most = Math.min(was.length, is.length);
   let [front, back] = [0, 0];
   while (front < most && isSame(was[front], is[front])) front += 1;
   while (front + back < most && isSame(was.at(-1 - back), is.at(-1 - back))) back += 1;
-  const end = is.length === was.length ? stored.length : was.length;
   return [
     ...stored.slice(0, front).map(writable),
     ...is.slice(front, is.length - back),
-    ...stored.slice(was.length - back, end).map(writable),
+    ...stored.slice(was.length - back, was.length).map(writable),
   ];
 }
 
 /**
  * Gives a line feed the attributes of a paragraph or another block, or takes them away. Where the
  * editor says the same as before (`was`), Loro keeps what it has: a newer version may have said more
- * there than this one shows.
+ * there than this one shows. `between` is what the line stood in meanwhile (`placeLines`).
  */
 function formatParagraph(
   text: LoroText,
@@ -122,6 +126,7 @@ function formatParagraph(
   was: Value | undefined,
   value: Value | undefined,
   nameMark: NameMark,
+  between: readonly (Value | undefined)[] = [],
 ): void {
   const range = { start: offset, end: offset + 1 };
   const before = attributesAt(text, offset);
@@ -132,7 +137,11 @@ function formatParagraph(
     const kept = old.filter(
       ([name, stays]) => isSame(known[name], value[name]) && isWritable(stays),
     );
-    const place = placeOf(Object.fromEntries(old)['in'], known['in'], value['in']);
+    let [place, last] = [Object.fromEntries(old)['in'], known['in']];
+    for (const next of [...between, value['in']]) {
+      place = placeOf(place, last, next);
+      last = next;
+    }
     text.mark(range, own ?? nameMark(PARAGRAPH), {
       ...value,
       ...Object.fromEntries(kept),
@@ -238,24 +247,11 @@ function lineFrom(doc: Node, from: number): number | undefined {
   return found;
 }
 
-/**
- * Tells the lines that steps left alone what they stand in now: a list put around them, or an item
- * moved into another, touches none of their characters. And the one that now comes first in a group
- * has to say of it what the editor shows, which until now only the lines before it may have said.
- */
-function placeLines(
-  text: LoroText,
-  before: Node,
-  after: Node,
-  maps: readonly StepMap[],
-  nameMark: NameMark,
-): void {
+/** The lines from the first place where two documents differ to the last, and the one behind. */
+export function linesBetween(before: Node, after: Node): number[] {
   const start = before.content.findDiffStart(after.content);
   const end = before.content.findDiffEnd(after.content);
-  if (start === null || end === null) return;
-  const back = new Mapping(maps).invert();
-  // What one step made is written. Several in a row make no lines.
-  const fresh = maps.length === 1 ? maps.flatMap(rangesOf) : [];
+  if (start === null || end === null) return [];
   const to = Math.min(Math.max(start + 1, end.b), after.content.size);
   const lines: number[] = [];
   after.nodesBetween(start, to, (node, pos) => {
@@ -263,12 +259,54 @@ function placeLines(
     return !node.isTextblock;
   });
   const next = lineFrom(after, Math.max(to, (lines.at(-1) ?? -1) + 1));
-  if (next !== undefined) lines.push(next);
-  for (const pos of lines) {
+  return next === undefined ? lines : [...lines, next];
+}
+
+/**
+ * What a line stood in after each of several steps but the last. An entry that is not shown is told
+ * from its neighbours only by its place (`placeOf`), which each step may move; few lines have one.
+ */
+function placesBetween(
+  docs: readonly Node[],
+  maps: readonly StepMap[],
+  position: number,
+): (Value | undefined)[] {
+  const places: (Value | undefined)[] = [];
+  let pos = position;
+  for (let index = maps.length - 1; index > 0; index -= 1) {
+    pos = maps[index]?.invert().map(pos) ?? pos;
+    const doc = docs[index];
+    if (doc) places.unshift(lineValue(doc, pos)['in']);
+  }
+  return places;
+}
+
+/**
+ * Tells the lines that steps left alone what they stand in now: a list put around them, or an item
+ * moved into another, touches none of their characters. And the one that now comes first in a group
+ * has to say of it what the editor shows, which until now only the lines before it may have said.
+ * `docs` are the documents before the steps and after each.
+ */
+function placeLines(
+  text: LoroText,
+  docs: readonly [Node, ...Node[]],
+  maps: readonly StepMap[],
+  nameMark: NameMark,
+): void {
+  const [before] = docs;
+  const after = docs.at(-1) ?? before;
+  const back = new Mapping(maps).invert();
+  // What one step made is written. Several in a row make no lines.
+  const fresh = maps.length === 1 ? maps.flatMap(rangesOf) : [];
+  for (const pos of linesBetween(before, after)) {
     if (fresh.some(({ newStart, newEnd }) => pos >= newStart && pos < newEnd)) continue;
     const [was, is] = [lineValue(before, back.map(pos)), lineValue(after, pos)];
     const offset = offsetAt(after, pos);
-    if (!isSame(was, is)) formatParagraph(text, offset, was, is, nameMark);
+    if (!isSame(was, is)) {
+      const isHidden = Array.isArray(was['in']) && was['in'].includes(null);
+      const between = isHidden ? placesBetween(docs, maps, pos) : [];
+      formatParagraph(text, offset, was, is, nameMark, between);
+    }
     const $pos = after.resolve(pos);
     if ($pos.depth === 0 || $pos.parentOffset > 0) continue;
     const stored = readAttributes(attributesAt(text, offset))[PARAGRAPH];
@@ -311,15 +349,16 @@ export function writeTransaction(text: LoroText, tr: Transaction, nameMark: Name
     if (isMove(ranges, index)) {
       // To take a list apart joins its items one by one: each line is written once, not with each.
       const maps = tr.mapping.maps.slice(index, lastOf(index, isMove) + 1);
+      const docs = maps.map((_map, step) => docAt(index + step + 1));
+      placeLines(text, [before, ...docs], maps, nameMark);
       index += maps.length - 1;
-      placeLines(text, before, docAt(index + 1), maps, nameMark);
       continue;
     }
     if (ranges.length > 0) {
       const after = docAt(index + 1);
       // From the back, so that the offsets in front stay those of `before`.
       for (const range of ranges.toReversed()) replace(text, before, after, range, nameMark);
-      placeLines(text, before, after, tr.mapping.maps.slice(index, index + 1), nameMark);
+      placeLines(text, [before, after], tr.mapping.maps.slice(index, index + 1), nameMark);
       continue;
     }
     // Marks and attributes: nothing moves. All such steps in a row at once, as a name for each of

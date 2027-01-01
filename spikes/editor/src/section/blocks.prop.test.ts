@@ -36,6 +36,7 @@ import {
   BLOCKS,
   caretAt,
   check,
+  Deleted,
   Device,
   expectLetters,
   Letters,
@@ -219,7 +220,7 @@ function edited(device: Device, one: Edit, letters: Letters): void {
   }
   const left = lettersOf(device.state.doc);
   const gone = Array.from(old).filter((letter) => !left.includes(letter));
-  if (Object.hasOwn(DELETES, one.kind)) for (const letter of gone) letters.deleted.add(letter);
+  if (Object.hasOwn(DELETES, one.kind)) letters.deleted.record(old, left);
   else expect(gone, `deleted by ${JSON.stringify(one)}`).toEqual([]);
 }
 
@@ -236,7 +237,7 @@ function start(
   const writer = new Device(origin, random, BLOCKS);
   writer.dispatch(writer.state.tr.insertText(ORIGIN.join(''), 1));
   writer.dispatch(writer.state.tr.split(4));
-  const deleted = new Set<string>();
+  const deleted = new Deleted();
   const own = new Letters(0x3400, deleted);
   for (const one of script) {
     edited(writer, one, own);
@@ -257,6 +258,18 @@ function start(
   letters[0].typed.push(...own.typed);
   return { devices: [device(1n), device(2n)], letters: [...letters] };
 }
+
+/** Both move the same paragraph, which then stands there twice, and each deletes from another copy. */
+const COPIES: [Edit[], ({ who: number; edit: Edit } | 'sync')[]] = [
+  [],
+  [
+    { who: 1, edit: { kind: 'move', at: 0, to: 0, goal: 0 } },
+    { who: 0, edit: { kind: 'move', at: 0, to: 0, goal: 0 } },
+    'sync',
+    { who: 1, edit: { kind: 'back', at: 167, to: 0 } },
+    { who: 0, edit: { kind: 'back', at: 3564, to: 4935 } },
+  ],
+];
 
 describe('the blocks of a section', () => {
   it(
@@ -282,7 +295,7 @@ describe('the blocks of a section', () => {
           expectLetters(a.state.doc, letters);
           for (const { doc } of devices) doc.free();
         }),
-        { numRuns: RUNS },
+        { numRuns: RUNS, examples: [COPIES] },
       );
     },
     TIMEOUT_MS,

@@ -86,14 +86,33 @@ export class Device extends BoundDevice<{ readonly bare: boolean }> {
 export const BLOCKS: Kind = { schema: blockSchema(), plugins: blockPlugins };
 
 /**
+ * The letters that somebody deleted. What both devices moved stands there twice (ADR-0004, limit 1 of
+ * M00-11k), and each can delete another copy: a letter is gone once as many copies were deleted as
+ * there were.
+ */
+export class Deleted extends Set<string> {
+  readonly #copies = new Map<string, number>();
+  /** What a command of one device took out of the section. */
+  record(before: string, after: string): void {
+    const count = (text: string, letter: string): number => text.split(letter).length - 1;
+    for (const letter of new Set(before)) {
+      const [were, left] = [count(before, letter), count(after, letter)];
+      const copies = (this.#copies.get(letter) ?? 0) + Math.max(0, were - left);
+      this.#copies.set(letter, copies);
+      if (left === 0 || copies >= were) this.add(letter);
+    }
+  }
+}
+
+/**
  * Letters nobody types twice, so that each can be followed: one from each device's own range. Those
  * from 0x20000 on take two places in the text.
  */
 export class Letters {
   #next: number;
-  readonly deleted: Set<string>;
+  readonly deleted: Deleted;
   typed: string[] = [];
-  constructor(first: number, deleted: Set<string>) {
+  constructor(first: number, deleted: Deleted) {
     this.#next = first;
     this.deleted = deleted;
   }
