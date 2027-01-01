@@ -5,16 +5,17 @@
 # which gives performance.now() a resolution of microseconds; and no search engine indexes it.
 # 'wasm-unsafe-eval' is for the WebAssembly of the spikes (Loro, Argon2id). `trusted-types
 # lab-worker`: no script may create any other policy, not even `default`. The pages with workers
-# (Argon2id, M00-09a; unlock, M00-09h) need this one, because browsers with Trusted Types treat
-# `new Worker(url)` as a sink; its rule passes the page's worker and nothing else
-# (src/shared/worker-url.ts); the header itself limits only the name. The browser tests run without
-# these headers and would not notice a missing one; e2e/lab/argon2id.spec.ts and unlock.spec.ts do.
+# (Argon2id, M00-09a; unlock, M00-09h; slow visit, M00-07b) need this one, because browsers with
+# Trusted Types treat `new Worker(url)` and the registration of a service worker as a sink; its rule
+# passes the page's worker and nothing else (src/shared/worker-url.ts); the header itself limits
+# only the name. 'self' for fonts is for the slow visit, too. The browser tests run without
+# these headers and would not notice a missing one; the specs in e2e/lab/ do.
 # No Cache-Control: Cloudflare's default (public, max-age=0, must-revalidate) has every visit check
 # for a newer lab. `vite preview` serves the same headers and no-store (vite.config.ts says why);
 # config/deployment.test.ts keeps them.
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types lab-worker
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types lab-worker
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   X-Content-Type-Options: nosniff

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { labHeaders } from './config/headers.ts';
+import { slowVisit } from './config/slow-visit.ts';
 
 const fromHere = (relative: string): string => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -29,6 +30,7 @@ const isolation = Object.fromEntries(
 );
 
 export default defineConfig({
+  plugins: [slowVisit()],
   define: {
     // Which commit measured: a pasted result names the code that produced it.
     __LAB_BUILD__: JSON.stringify(process.env['GITHUB_SHA']?.slice(0, 7) ?? 'local'),
@@ -45,7 +47,16 @@ export default defineConfig({
         outliner: fromHere('outliner/index.html'),
         prose: fromHere('prose/index.html'),
         segmentation: fromHere('segmentation/index.html'),
+        'slow-visit': fromHere('slow-visit/index.html'),
         unlock: fromHere('unlock/index.html'),
+        // Loaded by their addresses: from the built copies of the app's first page, and as a service
+        // worker, whose folder is its scope (M00-07b).
+        'slow-visit/arrival': fromHere('src/slow-visit/arrival.ts'),
+        'slow-visit/worker': fromHere('src/slow-visit/service-worker.ts'),
+      },
+      output: {
+        entryFileNames: ({ name }) =>
+          name.startsWith('slow-visit/') ? '[name].js' : 'assets/[name]-[hash].js',
       },
     },
   },
