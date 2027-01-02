@@ -41,6 +41,7 @@
 3. Capture three stray thoughts with Mod+J while writing. Reload; everything is there. Go offline; keep working.
 4. Export an archive on the laptop, import it on the phone.
 5. Protect a project with a passphrase and save the recovery key. Lock it, unlock it with the recovery key, and look into an exported archive: no readable text.
+6. Phone: leave the installed app open over a new version of the beta and tap its icon again. Does it offer the update? (Left over from M00-16a.)
 
 ## Exit criteria
 
