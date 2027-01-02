@@ -7,6 +7,8 @@ import { briefText, readBrief, writeBrief } from './brief.ts';
 import { createProject, openProject } from './project.ts';
 
 const NEW = { title: 'Hausarbeit Strafrecht BT', contentLang: 'de-DE', packIds: ['law-de'] };
+/** The brief of a new project, as it is stored. */
+const EMPTY = { question: '', thesis: '', scope: '' };
 const START = Date.UTC(2027, 0, 2, 9, 30);
 
 const project = (seed = 1): LoroDoc => createProject(NEW, seededEnvironment(seed, START));
@@ -34,8 +36,8 @@ describe('the document of a project', () => {
         createdAt: '2027-01-02T09:30:00.000Z',
         contentLang: 'de-DE',
         packIds: ['law-de'],
-        trashRootId: null,
-        nurseryRootId: null,
+        trashRootId: expect.stringMatching(/^\d+@\d+$/) as string,
+        nurseryRootId: expect.stringMatching(/^\d+@\d+$/) as string,
         unsortedRootId: null,
       },
       unreadable: [],
@@ -160,7 +162,7 @@ describe('the document of a project', () => {
       writeBrief(doc, { citationStyleId: '../../secret' });
     }).toThrow();
     expect(() => createProject({ ...NEW, contentLang: 'de_DE' }, seededEnvironment(1))).toThrow();
-    expect(doc.getMap('brief').toJSON()).toEqual({});
+    expect(doc.getMap('brief').toJSON()).toEqual(EMPTY);
   });
 
   it('M01-01 formatting and the language go on with what is typed at their end, links and the marks of lines and atoms do not', () => {
@@ -182,7 +184,7 @@ describe('the document of a project', () => {
     writeBrief(doc, { audience: 'Seminar', wordLimit: 100 });
     writeBrief(doc, { audience: '', wordLimit: null });
     writeMeta(doc, { title: '' });
-    expect(doc.getMap('brief').toJSON()).toEqual({});
+    expect(doc.getMap('brief').toJSON()).toEqual(EMPTY);
     expect(doc.getMap('meta').get('title')).toBeUndefined();
     expect(readBrief(doc).value.audience).toBeNull();
     expect(readMeta(doc).value.title).toBe('');

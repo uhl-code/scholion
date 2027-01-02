@@ -4,9 +4,13 @@ import { LoroDoc } from 'loro-crdt';
 import type { Environment } from '../environment.ts';
 import { createId } from '../id.ts';
 import { failure, type Result, success } from '../result.ts';
+import { BRIEF_TEXTS } from '../schema/brief.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
+import { briefText } from './brief.ts';
 import { configureMarks } from './marks.ts';
 import { addPacks, readMeta, writeMeta } from './meta.ts';
+import { ensureHiddenNodes } from './outline-nodes.ts';
+import { configureTrees } from './trees.ts';
 
 export interface NewProject {
   readonly title: string;
@@ -33,6 +37,7 @@ function newDocument({ randomBytes }: Pick<Environment, 'randomBytes'>): LoroDoc
   const doc = new LoroDoc();
   doc.setPeerId(newPeer(randomBytes));
   configureMarks(doc);
+  configureTrees(doc);
   return doc;
 }
 
@@ -55,6 +60,8 @@ export function createProject(
     contentLang,
   });
   addPacks(doc, packIds);
+  for (const field of BRIEF_TEXTS) briefText(doc, field);
+  ensureHiddenNodes(doc);
   doc.commit({ origin: ORIGIN });
   return doc;
 }

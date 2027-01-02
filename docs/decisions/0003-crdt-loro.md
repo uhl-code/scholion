@@ -178,7 +178,7 @@ Behaviour found on the way:
 
 - Concurrent moves of one section: one move wins whole (Lamport time, then peer ID). A move that would close a cycle is dropped.
 - Deleting a section is a move to the trash, so a concurrent move can win over it: the section stays in the outline and still carries `deletedAt`. [data-model.md](../tech/data-model.md#invariants-tested-with-property-tests), invariant 6, now says that its place alone decides whether a section is deleted.
-- The spike keeps Loro's default sort keys, without fractional-index jitter. Whether the app turns jitter on (Loro seeds it from the peer ID) is left to M01.
+- The spike keeps Loro's default sort keys, without fractional-index jitter. Whether the app turns jitter on (Loro seeds it from the peer ID) is left to M01. It does, with two bytes: without jitter an insertion can undo another device's move ([data-model.md](../tech/data-model.md#the-outline-in-loro), M01-01a).
 
 ### Undo on one device (M00-10c): passed
 
