@@ -9,6 +9,7 @@ import {
   blockText,
   placeBlock,
   removeBlock,
+  repairBlock,
   showBlock,
   writeBlock,
 } from '../document/sketch-changes.ts';
@@ -47,7 +48,14 @@ export function createBlock(at: Device, place: BlockPlace, text: string): BlockR
   return block;
 }
 
+/** What the command layer does before an author's change, in a commit that undo leaves out. */
+function prepare(at: Device, block: BlockRef): void {
+  must(repairBlock(at.doc, block));
+  at.commit(`${SYSTEM}repair`);
+}
+
 export function moveBlock(at: Device, block: BlockRef, place: BlockPlace): boolean {
+  prepare(at, block);
   const isChanged = must(placeBlock(at.doc, block, place));
   at.commit('move');
   return isChanged;
@@ -60,12 +68,14 @@ export function takeAway(at: Device, block: BlockRef): void {
 
 /** Puts a word at the end of a block. */
 export function writeWord(at: Device, block: BlockRef, word: string): void {
+  prepare(at, block);
   const text = must(blockText(at.doc, block));
   text.insert(text.length, ` ${word}`);
   at.commit('word');
 }
 
 export function setType(at: Device, block: BlockRef, type: BlockType): void {
+  prepare(at, block);
   must(writeBlock(at.doc, block, { type }));
   at.commit('type');
 }

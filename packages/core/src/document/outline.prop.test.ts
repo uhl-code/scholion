@@ -24,7 +24,7 @@ const wordsOf = (outline: Outline): string[] =>
 
 /** What a section may hold; a number is not among it (invariant 3). */
 const FIELDS = ['id', 'kind', 'title', 'status', 'targetWords', 'keyStatement'];
-const STORED = new Set([...FIELDS, 'numberingOverride', 'deletedAt', 'born']);
+const STORED = new Set([...FIELDS, 'numberingOverride', 'deletedAt', 'born', 'sketch']);
 
 /** What is wrong with the outline of a device that knows these sections. */
 function problems({ doc, outline }: Device, known: ReadonlySet<SectionId>): string[] {
@@ -66,8 +66,9 @@ function problems({ doc, outline }: Device, known: ReadonlySet<SectionId>): stri
   return found;
 }
 
+const RUNS = fc.readConfigureGlobal().numRuns ?? 100;
 /** A run takes about 15 ms. */
-const TIMEOUT_MS = 5_000 + (fc.readConfigureGlobal().numRuns ?? 100) * 100;
+const TIMEOUT_MS = 5_000 + RUNS * 100;
 
 it(
   'M01-01a whatever two devices do, undo and exchange, both end with the same outline, and no section and no word of the other is lost',
@@ -134,5 +135,7 @@ it(
     );
     // The runs reach what the property is about.
     expect(Math.min(seen.trash, seen.withdrawn)).toBeGreaterThan(0);
+    // About one run in a hundred has a withdrawn section that another device wrote into.
+    if (RUNS >= 1_000) expect(seen.shown).toBeGreaterThan(0);
   },
 );

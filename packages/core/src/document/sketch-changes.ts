@@ -12,7 +12,7 @@ import {
   MAX_DEPTH,
 } from '../schema/block.ts';
 import type { TreeNodeId } from '../schema/values.ts';
-import { ensureText, writeFields } from './fields.ts';
+import { ensureText, textIn, writeFields } from './fields.ts';
 import { type BlockRef, isLocked, saysAnything } from './sketch.ts';
 import { isBlock } from './sketch-nodes.ts';
 import { sketchTree } from './trees.ts';
@@ -124,24 +124,23 @@ export function writeBlock(
   return success(doc.opCount() > before);
 }
 
-/** The text of a block, for writing into it. */
+/** The text of a block, for writing into it; `repairBlock` makes one that is missing. */
 export function blockText(doc: LoroDoc, { id, node }: BlockRef): Result<LoroText, SketchFailure> {
   const block = findBlock(doc, node);
   if (!block.ok) return block;
   if (isLocked(block.value.data)) return failure({ code: 'locked', id });
-  return success(ensureText(block.value.data, 'text'));
+  return success(textIn(block.value.data, 'text'));
 }
 
-/**
- * Stores the stand-in of a block whose ID is missing or taken, before the author's next change to
- * it, in a commit that undo leaves out.
- */
-export function keepBlockId(doc: LoroDoc, { id, node }: BlockRef): Changed {
+/** Brings a block into the form that commands rely on, as `repairSection` does for a section. */
+export function repairBlock(doc: LoroDoc, { id, node }: BlockRef): Changed {
   const block = findBlock(doc, node);
   if (!block.ok) return block;
-  const isOther = block.value.data.get('id') !== id;
-  if (isOther) block.value.data.set('id', id);
-  return success(isOther);
+  const { data } = block.value;
+  const before = doc.opCount();
+  if (data.get('id') !== id) data.set('id', id);
+  if (!isLocked(data)) ensureText(data, 'text');
+  return success(doc.opCount() > before);
 }
 
 /** A node that is there; other programs may delete one. */

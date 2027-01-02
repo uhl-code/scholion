@@ -7,11 +7,13 @@ import {
   bearSection,
   type Place,
   placeSection,
+  repairSection,
   rescueStranded,
   sectionText,
   trashSection,
   writeSection,
 } from '../document/outline-changes.ts';
+import { ensureHiddenNodes } from '../document/outline-nodes.ts';
 import { type Outline, readOutline, type Section, shownInTrash } from '../document/outline.ts';
 import { createProject, openProject } from '../document/project.ts';
 import type { Environment } from '../environment.ts';
@@ -56,24 +58,35 @@ export class Device {
     return id;
   }
 
+  /** What the command layer does before an author's change, in a commit that undo leaves out. */
+  #prepare(id: SectionId): void {
+    ensureHiddenNodes(this.doc);
+    must(repairSection(this.doc, id));
+    this.commit(`${SYSTEM}repair`);
+  }
+
   place(id: SectionId, place: Place): boolean {
+    this.#prepare(id);
     const isChanged = must(placeSection(this.doc, id, place));
     this.commit('place');
     return isChanged;
   }
 
   trash(id: SectionId): void {
+    this.#prepare(id);
     must(trashSection(this.doc, id, this.environment));
     this.commit('trash');
   }
 
   setStatus(id: SectionId, status: SectionStatus): void {
+    this.#prepare(id);
     must(writeSection(this.doc, id, { status }));
     this.commit('status');
   }
 
   /** Puts a word at the end of a title. */
   write(id: SectionId, word: string, field: 'title' | 'keyStatement' = 'title'): void {
+    this.#prepare(id);
     const text = must(sectionText(this.doc, id, field));
     text.insert(text.length, ` ${word}`);
     this.commit('write');

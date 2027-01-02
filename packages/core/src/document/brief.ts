@@ -17,7 +17,7 @@ export function readBrief(doc: LoroDoc): Reading<Brief> {
   return { value: { ...value, ...words.texts }, unreadable: [...unreadable, ...words.unreadable] };
 }
 
-/** The question, thesis or scope, for writing; the caller commits. */
+/** The question, thesis or scope, for writing; one that is missing is made (`ensureText`). */
 export function briefText(doc: LoroDoc, field: BriefText): LoroText {
   return ensureText(doc.getMap('brief'), field);
 }

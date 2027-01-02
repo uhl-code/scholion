@@ -37,7 +37,9 @@ export function sketchRoots(doc: LoroDoc): SketchRoots {
   for (const { id, node } of outlineNodes(doc).sections) {
     sections.set(id, []);
     const named = node.data.get('sketch');
-    namedBy.set(named, [...(namedBy.get(named) ?? []), id]);
+    const others = namedBy.get(named);
+    if (others === undefined) namedBy.set(named, [id]);
+    else others.push(id);
   }
   const { unsortedRootId } = readMeta(doc).value;
   const unsorted: LoroTreeNode[] = [];

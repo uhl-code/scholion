@@ -19,9 +19,9 @@ import { outlineNodes } from './outline-nodes.ts';
 import {
   bearBlock,
   blockText,
-  keepBlockId,
   placeBlock,
   removeBlock,
+  repairBlock,
   showBlock,
   writeBlock,
 } from './sketch-changes.ts';
@@ -173,7 +173,7 @@ describe('the sketches of a project', () => {
       removeBlock(a.doc, nowhere),
       writeBlock(a.doc, nowhere, { checked: true }),
       blockText(a.doc, nowhere),
-      keepBlockId(a.doc, nowhere),
+      repairBlock(a.doc, nowhere),
     ]) {
       expect(result).toEqual(missing);
     }
@@ -287,8 +287,8 @@ describe('a sketch that another program wrote', () => {
     // The stand-in is stored with the author's next change, and then nobody needs it any more.
     const [copy] = sketchOf(a, one).blocks as [Block];
     expect(data(a, copy).get('id')).toBe(x.id);
-    expect(must(keepBlockId(a.doc, copy))).toBe(true);
-    expect(must(keepBlockId(a.doc, copy))).toBe(false);
+    expect(must(repairBlock(a.doc, copy))).toBe(true);
+    expect(must(repairBlock(a.doc, copy))).toBe(false);
     expect(data(a, copy).get('id')).toBe(copy.id);
     expect(sketchOf(a, one).blocks[0]?.id).toBe(copy.id);
   });
@@ -334,6 +334,21 @@ describe('a sketch that another program wrote', () => {
     expect(shown(a, two)).toBe('a plain string');
     writeWord(a, empty, 'typed');
     expect(shown(a, one)).toBe('outer(, ,  typed)');
+  });
+
+  it('M01-01b undoing the first word in a block without a text leaves what another device wrote there', () => {
+    const { a, b, one, inOne } = start();
+    foreign(a, inOne, { id: 'blk-00000001' });
+    a.commit('foreign');
+    exchange(a, b);
+    const [block] = sketchOf(a, one).blocks as [Block];
+    writeWord(a, block, 'mine');
+    exchange(a, b);
+    writeWord(b, block, 'theirs');
+    exchange(a, b);
+    a.undo();
+    exchange(a, b);
+    for (const at of [a, b]) expect(shown(at, one)).toBe(' theirs');
   });
 
   it('M01-01b fields and formatting this version does not know are named and stay', () => {
