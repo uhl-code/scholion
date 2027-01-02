@@ -7,7 +7,15 @@ import {
   type BriefText,
   type BriefValues,
 } from '../schema/brief.ts';
-import { ensureText, type Reading, readFields, readTexts, writeFields } from './fields.ts';
+import { failure, type Result, success } from '../result.ts';
+import {
+  ensureText,
+  isLockedText,
+  type Reading,
+  readFields,
+  readTexts,
+  writeFields,
+} from './fields.ts';
 
 /** What the work must achieve, whatever is written there. */
 export function readBrief(doc: LoroDoc): Reading<Brief> {
@@ -17,9 +25,16 @@ export function readBrief(doc: LoroDoc): Reading<Brief> {
   return { value: { ...value, ...words.texts }, unreadable: [...unreadable, ...words.unreadable] };
 }
 
-/** The question, thesis or scope, for writing; one that is missing is made (`ensureText`). */
-export function briefText(doc: LoroDoc, field: BriefText): LoroText {
-  return ensureText(doc.getMap('brief'), field);
+/**
+ * The question, thesis or scope, for writing. One that is missing is made (`ensureText`), so this
+ * comes ahead of the author's change, in a commit that undo leaves out.
+ */
+export function briefText(
+  doc: LoroDoc,
+  field: BriefText,
+): Result<LoroText, { readonly code: 'locked' }> {
+  const map = doc.getMap('brief');
+  return isLockedText(map, field) ? failure({ code: 'locked' }) : success(ensureText(map, field));
 }
 
 /** Writes what has changed, `null` for what the author takes back; the caller commits. */

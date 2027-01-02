@@ -33,14 +33,47 @@ export function createId<Prefix extends IdPrefix>(
   isTaken: (id: Id<Prefix>) => boolean,
 ): Id<Prefix> {
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    let bits = randomBytes(BYTES).reduce((sum, byte) => sum * 256 + byte, 0);
-    let suffix = '';
-    for (let index = 0; index < LENGTH; index++) {
-      suffix = ALPHABET.charAt(bits % ALPHABET.length) + suffix;
-      bits = Math.floor(bits / ALPHABET.length);
-    }
-    const id: Id<Prefix> = `${prefix}-${suffix}`;
+    const id = idFrom(prefix, randomBytes(BYTES));
     if (!isTaken(id)) return id;
   }
   throw new Error(`No free ID for ${prefix} in ${String(ATTEMPTS)} attempts: not random?`);
+}
+
+/**
+ * An identifier in place of one that is missing, the same on every device, because it follows from
+ * what names the thing. Whoever knows that can also work out the first thousand of them and take
+ * them in a forged file, so this goes on until one is free.
+ */
+export function standInId<Prefix extends IdPrefix>(
+  prefix: Prefix,
+  name: string,
+  isTaken: (id: Id<Prefix>) => boolean,
+): Id<Prefix> {
+  for (let attempt = 0; ; attempt++) {
+    const id = idFrom(prefix, hash(`${name}/${String(attempt)}`));
+    if (!isTaken(id)) return id;
+  }
+}
+
+function idFrom<Prefix extends IdPrefix>(prefix: Prefix, bytes: Uint8Array): Id<Prefix> {
+  let bits = bytes.reduce((sum, byte) => sum * 256 + byte, 0);
+  let suffix = '';
+  for (let index = 0; index < LENGTH; index++) {
+    suffix = ALPHABET.charAt(bits % ALPHABET.length) + suffix;
+    bits = Math.floor(bits / ALPHABET.length);
+  }
+  return `${prefix}-${suffix}`;
+}
+
+/** Bytes that follow from a text (FNV-1a, 64 bits): not for anything secret. */
+function hash(text: string): Uint8Array {
+  let state = 0xcbf29ce484222325n;
+  const mix = (value: number): void => {
+    state = BigInt.asUintN(64, (state ^ BigInt(value)) * 0x100000001b3n);
+  };
+  for (let index = 0; index < text.length; index++) mix(text.charCodeAt(index));
+  return Uint8Array.from({ length: BYTES }, (_, index) => {
+    mix(index);
+    return Number(state >> 56n);
+  });
 }

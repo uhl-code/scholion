@@ -1,299 +1,14 @@
 import { LoroDoc, LoroList, LoroMap, type LoroTreeNode } from 'loro-crdt';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Birth, SectionId } from '../schema/section.ts';
-import { seededEnvironment } from '../testing/index.ts';
-import { Device, exchange, must, twoDevices } from '../testing/outline-script.ts';
-import {
-  bearSection,
-  placeSection,
-  repairSection,
-  rescueStranded,
-  sectionText,
-  trashSection,
-  writeSection,
-} from './outline-changes.ts';
-import { briefText, readBrief } from './brief.ts';
-import { ensureHiddenNodes } from './outline-nodes.ts';
-import { readOutline, type Section, shownInTrash, strandedSections } from './outline.ts';
+import type { SectionId } from '../schema/section.ts';
+import { exchange, must } from '../testing/outline-script.ts';
+import { devices, freeDevices, nodeOf, shape, SOME, titles, top } from '../testing/outlines.ts';
+import { bearSection, repairSection, sectionText, trashSection } from './outline-changes.ts';
+import { shownInTrash, strandedSections } from './outline.ts';
 import { readMeta, writeMeta } from './meta.ts';
-import { openProject } from './project.ts';
 import { outlineTree } from './trees.ts';
 
-const opened: Device[] = [];
-afterEach(() => {
-  for (const device of opened.splice(0)) device.free();
-});
-
-function devices<Title extends string>(
-  titles: readonly Title[],
-  seed?: number,
-): { a: Device; b: Device; ids: Record<Title, SectionId> } {
-  const { a, b, ids } = twoDevices(titles, seed);
-  opened.push(a, b);
-  const byTitle = titles.map((title, index) => [title, ids[index]] as const);
-  return { a, b, ids: Object.fromEntries(byTitle) as Record<Title, SectionId> };
-}
-
-/** The titles with two blanks for every level. */
-const shape = (sections: readonly Section[]): string[] =>
-  sections.map(({ title, level }) => '  '.repeat(level) + title);
-const titles = (sections: readonly Section[]): string[] => sections.map(({ title }) => title);
-const top = (index: number) => ({ parent: null, index });
-const SOME: SectionId = 'sec-00000000';
-
-describe('the outline of a project', () => {
-  it('M01-01a a section goes to its place, counted without itself and without the hidden nodes', () => {
-    const { a, ids } = devices(['X', 'Y', 'Z']);
-    a.place(ids.Z, top(0));
-    expect(titles(a.outline.sections)).toEqual(['Z', 'X', 'Y']);
-    a.place(ids.Z, top(1));
-    expect(titles(a.outline.sections)).toEqual(['X', 'Z', 'Y']);
-    a.place(ids.X, { parent: ids.Y, index: 7 });
-    a.place(ids.Z, { parent: ids.Y, index: 0 });
-    const inside = a.create('New', { parent: ids.Z, index: 0 });
-    a.create('Last', top(99));
-    expect(shape(a.outline.sections)).toEqual(['Y', '  Z', '    New', '  X', 'Last']);
-    expect(a.outline.sections[2]).toMatchObject({
-      ...{ id: inside, parent: ids.Z, level: 2, title: 'New', keyStatement: '', deletedAt: null },
-      ...{ kind: 'section', status: 'idea', targetWords: null, numberingOverride: null },
-      ...{ born: { parent: ids.Z, title: 'New' }, unreadable: [] },
-    });
-  });
-
-  it('M01-01a what changes nothing writes nothing', () => {
-    const { a, ids } = devices(['X', 'Y']);
-    a.place(ids.Y, { parent: ids.X, index: 0 });
-    const before = a.doc.opCount();
-    expect(a.place(ids.Y, { parent: ids.X, index: 3 })).toBe(false);
-    expect(a.place(ids.X, top(0))).toBe(false);
-    a.setStatus(ids.X, 'idea');
-    expect(must(writeSection(a.doc, ids.X, { targetWords: null }))).toBe(false);
-    ensureHiddenNodes(a.doc);
-    expect(a.doc.opCount()).toBe(before);
-  });
-
-  it('M01-01a what a section says about itself is there again after export and reopening', () => {
-    const { a, ids } = devices(['X']);
-    a.write(ids.X, 'is settled', 'keyStatement');
-    writeSection(a.doc, ids.X, { kind: 'appendix', status: 'drafted' });
-    writeSection(a.doc, ids.X, { targetWords: 2_500, numberingOverride: 'Exkurs' });
-    a.doc.commit();
-    const bytes = a.doc.export({ mode: 'snapshot' });
-    const again = readOutline(must(openProject(bytes, seededEnvironment(9))));
-    expect(again).toEqual(a.outline);
-    expect(again.sections[0]).toMatchObject({
-      ...{ title: 'X', keyStatement: ' is settled', kind: 'appendix', status: 'drafted' },
-      ...{ targetWords: 2_500, numberingOverride: 'Exkurs' },
-    });
-  });
-
-  it('M01-01a a section that is gone, deleted or inside the one that moves is named, and nothing is written', () => {
-    const { a, ids } = devices(['X', 'Y', 'Z']);
-    a.place(ids.Y, { parent: ids.X, index: 0 });
-    a.trash(ids.Z);
-    const before = a.doc.opCount();
-    const place = (id: SectionId, parent: SectionId | null) =>
-      placeSection(a.doc, id, { parent, index: 0 });
-    const failed = (error: unknown) => ({ ok: false, error });
-    expect(place(SOME, null)).toEqual(failed({ code: 'no-such-section', id: SOME }));
-    expect(place(ids.X, SOME)).toEqual(failed({ code: 'no-such-section', id: SOME }));
-    expect(place(ids.X, ids.Y)).toEqual(failed({ code: 'inside-itself' }));
-    expect(place(ids.X, ids.X)).toEqual(failed({ code: 'inside-itself' }));
-    expect(place(ids.X, ids.Z)).toEqual(failed({ code: 'not-in-outline', id: ids.Z }));
-    const { environment } = a;
-    expect(trashSection(a.doc, ids.Z, environment)).toEqual(
-      failed({ code: 'not-in-outline', id: ids.Z }),
-    );
-    expect(trashSection(a.doc, SOME, environment).ok).toBe(false);
-    expect(writeSection(a.doc, SOME, { status: 'final' }).ok).toBe(false);
-    expect(sectionText(a.doc, SOME, 'title').ok).toBe(false);
-    expect(a.doc.opCount()).toBe(before);
-  });
-
-  it('M01-01a an insertion between two that came from two devices leaves a move of the other device alone', () => {
-    // Both put a section at the same place. Without random bytes in the sort key Loro would give
-    // them the same one, and move the second again when something comes between them.
-    for (const seed of [1, 2, 3, 4]) {
-      const { a, b, ids } = devices(['X'], seed);
-      const first = a.create('A', { parent: ids.X, index: 0 });
-      const second = b.create('B', { parent: ids.X, index: 0 });
-      exchange(a, b);
-      const order = a.outline.sections.slice(1).map(({ id }) => id);
-      expect(order.toSorted()).toEqual([first, second].sort());
-      a.create('between', { parent: ids.X, index: 1 });
-      b.place(order[1] ?? SOME, top(0));
-      exchange(a, b);
-      expect(a.outline.sections[0]?.id).toBe(order[1]);
-      expect(b.outline).toEqual(a.outline);
-    }
-  });
-});
-
-it('M01-01a undoing the first word in an empty field leaves what another device wrote there', () => {
-  const { a, b, ids } = devices(['X']);
-  for (const field of ['title', 'keyStatement'] as const) {
-    a.write(ids.X, 'mine', field);
-    b.write(ids.X, 'theirs', field);
-    a.undo();
-    exchange(a, b);
-    expect(a.outline.sections[0]?.[field]).toMatch(/^X? theirs$/);
-  }
-  for (const field of ['question', 'thesis', 'scope'] as const) {
-    briefText(a.doc, field).insert(0, 'mine');
-    a.commit('brief');
-    briefText(b.doc, field).insert(0, 'theirs');
-    b.commit('brief');
-    a.undo();
-    exchange(a, b);
-    expect(readBrief(a.doc).value[field]).toBe('theirs');
-  }
-});
-
-describe('deleting a section (invariant 6)', () => {
-  const AT = '2027-01-02T09:00:00.000Z';
-
-  it('M01-01a moves it into the trash with what is in it, and dates that; restoring takes the date away', () => {
-    const { a, ids } = devices(['X', 'Y']);
-    a.place(ids.Y, { parent: ids.X, index: 0 });
-    a.trash(ids.X);
-    const { sections, trash } = a.outline;
-    expect(sections).toEqual([]);
-    expect(shape(trash)).toEqual(['X', '  Y']);
-    expect(trash.map(({ deletedAt }) => deletedAt)).toEqual([AT, null]);
-    expect(titles(shownInTrash(a.outline))).toEqual(['X']);
-    a.place(ids.X, top(0));
-    expect(shape(a.outline.sections)).toEqual(['X', '  Y']);
-    expect(nodeOf(a.doc, ids.X).data.get('deletedAt')).toBeUndefined();
-  });
-
-  it('M01-01a a move on another device can win over it: the date then means nothing', () => {
-    const outcomes = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
-      const { a, b, ids } = devices(['X', 'Y'], seed);
-      a.trash(ids.X);
-      b.place(ids.X, { parent: ids.Y, index: 0 });
-      exchange(a, b);
-      expect(b.outline).toEqual(a.outline);
-      const all = [...a.outline.sections, ...a.outline.trash];
-      const { node, deletedAt } = all.find(({ id }) => id === ids.X) ?? { deletedAt: 'gone' };
-      const stored = node && outlineTree(a.doc).getNodeByID(node)?.data.get('deletedAt');
-      expect(stored).toBe(AT);
-      outcomes.add(a.outline.trash.length === 1 ? `deleted ${String(deletedAt)}` : 'moved');
-      if (a.outline.trash.length === 0) expect(deletedAt).toBeNull();
-    }
-    // Loro decides by the peer, so both happen.
-    expect([...outcomes].sort()).toEqual([`deleted ${AT}`, 'moved']);
-  });
-
-  it('M01-01a what lies in the trash without a date is deleted all the same', () => {
-    const { a, ids } = devices(['X']);
-    a.trash(ids.X);
-    nodeOf(a.doc, ids.X).data.delete('deletedAt');
-    expect(shownInTrash(a.outline)).toMatchObject([{ id: ids.X, deletedAt: null }]);
-    nodeOf(a.doc, ids.X).data.set('deletedAt', 'yesterday');
-    expect(shownInTrash(a.outline)).toMatchObject([{ deletedAt: null, unreadable: ['deletedAt'] }]);
-  });
-});
-
-describe('sections whose creation was undone (invariant 6)', () => {
-  it('M01-01a undoing takes back the place alone, and redo gives it again', () => {
-    const { a, ids } = devices(['X']);
-    const id = a.create('New', { parent: ids.X, index: 0 });
-    a.undo();
-    expect(shape(a.outline.sections)).toEqual(['X']);
-    expect(a.outline.withdrawn).toMatchObject([{ id, title: 'New', level: 0 }]);
-    // Nobody misses it.
-    expect(shownInTrash(a.outline)).toEqual([]);
-    a.redo();
-    expect(shape(a.outline.sections)).toEqual(['X', '  New']);
-  });
-
-  it.each([
-    [
-      'a word in the title',
-      (b: Device, id: SectionId) => {
-        b.write(id, 'word');
-      },
-    ],
-    [
-      'a key statement',
-      (b: Device, id: SectionId) => {
-        b.write(id, 'word', 'keyStatement');
-      },
-    ],
-    [
-      'a status',
-      (b: Device, id: SectionId) => {
-        b.setStatus(id, 'drafted');
-      },
-    ],
-    [
-      'a target',
-      (b: Device, id: SectionId) => {
-        writeSection(b.doc, id, { targetWords: 100 });
-      },
-    ],
-    [
-      'something unknown',
-      (b: Device, id: SectionId) => {
-        nodeOf(b.doc, id).data.set('status', 'x');
-      },
-    ],
-  ])('M01-01a the trash shows one that got %s from another device', (_, write) => {
-    const { a, b } = devices([]);
-    const id = a.create('New', top(0));
-    exchange(a, b);
-    write(b, id);
-    b.commit('write');
-    a.undo();
-    expect(shownInTrash(a.outline)).toEqual([]);
-    exchange(a, b);
-    expect(shownInTrash(a.outline).map((section) => section.id)).toEqual([id]);
-    expect(shownInTrash(b.outline)).toEqual(shownInTrash(a.outline));
-  });
-
-  it('M01-01a what another device put into one goes to where that one was born', () => {
-    const { a, b, ids } = devices(['X', 'Y']);
-    const outer = a.create('Outer', { parent: ids.X, index: 0 });
-    const inner = a.create('Inner', { parent: outer, index: 0 });
-    exchange(a, b);
-    b.create('Kept', { parent: inner, index: 0 });
-    b.place(ids.Y, { parent: inner, index: 1 });
-    exchange(a, b);
-    a.undo();
-    a.undo();
-    // Born in Inner, which was born in Outer, which was born in X.
-    expect(shape(a.outline.sections)).toEqual(['X', '  Kept', '  Y']);
-    expect(titles(a.outline.withdrawn).sort()).toEqual(['Inner', 'Outer']);
-    exchange(a, b);
-    expect(b.outline).toEqual(a.outline);
-  });
-
-  it('M01-01a births that were forged or are missing lead to the top, never in a circle', () => {
-    const { a, ids } = devices(['X', 'Y', 'Z', 'Kept', 'Too']);
-    const nursery = readMeta(a.doc).value.nurseryRootId;
-    if (nursery === null) throw new Error('no nursery');
-    const born: [SectionId, Birth | string][] = [
-      [ids.X, { parent: ids.Y, title: 'X' }],
-      [ids.Y, { parent: ids.X, title: 'Y' }],
-      [ids.Z, 'nowhere'],
-    ];
-    for (const [id, birth] of born) {
-      nodeOf(a.doc, id).data.set('born', birth);
-      outlineTree(a.doc).move(nodeOf(a.doc, id).id, nursery);
-    }
-    outlineTree(a.doc).move(nodeOf(a.doc, ids.Kept).id, nodeOf(a.doc, ids.X).id);
-    outlineTree(a.doc).move(nodeOf(a.doc, ids.Too).id, nodeOf(a.doc, ids.Z).id);
-    expect(strandedSections(a.outline)).toEqual([
-      { section: ids.Kept, from: ids.X, to: null },
-      { section: ids.Too, from: ids.Z, to: null },
-    ]);
-    rescueStranded(a.doc);
-    expect(shape(a.outline.sections)).toEqual(['Kept', 'Too']);
-    // Without a birth nobody knows what it held, so the trash shows it.
-    expect(shownInTrash(a.outline).map(({ id }) => id)).toEqual([ids.Z]);
-  });
-});
+afterEach(freeDevices);
 
 describe('what other devices and programs left in the outline', () => {
   const node = (
@@ -354,6 +69,38 @@ describe('what other devices and programs left in the outline', () => {
     }
   });
 
+  it('M01-01a the oldest section counts by its own birth, not by the change it came in', () => {
+    const { a, b } = devices([]);
+    // `b` makes one while `a` makes two: one before it and one long after, all in the same change,
+    // and a third in a change that stands in front of them.
+    for (const [before, after, oldest] of [
+      [1, 40, 'a'],
+      [40, 1, 'b'],
+    ] as const) {
+      exchange(a, b);
+      const id: SectionId = before === 1 ? 'sec-00000001' : 'sec-00000002';
+      const fill = (at: typeof a, count: number): void => {
+        for (let time = 0; time < count; time++) at.doc.getMap('meta').set('x', time);
+      };
+      fill(a, before);
+      node(a.doc, { id, targetWords: 1 });
+      fill(a, after);
+      a.commit('foreign');
+      fill(b, 20);
+      node(b.doc, { id, targetWords: 2 });
+      fill(b, 60);
+      b.commit('foreign');
+      exchange(a, b);
+      outlineTree(a.doc).move(node(a.doc, { id, targetWords: 3 }).id, undefined, 0);
+      a.commit('foreign');
+      exchange(a, b);
+      for (const at of [a, b]) {
+        const keeps = at.outline.sections.find((section) => section.id === id);
+        expect(keeps?.targetWords).toBe(oldest === 'a' ? 1 : 2);
+      }
+    }
+  });
+
   it('M01-01a undoing the first word in a field that was missing or covered leaves what another device wrote there', () => {
     for (const title of [undefined, 'plain']) {
       for (const isSeen of [false, true]) {
@@ -367,7 +114,9 @@ describe('what other devices and programs left in the outline', () => {
         if (isSeen) exchange(a, b);
         a.undo();
         exchange(a, b);
-        for (const at of [a, b]) expect(at.outline.sections[0]?.title).toBe(' theirs');
+        for (const at of [a, b]) {
+          expect(at.outline.sections[0]?.title).toBe(`${title ?? ''} theirs`);
+        }
       }
     }
   });
@@ -409,7 +158,14 @@ describe('what other devices and programs left in the outline', () => {
     data.set('born', { parent: 'sec-1', title: 'X' });
     const [section, other] = a.outline.sections;
     expect(section).toMatchObject({
-      ...{ id: ids.X, kind: 'section', status: 'idea', targetWords: null, title: '', born: null },
+      ...{
+        id: ids.X,
+        kind: 'section',
+        status: 'idea',
+        targetWords: null,
+        title: 'plain',
+        born: null,
+      },
       ...{ keyStatement: '', numberingOverride: null },
     });
     expect(section?.unreadable.toSorted()).toEqual([
@@ -419,12 +175,15 @@ describe('what other devices and programs left in the outline', () => {
       'numberingOverride',
       'status',
       'targetWords',
-      'title',
     ]);
     expect(other?.unreadable).toEqual([]);
-    // Writing brings back the words that were covered.
+    // Writing brings back the words that were covered, and never takes the place of something else.
     a.write(ids.X, 'written');
-    expect(a.outline.sections[0]).toMatchObject({ title: 'X written' });
+    expect(a.outline.sections[0]).toMatchObject({ title: 'plainX written' });
+    expect(sectionText(a.doc, ids.X, 'keyStatement')).toEqual({
+      ...{ ok: false, error: { code: 'locked', id: ids.X } },
+    });
+    expect(a.outline.sections[0]?.unreadable).toContain('keyStatement');
   });
 
   it('M01-01a a trash or nursery that is missing, doubled or misplaced costs no section', () => {
@@ -453,6 +212,34 @@ describe('what other devices and programs left in the outline', () => {
     expect(titles(a.outline.sections)).toEqual(['Y']);
   });
 
+  it('M01-01a a node with words is a section, even if it says it is the trash', () => {
+    const { a, ids } = devices(['X']);
+    for (const field of ['title', 'keyStatement']) {
+      const forged = node(a.doc, { kind: 'trash', [field]: 'hidden words' });
+      node(a.doc, { id: SOME, title: 'Inner' }, forged);
+      expect(a.outline.trash).toEqual([]);
+      expect(a.outline.sections).toHaveLength(3);
+      outlineTree(a.doc).delete(forged.id);
+    }
+    a.trash(ids.X);
+    expect(a.outline.trash.map(({ id }) => id)).toEqual([ids.X]);
+  });
+
+  it('M01-01a however long a chain of forged births is, each section in it is looked at once', () => {
+    const { a } = devices(['X']);
+    const [section] = a.outline.sections;
+    if (section === undefined) throw new Error('no section');
+    const name = (index: number): SectionId => `sec-${String(index).padStart(8, '0')}`;
+    // Looking up the whole chain for each of them takes more than a minute.
+    const withdrawn = Array.from({ length: 50_000 }, (_, index) => [
+      { ...section, id: name(2 * index), born: { parent: name(2 * index + 2), title: '' } },
+      { ...section, id: name(2 * index + 1), parent: name(2 * index), level: 1 },
+    ]).flat();
+    const stranded = strandedSections({ sections: [], trash: [], withdrawn });
+    expect(stranded).toHaveLength(50_000);
+    expect(stranded.every(({ to }) => to === null)).toBe(true);
+  });
+
   it('M01-01a neither a section that says it is the trash nor a root that `meta` takes for it is hidden', () => {
     const { a, ids } = devices(['X', 'Y']);
     a.place(ids.Y, { parent: ids.X, index: 0 });
@@ -471,11 +258,3 @@ describe('what other devices and programs left in the outline', () => {
     expect(a.outline.sections.at(-1)?.level).toBe(4_999);
   });
 });
-
-function nodeOf(doc: LoroDoc, id: SectionId): LoroTreeNode {
-  const { sections, trash, withdrawn } = readOutline(doc);
-  const section = [...sections, ...trash, ...withdrawn].find((at) => at.id === id);
-  const found = section && outlineTree(doc).getNodeByID(section.node);
-  if (found === undefined) throw new Error(`no ${id}`);
-  return found;
-}

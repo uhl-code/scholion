@@ -10,7 +10,7 @@ import {
 } from '../schema/block.ts';
 import type { SectionId } from '../schema/section.ts';
 import type { TreeNodeId } from '../schema/values.ts';
-import { readFields } from './fields.ts';
+import { isLockedText, readFields } from './fields.ts';
 import { readRuns, type Run } from './runs.ts';
 import { blockIds, sketchRoots } from './sketch-nodes.ts';
 
@@ -27,9 +27,9 @@ export interface Block extends BlockRef, BlockValues {
   /**
    * What this version does not understand. A field has its default here and stays in the document
    * until the author changes it. A block with something else in place of its text (`isLocked`) can be
-   * moved, but neither written into nor taken away.
+   * moved, but neither written into nor taken away. Of `formatting` there is more than can be read.
    */
-  readonly unreadable: readonly (keyof BlockValues | 'text')[];
+  readonly unreadable: readonly (keyof BlockValues | 'text' | 'formatting')[];
 }
 
 export interface Sketch {
@@ -92,13 +92,18 @@ function readUnder(
     const id = ids.get(node);
     if (id === undefined) throw new Error('The IDs are older than the sketch');
     const { value, unreadable } = readFields<BlockValues>(data, blockFields, BLOCK_DEFAULTS);
+    const { runs, isWhole } = readText(data.get('text'));
     return {
       ...value,
       id,
       node,
-      text: readText(data.get('text')),
+      text: runs,
       children: children.toReversed().map(read),
-      unreadable: isLocked(data) ? [...unreadable, 'text'] : unreadable,
+      unreadable: [
+        ...unreadable,
+        ...(isLocked(data) ? (['text'] as const) : []),
+        ...(isWhole ? [] : (['formatting'] as const)),
+      ],
     };
   };
   return { node: roots[0]?.id ?? null, blocks: top.toReversed().map(read) };
@@ -125,16 +130,14 @@ function findBlocks(nodes: readonly LoroTreeNode[]): readonly Found[] {
 }
 
 /** A plain string, as another program may write it, is shown, too. */
-function readText(text: unknown): readonly Run[] {
+function readText(text: unknown): ReturnType<typeof readRuns> {
   if (text instanceof LoroText) return readRuns(text);
-  return typeof text === 'string' && text !== '' ? [{ text, marks: {}, unknown: {} }] : [];
+  const isText = typeof text === 'string' && text !== '';
+  return { runs: isText ? [{ text, marks: {}, unknown: {} }] : [], isWhole: true };
 }
 
 /** Whether there is something else in place of the text, which a newer version may understand. */
-export function isLocked(data: LoroMap): boolean {
-  const text = data.get('text');
-  return text !== undefined && text !== null && text !== '' && !(text instanceof LoroText);
-}
+export const isLocked = (data: LoroMap): boolean => isLockedText(data, 'text');
 
 /**
  * Whether a block is shown for its own sake. Nobody deletes its node. One that the author took away,
@@ -144,5 +147,5 @@ export function isLocked(data: LoroMap): boolean {
 export function saysAnything(data: LoroMap): boolean {
   if (data.get('gone') !== true) return true;
   const text = data.get('text');
-  return text instanceof LoroText ? text.length > 0 : isLocked(data);
+  return text instanceof LoroText || typeof text === 'string' ? text.length > 0 : isLocked(data);
 }

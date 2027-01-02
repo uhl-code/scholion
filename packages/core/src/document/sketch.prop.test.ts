@@ -20,7 +20,7 @@ import {
   textOf,
 } from '../testing/sketch-script.ts';
 import { outlineNodes } from './outline-nodes.ts';
-import { blockIds, isBlock } from './sketch-nodes.ts';
+import { blockIds } from './sketch-nodes.ts';
 import { type Block, readSketches, type Sketches } from './sketch.ts';
 import { sketchTree } from './trees.ts';
 
@@ -170,7 +170,8 @@ it('M01-01b whatever stands in the tree, every block that says something is read
         }),
         { maxLength: 30, size: 'max' },
       ),
-      (nodes) => {
+      async (nodes) => {
+        await nextTask();
         const doc = new LoroDoc();
         const tree = sketchTree(doc);
         const made: LoroTreeNode[] = [];
@@ -189,7 +190,11 @@ it('M01-01b whatever stands in the tree, every block that says something is read
         const shown = new Map(blocks.map((block) => [block.node, block]));
         expect(shown.size).toBe(blocks.length);
         expect(new Set(blocks.map(({ id }) => id)).size).toBe(blocks.length);
-        for (const node of made.filter(isBlock)) {
+        // Those at the top that say nothing of an ID or a text hold the blocks of a section.
+        const isABlock = (node: LoroTreeNode): boolean =>
+          node.parent() !== undefined ||
+          ['id', 'text'].some((name) => node.data.get(name) !== undefined);
+        for (const node of made.filter(isABlock)) {
           const text = node.data.get('text');
           const says = text instanceof LoroText ? text.length > 0 : Boolean(text);
           const isShown = shown.has(node.id);

@@ -107,16 +107,20 @@ export interface Stranded {
 export function strandedSections({ sections, trash, withdrawn }: Outline): readonly Stranded[] {
   const inOutline = new Set(sections.map(({ id }) => id));
   const born = new Map([...sections, ...trash, ...withdrawn].map(({ id, born }) => [id, born]));
+  /** Found once for every section on a chain, because a forged one can be long. */
+  const homes = new Map<SectionId, SectionId | null>();
   const home = (from: SectionId): SectionId | null => {
-    const seen = new Set<SectionId>();
-    let at = born.get(from)?.parent ?? null;
-    while (at !== null && !inOutline.has(at)) {
-      // Births point to sections that were there before; only a forged chain comes back to itself.
-      if (seen.has(at)) return null;
-      seen.add(at);
+    const chain = new Set<SectionId>();
+    let at: SectionId | null = from;
+    // Births point to sections that were there before; only a forged chain comes back to itself.
+    while (at !== null && !homes.has(at) && !inOutline.has(at) && !chain.has(at)) {
+      chain.add(at);
       at = born.get(at)?.parent ?? null;
     }
-    return at;
+    const to =
+      at === null || chain.has(at) ? null : inOutline.has(at) ? at : (homes.get(at) ?? null);
+    for (const id of chain) homes.set(id, to);
+    return to;
   };
   return withdrawn.flatMap(({ id, parent, level }) =>
     level === 1 && parent !== null ? [{ section: id, from: parent, to: home(parent) }] : [],

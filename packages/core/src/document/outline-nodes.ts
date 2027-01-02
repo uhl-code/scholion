@@ -3,7 +3,8 @@
 // other programs write it too, so nothing is taken for granted (docs/tech/data-model.md).
 import type { LoroDoc, LoroTreeNode } from 'loro-crdt';
 import { isId } from '../id.ts';
-import type { SectionId } from '../schema/section.ts';
+import { SECTION_TEXTS, type SectionId } from '../schema/section.ts';
+import { readTexts } from './fields.ts';
 import { readMeta, writeMeta } from './meta.ts';
 import { idsOf } from './node-ids.ts';
 import { outlineTree } from './trees.ts';
@@ -77,10 +78,16 @@ export function outlineNodes(doc: LoroDoc): OutlineNodes {
   };
 }
 
-/** A node says itself that it is hidden. One with the ID of a section is a section all the same. */
-function hiddenKind(node: LoroTreeNode): Hidden | undefined {
-  const kind = node.data.get('kind');
-  return isId(node.data.get('id'), 'sec') ? undefined : HIDDEN.find((name) => name === kind);
+/**
+ * A node says itself that it is hidden. One with the ID of a section, or with words, is a section all
+ * the same: otherwise nobody would ever see these.
+ */
+function hiddenKind({ data }: LoroTreeNode): Hidden | undefined {
+  const hidden = HIDDEN.find((name) => name === data.get('kind'));
+  if (hidden === undefined || isId(data.get('id'), 'sec')) return undefined;
+  const { texts, unreadable } = readTexts(data, SECTION_TEXTS);
+  const saysAnything = unreadable.length > 0 || SECTION_TEXTS.some((field) => texts[field] !== '');
+  return saysAnything ? undefined : hidden;
 }
 
 /** Whether a withdrawn section may have others in it: a quick look, without the order and the IDs. */

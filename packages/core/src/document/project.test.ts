@@ -1,5 +1,6 @@
 import { LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt';
 import { describe, expect, it } from 'vitest';
+import { must } from '../testing/outline-script.ts';
 import { seededEnvironment } from '../testing/index.ts';
 import { MARKS } from './marks.ts';
 import { addPacks, readMeta, writeMeta } from './meta.ts';
@@ -62,8 +63,8 @@ describe('the document of a project', () => {
 
   it('SKZ-06 what was written into the brief is there again after export and reopening', () => {
     const doc = project();
-    briefText(doc, 'question').insert(0, 'Ist die Einwilligung wirksam?');
-    briefText(doc, 'thesis').insert(0, 'Nein: § 228 StGB steht ihr entgegen. 𝑥 😀');
+    must(briefText(doc, 'question')).insert(0, 'Ist die Einwilligung wirksam?');
+    must(briefText(doc, 'thesis')).insert(0, 'Nein: § 228 StGB steht ihr entgegen. 𝑥 😀');
     writeBrief(doc, { audience: 'Korrektor', deadline: '2027-03-15', pageLimit: 20 });
     writeBrief(doc, { wordLimitCountsFootnotes: false, numberingScheme: 'law-de', wordLimit: 9 });
     writeBrief(doc, { wordLimit: null });
@@ -109,9 +110,9 @@ describe('the document of a project', () => {
   it('M01-01 two devices that fill the same empty field at the same time keep both texts', () => {
     const a = project();
     const b = opened(a.export({ mode: 'snapshot' }));
-    briefText(a, 'question').insert(0, 'Erste Frage?');
+    must(briefText(a, 'question')).insert(0, 'Erste Frage?');
     a.commit();
-    briefText(b, 'question').insert(0, 'Zweite Frage?');
+    must(briefText(b, 'question')).insert(0, 'Zweite Frage?');
     b.commit();
     sync(a, b);
     const { question } = readBrief(a).value;
@@ -170,7 +171,7 @@ describe('the document of a project', () => {
     growing.push('smallCaps', 'lang');
     // One that a newer version brings stays where it is.
     for (const name of [...Object.keys(MARKS), 'line:0001-a', 'atom:0002-a', 'newer']) {
-      const text = briefText(project(), 'question');
+      const text = must(briefText(project(), 'question'));
       text.insert(0, 'Wer haftet?');
       text.mark({ start: 0, end: 3 }, name, true);
       text.insert(3, 'x');
@@ -281,14 +282,15 @@ describe('what another device left in a field', () => {
       brief.set('deadline', 'next week');
       brief.set('wordLimit', 2.5);
       brief.set('audience', 'Seminar');
-      brief.set('thesis', 'not a text that two devices can edit');
+      brief.set('thesis', 7);
+      brief.set('scope', 'plain words');
       brief.setContainer('pageLimit', new LoroMap());
       brief.set('fromNewerVersion', 1);
     });
     const { value, unreadable } = readBrief(doc);
     expect(unreadable.toSorted()).toEqual(['deadline', 'pageLimit', 'thesis', 'wordLimit']);
     expect(value).toMatchObject({ deadline: null, wordLimit: null, thesis: '', pageLimit: null });
-    expect(value.audience).toBe('Seminar');
+    expect(value).toMatchObject({ audience: 'Seminar', scope: 'plain words' });
     // Reading changed nothing.
     expect(doc.getMap('brief').toJSON()).toMatchObject({
       deadline: 'next week',
@@ -341,21 +343,26 @@ describe('what another device left in a field', () => {
     expect(packs).toEqual([['law-de'], ['law-de'], both, both]);
   });
 
-  it('M01-01 words that another device covered with something else come back with the next writing', () => {
+  it('M01-01 plain words in place of a text are shown, and go into the text with the next writing', () => {
     const doc = project();
-    briefText(doc, 'question').insert(0, 'Wer haftet?');
-    doc.getMap('brief').set('question', 1);
-    expect(readBrief(doc)).toMatchObject({ value: { question: '' }, unreadable: ['question'] });
-    expect(briefText(doc, 'question').toString()).toBe('Wer haftet?');
+    must(briefText(doc, 'question')).insert(0, 'Wer haftet?');
+    for (const [covered, words] of [
+      // Nobody took the words away that were there before, so they come back.
+      [null, 'Wer haftet?'],
+      ['', 'Wer haftet?'],
+      ['Und wem? ', 'Und wem? Wer haftet?'],
+    ] as const) {
+      doc.getMap('brief').set('question', covered);
+      const shown = { value: { question: covered ?? '' }, unreadable: [] };
+      expect(readBrief(doc)).toMatchObject(shown);
+      expect(must(briefText(doc, 'question')).toString()).toBe(words);
+    }
   });
 
-  it('M01-01 writing a text takes the place of something else, and of nothing that is a text', () => {
-    const other = [
+  it('M01-01 something else in place of a text is named and stays, and nobody writes there', () => {
+    for (const write of [
       (brief: LoroMap) => {
-        brief.set('question', 'plain');
-      },
-      (brief: LoroMap) => {
-        brief.set('question', null);
+        brief.set('question', 7);
       },
       (brief: LoroMap) => {
         brief.setContainer('question', new LoroList()).push(1);
@@ -363,17 +370,20 @@ describe('what another device left in a field', () => {
       (brief: LoroMap) => {
         brief.ensureMergeableMap('question').set('a', 1);
       },
-    ];
-    for (const write of other) {
+    ]) {
       const doc = withBrief(write);
-      briefText(doc, 'question').insert(0, 'Warum?');
-      doc.commit();
-      expect(readBrief(doc)).toMatchObject({ value: { question: 'Warum?' }, unreadable: [] });
+      const before = doc.toJSON() as unknown;
+      expect(briefText(doc, 'question')).toEqual({ ok: false, error: { code: 'locked' } });
+      expect(readBrief(doc)).toMatchObject({ value: { question: '' }, unreadable: ['question'] });
+      expect(doc.toJSON()).toEqual(before);
     }
+  });
+
+  it('M01-01 a text that another program made is written into as it is', () => {
     const doc = withBrief((brief) => {
       brief.setContainer('question', new LoroText()).insert(0, 'Wer');
     });
-    briefText(doc, 'question').insert(3, '?');
+    must(briefText(doc, 'question')).insert(3, '?');
     expect(readBrief(doc).value.question).toBe('Wer?');
   });
 

@@ -50,17 +50,19 @@ export function sketchRoots(doc: LoroDoc): SketchRoots {
     else list.push(node);
   };
   for (const node of sketchTree(doc).roots()) {
-    const kind = kindOf(node.data);
-    if (kind === 'block') {
+    if (kindOf(node.data) === 'block') {
       loose.push(node);
-    } else if (kind === 'unsorted') {
+      continue;
+    }
+    // Node and section name each other. Where they do not agree, the section's word counts: of two
+    // sections with the same ID one is known under a stand-in, which the node cannot name.
+    const says = node.data.get('section');
+    const names = namedBy.get(node.id) ?? [];
+    const owner = names.find((id) => id === says) ?? names[0];
+    const isUnsorted = kindOf(node.data) === 'unsorted';
+    if (isUnsorted && (owner === undefined || node.id === unsortedRootId)) {
       add(unsorted, node, node.id === unsortedRootId);
     } else {
-      // Node and section name each other. Where they do not agree, the section's word counts: of
-      // two sections with the same ID one is known under a stand-in, which the node cannot name.
-      const says = node.data.get('section');
-      const names = namedBy.get(node.id) ?? [];
-      const owner = names.find((id) => id === says) ?? names[0];
       const list = sections.get(owner ?? (says as SectionId));
       add(list ?? homeless, node, owner !== undefined);
     }
@@ -69,8 +71,9 @@ export function sketchRoots(doc: LoroDoc): SketchRoots {
 }
 
 /**
- * Makes the nodes that are missing: for blocks in no section, and for every section. The caller
- * commits with an origin that undo leaves out, as for the hidden nodes of the outline.
+ * Makes the nodes that are missing, for blocks in no section and for every section, and lets each
+ * section and its node name each other. The caller commits with an origin that undo leaves out, as
+ * for the hidden nodes of the outline.
  */
 export function ensureSketchRoots(doc: LoroDoc): void {
   const { sections, unsorted } = sketchRoots(doc);
@@ -83,6 +86,7 @@ export function ensureSketchRoots(doc: LoroDoc): void {
     const node = found ?? makeSketchRoot(doc, section);
     const data = byId.get(section)?.node.data;
     if (data !== undefined && data.get('sketch') !== node.id) data.set('sketch', node.id);
+    if (node.data.get('section') !== section) node.data.set('section', section);
   }
 }
 

@@ -3,6 +3,7 @@
 // for can go, and ADR-0003 says so.
 import { Cursor, type LoroDoc, type LoroText, UndoManager } from 'loro-crdt';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { must } from '../testing/outline-script.ts';
 import { seededEnvironment } from '../testing/index.ts';
 import { briefText } from './brief.ts';
 import { createProject, openProject } from './project.ts';
@@ -10,7 +11,7 @@ import { createProject, openProject } from './project.ts';
 /** Two devices with the same project, whose question is `question`. */
 function devices(question: string): readonly [LoroDoc, LoroDoc] {
   const origin = createProject({ title: '', contentLang: 'de' }, seededEnvironment(3));
-  briefText(origin, 'question').insert(0, question);
+  must(briefText(origin, 'question')).insert(0, question);
   origin.commit();
   const open = (seed: number): LoroDoc => {
     const result = openProject(origin.export({ mode: 'snapshot' }), seededEnvironment(seed));
@@ -20,7 +21,7 @@ function devices(question: string): readonly [LoroDoc, LoroDoc] {
   return [open(1), open(2)];
 }
 
-const question = (doc: LoroDoc): LoroText => briefText(doc, 'question');
+const question = (doc: LoroDoc): LoroText => must(briefText(doc, 'question'));
 
 function sync(to: LoroDoc, from: LoroDoc): void {
   to.import(from.export({ mode: 'update', from: to.oplogVersion() }));
