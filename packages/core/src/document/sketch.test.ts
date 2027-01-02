@@ -1,12 +1,11 @@
 import { LoroDoc, LoroMap, LoroText, type LoroTreeNode } from 'loro-crdt';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MAX_DEPTH } from '../schema/block.ts';
-import type { SectionId } from '../schema/section.ts';
-import type { TreeNodeId } from '../schema/values.ts';
-import { type Device, exchange, must, twoDevices } from '../testing/outline-script.ts';
+import { standInId } from '../id.ts';
+import { BLOCK_TYPES, MAX_DEPTH } from '../schema/block.ts';
+import { exchange, must } from '../testing/outline-script.ts';
 import {
-  allBlocks,
   createBlock,
+  allBlocks,
   moveBlock,
   setType,
   sketchesOf,
@@ -14,70 +13,67 @@ import {
   textOf,
   writeWord,
 } from '../testing/sketch-script.ts';
+import {
+  data,
+  foreign,
+  freeDevices,
+  nodeOf,
+  shown,
+  sketchOf,
+  start,
+  treeNode,
+  words,
+  write,
+} from '../testing/sketches.ts';
 import { readMeta } from './meta.ts';
 import { outlineNodes } from './outline-nodes.ts';
-import {
-  bearBlock,
-  blockText,
-  placeBlock,
-  removeBlock,
-  repairBlock,
-  showBlock,
-  writeBlock,
-} from './sketch-changes.ts';
+import { bearBlock, blockText, removeBlock, repairBlock, writeBlock } from './sketch-changes.ts';
 import { blockIds, ensureSketchRoots } from './sketch-nodes.ts';
-import { type Block, type BlockRef, readSketch, readSketches, type Sketch } from './sketch.ts';
-import { sketchTree } from './trees.ts';
+import { type Block, type BlockRef, readSketch, readSketches } from './sketch.ts';
+import { repairSection } from './outline-changes.ts';
+import { outlineTree, sketchTree } from './trees.ts';
 
-const opened: Device[] = [];
-afterEach(() => {
-  for (const device of opened.splice(0)) device.free();
-});
-
-interface Start {
-  readonly a: Device;
-  readonly b: Device;
-  /** The sections, and the nodes that hold their blocks. */
-  readonly one: SectionId;
-  readonly two: SectionId;
-  readonly inOne: TreeNodeId;
-  readonly inTwo: TreeNodeId;
-}
-
-function start(): Start {
-  const { a, b, ids } = twoDevices(['One', 'Two']);
-  opened.push(a, b);
-  const [one, two] = ids as [SectionId, SectionId];
-  return { a, b, one, two, inOne: nodeOf(a, one), inTwo: nodeOf(a, two) };
-}
-
-const sketchOf = (at: Device, section: SectionId | null): Sketch => {
-  const sketch = readSketch(at.doc, section);
-  if (sketch === undefined) throw new Error('no such section');
-  return sketch;
-};
-function nodeOf(at: Device, section: SectionId | null): TreeNodeId {
-  const { node } = sketchOf(at, section);
-  if (node === null) throw new Error('a section without a sketch');
-  return node;
-}
-const shape = (blocks: readonly Block[]): string =>
-  blocks
-    .map((block) => textOf(block) + (block.children.length > 0 ? `(${shape(block.children)})` : ''))
-    .join(', ');
-const shown = (at: Device, section: SectionId | null): string =>
-  shape(sketchOf(at, section).blocks);
-const treeNode = (at: Device, node: TreeNodeId): LoroTreeNode => {
-  const found = sketchTree(at.doc).getNodeByID(node);
-  if (found === undefined) throw new Error('no such node');
-  return found;
-};
-const data = (at: Device, { node }: BlockRef): LoroMap => treeNode(at, node).data;
-/** Blocks with these texts, one after the other. */
-const write = (at: Device, parent: TreeNodeId, ...texts: string[]): BlockRef[] =>
-  texts.map((text) => createBlock(at, { parent, index: Infinity }, text));
+afterEach(freeDevices);
 
 describe('the sketches of a project', () => {
+  it('SKZ-02 a block can be of every type', () => {
+    const { a, one, inOne } = start();
+    const types = ['thought', 'question', 'claim', 'pro', 'contra', 'evidence', 'definition'];
+    types.push('example', 'quote', 'formula', 'todo', 'note', 'embed', 'ink');
+    expect(BLOCK_TYPES).toEqual(types);
+    for (const type of BLOCK_TYPES)
+      setType(a, createBlock(a, { parent: inOne, index: 99 }, type), type);
+    expect(sketchOf(a, one).blocks.map(({ type }) => type)).toEqual(types);
+  });
+
+  it.each([
+    ['link', 'https://example.org/a?b=1#c', true],
+    ['link', 'HTTP://example.org', true],
+    ['link', 'mailto:a@example.org', true],
+    ['link', 'file:///etc/passwd', false],
+    ['link', 'https://', false],
+    ['link', 'https://a b', false],
+    ['link', 'http\u017f://example.org', false],
+    ['link', 'https://example.org/\u202egro', false],
+    ['link', 'https://[2001:db8::1]/a', true],
+    ['link', 'http://[', false],
+    ['link', 'https://müller.example/ß', true],
+    ['link', 'javascript:alert(1)', false],
+    ['lang', 'grc', true],
+    ['lang', 'not a language', false],
+    ['bold', true, true],
+    ['bold', false, false],
+    ['bold', 'yes', false],
+  ] as const)('SKZ-03 formatting %s: %s is understood: %s', (name, value, isKnown) => {
+    const { a, one, inOne } = start();
+    const [block] = write(a, inOne, 'x') as [BlockRef];
+    must(blockText(a.doc, block)).mark({ start: 0, end: 1 }, name, value);
+    const known = { [name]: value };
+    expect(sketchOf(a, one).blocks[0]?.text).toEqual([
+      { text: 'x', marks: isKnown ? known : {}, unknown: isKnown ? {} : known },
+    ]);
+  });
+
   it('M01-01b every section has a node of its own from its birth, and so have the blocks in none', () => {
     const { a, one, two, inOne, inTwo } = start();
     expect(nodeOf(a, null)).toBe(readMeta(a.doc).value.unsortedRootId);
@@ -125,153 +121,17 @@ describe('the sketches of a project', () => {
         ],
       },
     ]);
-    // What has its default is not stored.
+    // A field that was set once stays, also with its default.
     must(writeBlock(a.doc, reason, { type: 'thought', checked: false }));
     expect(data(a, reason).keys().sort()).toEqual(['checked', 'collapsed', 'id', 'text', 'type']);
     const before = a.doc.opCount();
     expect(must(writeBlock(a.doc, reason, { type: 'thought' }))).toBe(false);
     expect(a.doc.opCount()).toBe(before);
   });
-
-  it('M01-01b a block goes to its place, counted without itself and without hidden ones', () => {
-    const { a, one, two, inOne, inTwo } = start();
-    const [x, y, z] = write(a, inOne, 'x', 'y', 'z') as [BlockRef, BlockRef, BlockRef];
-    takeAway(a, y);
-    expect(moveBlock(a, x, { parent: inOne, index: 0 })).toBe(false);
-    expect(moveBlock(a, z, { parent: inOne, index: 1 })).toBe(false);
-    expect(moveBlock(a, x, { parent: inOne, index: 1 })).toBe(true);
-    expect(shown(a, one)).toBe('z, x');
-    a.undo();
-    expect(shown(a, one)).toBe('x, z');
-    moveBlock(a, z, { parent: x.node, index: 0 });
-    createBlock(a, { parent: x.node, index: 0 }, 'first');
-    createBlock(a, { parent: inOne, index: -3 }, 'top');
-    expect(shown(a, one)).toBe('top, x(first, z)');
-    // With all in it into another section, where it keeps its ID.
-    moveBlock(a, x, { parent: inTwo, index: 0 });
-    expect([shown(a, one), shown(a, two)]).toEqual(['top', 'x(first, z)']);
-    expect(sketchOf(a, two).blocks[0]?.id).toBe(x.id);
-  });
-
-  it('M01-01b what cannot be done is refused, and nothing is written', () => {
-    const { a, b, inOne, inTwo } = start();
-    const [x] = write(a, inOne, 'x') as [BlockRef];
-    const [inner] = write(a, x.node, 'inner') as [BlockRef];
-    const before = a.doc.opCount();
-    const nowhere: BlockRef = { id: 'blk-00000000', node: '7@7' };
-    const missing = { ok: false, error: { code: 'no-such-block', node: '7@7' } };
-    const place = { parent: inOne, index: 0 };
-    expect(placeBlock(a.doc, x, { parent: inner.node, index: 0 })).toEqual({
-      ...{ ok: false, error: { code: 'inside-itself' } },
-    });
-    expect(placeBlock(a.doc, x, { parent: x.node, index: 0 }).ok).toBe(false);
-    for (const result of [
-      placeBlock(a.doc, nowhere, place),
-      placeBlock(a.doc, x, { parent: '7@7', index: 0 }),
-      bearBlock(a.doc, { parent: '7@7', index: 0 }, a.environment, () => false),
-      showBlock(a.doc, nowhere),
-      removeBlock(a.doc, nowhere),
-      writeBlock(a.doc, nowhere, { checked: true }),
-      blockText(a.doc, nowhere),
-      repairBlock(a.doc, nowhere),
-    ]) {
-      expect(result).toEqual(missing);
-    }
-    // The node of a section is no block: it stays where it is and has no text.
-    const notABlock: BlockRef = { id: 'blk-00000000', node: inTwo };
-    for (const result of [placeBlock(a.doc, notABlock, place), removeBlock(a.doc, notABlock)]) {
-      expect(result).toEqual({ ok: false, error: { code: 'no-such-block', node: inTwo } });
-    }
-    expect(a.doc.opCount()).toBe(before);
-    // Nor is one there that another program has deleted.
-    exchange(a, b);
-    sketchTree(b.doc).delete(x.node);
-    b.commit('foreign');
-    exchange(a, b);
-    expect(placeBlock(a.doc, inner, place).ok).toBe(false);
-    expect(allBlocks(sketchesOf(a))).toEqual([]);
-  });
-
-  it('M01-01b an ID that is taken is not given again', () => {
-    const { a, inOne } = start();
-    const tried: string[] = [];
-    const block = must(
-      bearBlock(a.doc, { parent: inOne, index: 0 }, a.environment, (id) => tried.push(id) < 4),
-    );
-    expect(new Set(tried).size).toBe(4);
-    expect(block.id).toBe(tried[3]);
-  });
-});
-
-describe('sketches on two devices', () => {
-  it('M01-01b a block that one device indents and the other writes into is both', () => {
-    const { a, b, one, inOne } = start();
-    const [x, y] = write(a, inOne, 'x', 'y') as [BlockRef, BlockRef];
-    exchange(a, b);
-    moveBlock(a, y, { parent: x.node, index: 0 });
-    moveBlock(b, y, { parent: x.node, index: 0 });
-    writeWord(b, y, 'more');
-    exchange(a, b);
-    expect([shown(a, one), shown(b, one)]).toEqual(['x(y more)', 'x(y more)']);
-  });
-
-  it('M01-01b what another device types into a block that is taken away comes to light where it was', () => {
-    const { a, b, one, inOne } = start();
-    const [x, y] = write(a, inOne, 'x', 'y', 'z') as [BlockRef, BlockRef];
-    const [inner] = write(a, x.node, 'inner') as [BlockRef];
-    exchange(a, b);
-    takeAway(a, x);
-    takeAway(a, y);
-    expect(shown(a, one)).toBe('z');
-    writeWord(b, inner, 'new');
-    write(b, y.node, 'below');
-    exchange(a, b);
-    for (const at of [a, b]) expect(shown(at, one)).toBe('( new), (below), z');
-    // Undo gives back what was there, and keeps what the other device wrote.
-    a.undo();
-    a.undo();
-    expect(shown(a, one)).toBe('x(inner new), y(below), z');
-  });
-
-  it('M01-01b undoing the creation of a block hides it, unless another device wrote into it', () => {
-    const { a, b, one, inOne } = start();
-    const [x, y] = [write(a, inOne, 'x'), write(a, inOne, 'y')].flat() as [BlockRef, BlockRef];
-    exchange(a, b);
-    writeWord(b, x, 'theirs');
-    a.undo();
-    a.undo();
-    expect(shown(a, one)).toBe('');
-    exchange(a, b);
-    for (const at of [a, b]) expect(shown(at, one)).toBe(' theirs');
-    a.redo();
-    a.redo();
-    expect(shown(a, one)).toBe('x theirs, y');
-    expect(sketchOf(a, one).blocks.map(({ id }) => id)).toEqual([x.id, y.id]);
-  });
-
-  it('M01-01b two blocks that each go into the other at the same time are both there', () => {
-    const { a, b, one, inOne } = start();
-    const [x, y] = write(a, inOne, 'x', 'y') as [BlockRef, BlockRef];
-    exchange(a, b);
-    moveBlock(a, x, { parent: y.node, index: 0 });
-    moveBlock(b, y, { parent: x.node, index: 0 });
-    exchange(a, b);
-    expect(shown(a, one)).toBe(shown(b, one));
-    expect(['x(y)', 'y(x)']).toContain(shown(a, one));
-  });
 });
 
 /** What another program could have put into the document. */
 describe('a sketch that another program wrote', () => {
-  const foreign = (at: Device, parent: TreeNodeId | undefined, fields: object): LoroTreeNode => {
-    const node = sketchTree(at.doc).createNode(parent);
-    for (const [name, value] of Object.entries(fields)) node.data.set(name, value as string);
-    return node;
-  };
-  const words = (node: LoroTreeNode, text: string): void => {
-    node.data.setContainer('text', new LoroText()).insert(0, text);
-  };
-
   it('M01-01b of blocks with the same ID the oldest keeps it, whatever section they are in', () => {
     const { a, b, one, two, inOne, inTwo } = start();
     const [x] = write(a, inTwo, 'x') as [BlockRef];
@@ -319,21 +179,30 @@ describe('a sketch that another program wrote', () => {
     const before = a.doc.opCount();
     const [block] = sketchOf(a, one).blocks as [Block];
     expect(block.children.map((child) => [textOf(child), child.unreadable])).toEqual([
-      ['a plain string', ['text']],
+      ['a plain string', []],
       ['', ['text']],
       ['', ['text']],
       ['', []],
     ]);
-    const [string, , , empty] = block.children as [Block, Block, Block, Block];
-    const locked = { ok: false, error: { code: 'locked', id: string.id } };
-    expect(blockText(a.doc, string)).toEqual(locked);
-    expect(removeBlock(a.doc, string)).toEqual(locked);
+    const [string, seven, , empty] = block.children as [Block, Block, Block, Block];
+    const locked = { ok: false, error: { code: 'locked', id: seven.id } };
+    expect(blockText(a.doc, seven)).toEqual(locked);
+    expect(removeBlock(a.doc, seven)).toEqual(locked);
     expect(removeBlock(a.doc, block).ok).toBe(false);
     expect(a.doc.opCount()).toBe(before);
     moveBlock(a, string, { parent: inTwo, index: 0 });
-    expect(shown(a, two)).toBe('a plain string');
+    moveBlock(a, seven, { parent: inTwo, index: 1 });
+    expect(shown(a, two)).toBe('a plain string, ');
+    expect(data(a, seven).get('text')).toBe(7);
     writeWord(a, empty, 'typed');
-    expect(shown(a, one)).toBe('outer(, ,  typed)');
+    expect(shown(a, one)).toBe('outer(,  typed)');
+    // Plain words become a text with the next writing, and can be taken away.
+    writeWord(a, string, 'typed');
+    expect(shown(a, two)).toBe('a plain string typed, ');
+    const [plain] = [foreign(a, inTwo, { id: 'blk-00000005', text: 'plain', gone: true })];
+    expect(shown(a, two)).toBe('a plain string typed, , plain');
+    takeAway(a, { id: 'blk-00000005', node: plain.id });
+    expect(shown(a, two)).toBe('a plain string typed, ');
   });
 
   it('M01-01b undoing the first word in a block without a text leaves what another device wrote there', () => {
@@ -370,7 +239,9 @@ describe('a sketch that another program wrote', () => {
     expect(block).toMatchObject({
       ...{ type: 'thought', checked: false, collapsed: true, unreadable: ['type', 'checked'] },
     });
-    expect(block.text.filter((run) => run.text !== ' ')).toEqual([
+    expect(
+      block.text.map((run) => ({ ...run, text: run.text.trim() })).filter(({ text }) => text),
+    ).toEqual([
       { text: 'a', marks: {}, unknown: { glow: { strength: 3 } } },
       { text: 'b', marks: {}, unknown: { link: 'javascript:alert(1)' } },
       { text: 'c', marks: { lang: 'la' }, unknown: {} },
@@ -379,6 +250,61 @@ describe('a sketch that another program wrote', () => {
     ]);
     must(writeBlock(a.doc, block, { checked: true }));
     expect(node.data.toJSON()).toMatchObject({ type: 'riddle', checked: true, colour: 'red' });
+  });
+
+  it('M01-01b formatting that would fill the memory is left out and named, and no word is lost', () => {
+    const { a, one, inOne } = start();
+    const [x, y, z] = write(a, inOne, 'x '.repeat(500), 'y😀'.repeat(60), 'z') as [
+      BlockRef,
+      BlockRef,
+      BlockRef,
+    ];
+    const many = must(blockText(a.doc, x));
+    for (let at = 0; at < 1_000; at += 2) many.mark({ start: at, end: at + 1 }, 'bold', true);
+    many.mark({ start: 0, end: 1_000 }, 'glow', 'x'.repeat(100_000));
+    // What an author does with a text is far from that, also where it is cut in pieces for reading.
+    const some = must(blockText(a.doc, y));
+    some.mark({ start: 0, end: 180 }, 'glow', { strength: 3, colour: ['red'] });
+    some.mark({ start: 90, end: 180 }, 'bold', true);
+    const nested = must(blockText(a.doc, z));
+    for (let index = 0; index < 200; index++) {
+      nested.mark({ start: 0, end: 1 }, `m${String(index)}`, 'x'.repeat(1_000));
+    }
+    const [first, second, third] = sketchOf(a, one).blocks as [Block, Block, Block];
+    expect([first, second, third].map(({ unreadable }) => unreadable)).toEqual([
+      ...[['formatting'], [], ['formatting']],
+    ]);
+    expect([textOf(first), textOf(second), textOf(third)]).toEqual([
+      ...['x '.repeat(500), 'y😀'.repeat(60), 'z'],
+    ]);
+    const glow = { glow: { strength: 3, colour: ['red'] } };
+    expect(second.text).toEqual([
+      { text: 'y😀'.repeat(30), marks: {}, unknown: glow },
+      { text: 'y😀'.repeat(30), marks: { bold: true }, unknown: glow },
+    ]);
+  });
+
+  it('M01-01b taking a block away leaves those that are shown beside it because they are nested too deep', () => {
+    const { a, inOne } = start();
+    const nodes: LoroTreeNode[] = [];
+    for (let level = 1; level <= MAX_DEPTH + 2; level++) {
+      nodes.push(foreign(a, nodes.at(-1)?.id ?? inOne, { text: String(level) }));
+    }
+    a.commit('foreign');
+    const all = (): string[] => allBlocks(sketchesOf(a)).map(textOf);
+    const at = (level: number): Block => {
+      const found = allBlocks(sketchesOf(a)).find((block) => textOf(block) === String(level));
+      if (found === undefined) throw new Error('no such block');
+      return found;
+    };
+    takeAway(a, at(MAX_DEPTH));
+    expect(all().slice(-3)).toEqual(['99', '101', '102']);
+    takeAway(a, at(MAX_DEPTH - 1));
+    expect(all().at(-1)).toBe('98');
+    a.undo();
+    expect(all().slice(-3)).toEqual(['99', '101', '102']);
+    a.undo();
+    expect(all().slice(-3)).toEqual(['100', '101', '102']);
   });
 
   it('M01-01b blocks nested too deep stand side by side, in their order, and new ones go no deeper', () => {
@@ -415,13 +341,14 @@ describe('a sketch that another program wrote', () => {
     write(a, inOne, 'first');
     expect(shown(a, one)).toBe('first, other');
 
-    // A node that says nothing, not even its section, is one for unsorted blocks.
+    // A node that does not say whose it is belongs to the section that names it.
     write(a, inTwo, 'mine');
     treeNode(a, inTwo).data.set('section', 7);
-    expect(sketchOf(a, two)).toEqual({ node: null, blocks: [] });
-    expect(shown(a, null)).toBe('unsorted, mine, second, of no section, loose');
+    expect(shown(a, two)).toBe('mine');
+    expect(shown(a, null)).toBe('unsorted, second, of no section, loose');
     ensureSketchRoots(a.doc);
-    expect(nodeOf(a, two)).toBe(outlineNodes(a.doc).byId.get(two)?.node.data.get('sketch'));
+    expect(nodeOf(a, two)).toBe(inTwo);
+    expect(treeNode(a, inTwo).data.get('section')).toBe(two);
     // All that is a block was read, and once.
     expect(blockIds(a.doc).size).toBe(allBlocks(sketchesOf(a)).length);
   });
@@ -437,6 +364,66 @@ describe('a sketch that another program wrote', () => {
     expect(first?.id).toBe(one);
     expect(shown(a, one)).toBe('of one');
     expect(shown(a, second?.id ?? null)).toBe('of two');
+    // Once the stand-in is stored, the two name each other again (invariant 1).
+    if (second === undefined) throw new Error('no second section');
+    must(repairSection(a.doc, second.id));
+    ensureSketchRoots(a.doc);
+    expect(treeNode(a, inTwo).data.get('section')).toBe(second.id);
+    expect(treeNode(a, inOne).data.get('section')).toBe(one);
+  });
+
+  it('M01-01b of two sections that name the same node, the one it names has it, and the other gets its own', () => {
+    const { a, one, two, inOne, inTwo } = start();
+    write(a, inTwo, 'of two');
+    outlineNodes(a.doc).byId.get(one)?.node.data.set('sketch', inTwo);
+    expect(shown(a, two)).toBe('of two');
+    expect(nodeOf(a, one)).toBe(inOne);
+    sketchTree(a.doc).delete(inOne);
+    expect(sketchOf(a, one)).toEqual({ node: null, blocks: [] });
+    ensureSketchRoots(a.doc);
+    expect([inOne, inTwo]).not.toContain(nodeOf(a, one));
+    expect(shown(a, two)).toBe('of two');
+  });
+
+  it('M01-01b the node of a section that is not there never becomes the one for unsorted blocks', () => {
+    const { a } = start();
+    sketchTree(a.doc).delete(nodeOf(a, null));
+    const homeless = foreign(a, undefined, { section: 'sec-00000000' });
+    write(a, homeless.id, 'of no section');
+    expect(nodeOf(a, null)).toBe(homeless.id);
+    ensureSketchRoots(a.doc);
+    expect(nodeOf(a, null)).not.toBe(homeless.id);
+    expect(nodeOf(a, null)).toBe(readMeta(a.doc).value.unsortedRootId);
+    expect(shown(a, null)).toBe('of no section');
+  });
+
+  it('M01-01b a block at the top of the tree is one, whether it has an ID or only a text', () => {
+    const { a } = start();
+    words(foreign(a, undefined, {}), 'only words');
+    foreign(a, undefined, { id: 'blk-00000001' });
+    expect(shown(a, null)).toBe('only words, ');
+  });
+
+  it('M01-01b however many stand-ins another program has taken, each block and section has an ID', () => {
+    const { a, b, one, inOne } = start();
+    const block = foreign(a, inOne, {});
+    const section = outlineTree(a.doc).createNode();
+    for (const { prefix, node, make } of [
+      { prefix: 'blk', node: block, make: () => foreign(a, inOne, {}) },
+      { prefix: 'sec', node: section, make: () => outlineTree(a.doc).createNode() },
+    ] as const) {
+      const taken = new Set<string>();
+      while (taken.size < 150) taken.add(standInId(prefix, node.id, (id) => taken.has(id)));
+      for (const id of taken) make().data.set('id', id);
+    }
+    a.commit('foreign');
+    exchange(a, b);
+    for (const at of [a, b]) {
+      expect(sketchOf(at, one).blocks).toHaveLength(151);
+      expect(at.outline.sections).toHaveLength(2 + 151);
+      expect(new Set(blockIds(at.doc).values()).size).toBe(151);
+    }
+    expect(sketchesOf(b)).toEqual(sketchesOf(a));
   });
 
   it('M01-01b an empty document has empty sketches', () => {

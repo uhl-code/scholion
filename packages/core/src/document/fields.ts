@@ -71,7 +71,19 @@ export function writeFields<Value extends object>(
   });
 }
 
-/** Reads the fields that hold a text; one with something else is empty and named. */
+/**
+ * Whether there is something in place of a text that is neither one nor plain words. A newer version
+ * may understand it, so nobody writes over it.
+ */
+export function isLockedText(map: LoroMap, field: string): boolean {
+  const stored = map.get(field);
+  return !isNothing(stored) && typeof stored !== 'string' && !(stored instanceof LoroText);
+}
+
+/**
+ * Reads the fields that hold a text. Another program may have written plain words; something else is
+ * read as empty and named.
+ */
 export function readTexts<Field extends string>(
   map: LoroMap,
   fields: readonly Field[],
@@ -80,8 +92,8 @@ export function readTexts<Field extends string>(
   const texts = fields.map((field) => {
     const stored = map.get(field);
     if (stored instanceof LoroText) return [field, stored.toString()] as const;
-    if (!isNothing(stored)) unreadable.push(field);
-    return [field, ''] as const;
+    if (isLockedText(map, field)) unreadable.push(field);
+    return [field, typeof stored === 'string' ? stored : ''] as const;
   });
   return { texts: Object.fromEntries(texts) as Record<Field, string>, unreadable };
 }
@@ -92,14 +104,17 @@ export function readTexts<Field extends string>(
  * what another device has written there meanwhile (M01-01a).
  *
  * Two devices that do so at the same time share the text (docs/tech/data-model.md#document-layout).
- * Something else in the field gives way. If a text was there before that, Loro brings its words
- * back: nobody took them away on purpose.
+ * Plain words go into it, and stand there twice if both devices had them. If a text was there before
+ * them, Loro brings back what it said: nobody took that away on purpose.
  */
 export function ensureText(map: LoroMap, field: string): LoroText {
   const stored = map.get(field);
   if (stored instanceof LoroText) return stored;
+  if (isLockedText(map, field)) throw new Error(`Something else in ${field}: isLockedText`);
   if (stored !== undefined) map.delete(field);
-  return map.ensureMergeableText(field);
+  const text = map.ensureMergeableText(field);
+  if (typeof stored === 'string' && stored !== '') text.insert(0, stored);
+  return text;
 }
 
 /** A text for writing into it. */

@@ -14,13 +14,17 @@ import {
 import type { TreeNodeId } from '../schema/values.ts';
 import { ensureText, textIn, writeFields } from './fields.ts';
 import { type BlockRef, isLocked, saysAnything } from './sketch.ts';
-import { isBlock } from './sketch-nodes.ts';
+import { blockIds, isBlock } from './sketch-nodes.ts';
 import { sketchTree } from './trees.ts';
 
 /** Where a block goes: into the node of a sketch, which is its top, or of another block. */
 export interface BlockPlace {
   readonly parent: TreeNodeId;
-  /** Counted without the block itself and without hidden ones; whatever is too large is the end. */
+  /**
+   * Counted without the block itself and without hidden ones; whatever is too large is the end. Only
+   * what stands in `parent` counts, not what is shown there because it is nested too deep or because
+   * a damaged document has two nodes for a section.
+   */
   readonly index: number;
 }
 
@@ -49,8 +53,8 @@ export function bearBlock(
   const into = findParent(doc, parent);
   if (!into.ok) return into;
   const position = positionIn(into.value.children() ?? [], index);
-  const node = sketchTree(doc).createNode(parent, position);
   const id = createId('blk', { randomBytes }, isTaken);
+  const node = sketchTree(doc).createNode(parent, position);
   node.data.set('id', id);
   node.data.set('gone', true);
   ensureText(node.data, 'text');
@@ -79,6 +83,11 @@ export function placeBlock(
   for (let up: LoroTreeNode | undefined = into.value; up !== undefined; up = up.parent()) {
     if (up.id === node) return failure({ code: 'inside-itself' });
   }
+  // What a faulty program nested too deep can still be moved, as long as it goes no deeper.
+  const depth = depthOf(into.value) + 1;
+  if (depth > depthOf(block.value) && depth + heightOf(block.value) > MAX_DEPTH) {
+    return failure({ code: 'too-deep' });
+  }
   const siblings = into.value.children() ?? [];
   const others = siblings.filter(({ id }) => id !== node);
   const position = positionIn(others, index);
@@ -100,12 +109,14 @@ export function placeBlock(
 export function removeBlock(doc: LoroDoc, { id, node }: BlockRef): Changed {
   const block = findBlock(doc, node);
   if (!block.ok) return block;
-  const all = withAll(block.value);
+  // What is nested too deep is shown beside the block, so it stays.
+  const all = depthOf(block.value) < MAX_DEPTH ? withAll(block.value) : [block.value];
   if (all.some(({ data }) => isLocked(data))) return failure({ code: 'locked', id });
   const before = doc.opCount();
   for (const { data } of all) {
     const text = data.get('text');
     if (text instanceof LoroText && text.length > 0) text.delete(0, text.length);
+    else if (typeof text === 'string') data.delete('text');
     if (data.get('gone') !== true) data.set('gone', true);
   }
   return success(doc.opCount() > before);
@@ -132,13 +143,19 @@ export function blockText(doc: LoroDoc, { id, node }: BlockRef): Result<LoroText
   return success(textIn(block.value.data, 'text'));
 }
 
-/** Brings a block into the form that commands rely on, as `repairSection` does for a section. */
+/**
+ * Brings a block into the form that commands rely on, as `repairSection` does for a section. A
+ * reference can be older than the ID the block has by now, so its word does not count.
+ */
 export function repairBlock(doc: LoroDoc, { id, node }: BlockRef): Changed {
   const block = findBlock(doc, node);
   if (!block.ok) return block;
   const { data } = block.value;
   const before = doc.opCount();
-  if (data.get('id') !== id) data.set('id', id);
+  if (data.get('id') !== id) {
+    const known = blockIds(doc).get(node);
+    if (known !== undefined && data.get('id') !== known) data.set('id', known);
+  }
   if (!isLocked(data)) ensureText(data, 'text');
   return success(doc.opCount() > before);
 }
@@ -159,11 +176,25 @@ function findBlock(doc: LoroDoc, node: TreeNodeId): Result<LoroTreeNode, SketchF
 function findParent(doc: LoroDoc, node: TreeNodeId): Result<LoroTreeNode, SketchFailure> {
   const found = findNode(doc, node);
   if (!found.ok) return found;
+  return depthOf(found.value) < MAX_DEPTH ? found : failure({ code: 'too-deep' });
+}
+
+/** At which level a block stands, from 1; 0 for the node of a sketch. */
+function depthOf(node: LoroTreeNode): number {
   let depth = 0;
-  for (let up: LoroTreeNode | undefined = found.value; up !== undefined; up = up.parent()) {
+  for (let up: LoroTreeNode | undefined = node; up !== undefined; up = up.parent()) {
     if (isBlock(up)) depth += 1;
   }
-  return depth < MAX_DEPTH ? found : failure({ code: 'too-deep' });
+  return depth;
+}
+
+/** How many levels are below a block, hidden ones included. */
+function heightOf(node: LoroTreeNode): number {
+  let height = -1;
+  for (let level = [node]; level.length > 0; height++) {
+    level = level.flatMap((at) => at.children() ?? []);
+  }
+  return height;
 }
 
 /** Where the `index`-th of the blocks that are shown stands among all. */
@@ -179,7 +210,7 @@ function withAll(node: LoroTreeNode): readonly LoroTreeNode[] {
   const next = [node];
   for (let at = next.pop(); at !== undefined; at = next.pop()) {
     found.push(at);
-    next.push(...(at.children() ?? []));
+    for (const child of at.children() ?? []) next.push(child);
   }
   return found;
 }

@@ -8,11 +8,17 @@ z.config({ jitless: true });
 
 const isOn = z.literal(true);
 
-/** An address that opens in the browser or the mail program, and nothing that could run. */
+/**
+ * An address that opens in the browser or the mail program, and nothing that could run. It has no
+ * characters that hide or turn round what the author reads, and its scheme is spelt out, because
+ * `/i` also takes `ſ` for `s`.
+ */
 export const linkTarget = z
   .string()
   .max(2_000, { abort: true })
-  .regex(/^(?:https?:\/\/|mailto:)[^\s\p{Cc}]+$/iu);
+  .regex(
+    /^(?:[Hh][Tt]{2}[Pp][Ss]?:\/\/(?:[\p{L}\p{N}]|\[[\dA-Fa-f:.]+\])|[Mm][Aa][Ii][Ll][Tt][Oo]:[^\s\p{Cc}\p{Cf}])[^\s\p{Cc}\p{Cf}]*$/u,
+  );
 
 export const formatting = {
   bold: isOn,

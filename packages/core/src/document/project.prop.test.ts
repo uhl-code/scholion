@@ -9,6 +9,7 @@ import {
   type Value,
 } from 'loro-crdt';
 import { expect, it } from 'vitest';
+import { must } from '../testing/outline-script.ts';
 import { BRIEF_TEXTS, briefFields } from '../schema/brief.ts';
 import { metaFields } from '../schema/meta.ts';
 import { seededEnvironment } from '../testing/index.ts';
@@ -121,10 +122,16 @@ it('M01-01 whatever another device writes into meta and brief, both are read in 
       for (const name of [...meta.unreadable, ...brief.unreadable]) reached.add(name);
       expect(doc.export({ mode: 'update' })).toEqual(stored);
 
-      // The author can still write every field.
-      for (const name of BRIEF_TEXTS) {
-        briefText(doc, name).update('neu');
-      }
+      // The author can still write every field, except where something else is in place of a text.
+      const words = BRIEF_TEXTS.map((name) => {
+        const text = briefText(doc, name);
+        expect(text.ok).toBe(!brief.unreadable.includes(name));
+        if (!text.ok) return [name, ''];
+        // Plain words are in it now.
+        expect(text.value.toString()).toBe(brief.value[name]);
+        text.value.update('neu');
+        return [name, 'neu'];
+      });
       writeBrief(doc, { deadline: '2027-03-15', wordLimit: 1, audience: 'a', templateId: null });
       writeMeta(doc, { title: 'neu', contentLang: 'de', createdAt: '2027-01-02T09:00:00Z' });
       addPacks(doc, ['neu']);
@@ -133,8 +140,8 @@ it('M01-01 whatever another device writes into meta and brief, both are read in 
       expect(written).toMatchObject({ title: 'neu', contentLang: 'de' });
       expect(written.packIds).toEqual(expect.arrayContaining([...meta.value.packIds, 'neu']));
       expect(readBrief(doc).value).toMatchObject({
-        ...{ question: 'neu', thesis: 'neu', scope: 'neu', templateId: null },
-        ...{ deadline: '2027-03-15', wordLimit: 1, audience: 'a' },
+        ...Object.fromEntries(words),
+        ...{ deadline: '2027-03-15', wordLimit: 1, audience: 'a', templateId: null },
       });
     }),
   );
@@ -145,7 +152,7 @@ it('M01-01 whatever another device writes into meta and brief, both are read in 
 
 it('M01-01 a stored project with any bit changed is refused, or opens as it was', async () => {
   const doc = createProject({ title: 'Titel', contentLang: 'de' }, seededEnvironment(1));
-  briefText(doc, 'question').insert(0, 'Warum schweigt die Quelle? '.repeat(40));
+  must(briefText(doc, 'question')).insert(0, 'Warum schweigt die Quelle? '.repeat(40));
   doc.commit();
   const files = (['snapshot', 'update'] as const).map((mode) => doc.export({ mode }));
   await fc.assert(

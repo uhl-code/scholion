@@ -16,7 +16,7 @@ import {
   type SectionText,
   type SectionValues,
 } from '../schema/section.ts';
-import { ensureText, textIn, writeFields } from './fields.ts';
+import { ensureText, isLockedText, textIn, writeFields } from './fields.ts';
 import {
   ensureHiddenNodes,
   hasStranded,
@@ -40,7 +40,9 @@ export type OutlineFailure =
   | { readonly code: 'no-such-section'; readonly id: SectionId }
   /** It was deleted or withdrawn, or is in such a section. */
   | { readonly code: 'not-in-outline'; readonly id: SectionId }
-  | { readonly code: 'inside-itself' };
+  | { readonly code: 'inside-itself' }
+  /** Something that this version cannot show is in place of the text. */
+  | { readonly code: 'locked'; readonly id: SectionId };
 
 /** Whether anything was written: a command that changes nothing is no step to undo. */
 export type Changed = Result<boolean, OutlineFailure>;
@@ -143,7 +145,7 @@ export function repairSection(doc: LoroDoc, id: SectionId): Changed {
   const { data } = section.node;
   const before = doc.opCount();
   if (data.get('id') !== id) data.set('id', id);
-  for (const field of SECTION_TEXTS) ensureText(data, field);
+  for (const field of SECTION_TEXTS) if (!isLockedText(data, field)) ensureText(data, field);
   return success(doc.opCount() > before);
 }
 
@@ -155,7 +157,8 @@ export function sectionText(
 ): Result<LoroText, OutlineFailure> {
   const section = outlineNodes(doc).byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
-  return success(textIn(section.node.data, field));
+  const { data } = section.node;
+  return isLockedText(data, field) ? failure({ code: 'locked', id }) : success(textIn(data, field));
 }
 
 /**
