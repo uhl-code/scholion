@@ -1,11 +1,12 @@
 // Which files a project is put together from, and what the app hears of the others.
 import type { Bytes } from '@scholion/crypto';
 import { brokenBy, ProjectLoader, readOutline, versionsIn } from '@scholion/core/document';
-import { must } from '@scholion/core/testing';
+import { must, withStateOf } from '@scholion/core/testing';
 import { projectKey } from '@scholion/crypto/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type DataFileName, readDataFile, writeDataFile } from './data-file.ts';
 import { loadProject } from './load-project.ts';
+import { Precaution } from './precaution.ts';
 import {
   App,
   type AppOptions,
@@ -15,6 +16,7 @@ import {
   storageOn,
   type StoredFiles,
 } from './testing/project-app.ts';
+import { paper } from './testing/paper.ts';
 import { trap } from './testing/trap.ts';
 
 afterEach(() => {
@@ -171,13 +173,22 @@ describe('a project that is opened', () => {
     expect(notices).toEqual([{ name: at(planted.names, 0), isTaken: false, problem }]);
   });
 
-  it('VER-01 gives way between two files', async () => {
+  it('VER-01 gives way between two files, when it is time', async () => {
     const { files } = await create(['Eins', 'Zwei', 'Drei']);
-    const breathe = vi.fn(() => Promise.resolve());
+    const note = paper();
+    const noted: (string | null)[] = [];
+    const breathe = vi.fn(() => {
+      if (breathe.mock.calls.length === 2) return undefined;
+      return Promise.resolve().then(() => void noted.push(note.text));
+    });
     const environment = { randomBytes: (length: number) => new Uint8Array(length) };
-    const options = { project: storageOn(files), environment, breathe };
+    const precaution = new Precaution(note);
+    const project = storageOn(files);
+    const options = { project, environment, isFromHistory: false, precaution, breathe };
     expect((await loadProject(options)).result.ok).toBe(true);
     expect(breathe).toHaveBeenCalledTimes(3);
+    // Whoever closes the page just then has nothing against a file.
+    expect(noted).toEqual([null, null]);
   });
 
   it('VER-01 passes over what sync tools and systems put beside the files', async () => {
@@ -535,17 +546,36 @@ describe('a file that Loro fails over', () => {
     ]);
   });
 
-  it('M01-02b is left out, too, if it is a snapshot and Loro fails only later', async () => {
+  it('M01-02b is taken by its history if it is a snapshot, and left out if that fails as well', async () => {
     const { app, files } = await create(['Eins']);
     const name: DataFileName = `snapshots/${DEVICE_ID}-1.loro`;
     await snapshot(app, name);
-    const problem = { code: 'broken', isLoroBroken: false } as const;
-    vi.spyOn(ProjectLoader.prototype, 'finish').mockReturnValueOnce({ ok: false, error: problem });
-    expect(await titlesIn(files)).toEqual([['Eins'], [{ name, isTaken: false, problem }]]);
+    const error = { code: 'broken', isLoroBroken: false } as const;
+    const finish = vi.spyOn(ProjectLoader.prototype, 'finish');
+    finish.mockReturnValueOnce({ ok: false, error });
+    const problem = { code: 'other-state' };
+    expect(await titlesIn(files)).toEqual([['Eins'], [{ name, isTaken: true, problem }]]);
+    for (let time = 0; time < 2; time++) finish.mockReturnValueOnce({ ok: false, error });
+    expect(await titlesIn(files)).toEqual([['Eins'], [{ name, isTaken: false, problem: error }]]);
+    for (let time = 0; time < 2; time++) {
+      finish.mockReturnValueOnce({ ok: false, error: { code: 'unreadable' } });
+    }
+    expect(await titlesIn(files)).toEqual([
+      ['Eins'],
+      [{ name, isTaken: false, problem: { code: 'unreadable' } }],
+    ]);
+    // Nothing more can be tried if Loro has to start again first.
+    const over = { code: 'broken', isLoroBroken: true } as const;
+    finish.mockClear().mockReturnValueOnce({ ok: false, error: over });
+    expect(await load(files)).toEqual({
+      result: { ok: false, error: over },
+      notices: [{ name, isTaken: false, problem: over }],
+    });
+    expect(finish).toHaveBeenCalledTimes(1);
     // Without a snapshot nobody knows which one it is.
     files.delete(ROOT + name);
-    vi.spyOn(ProjectLoader.prototype, 'finish').mockReturnValueOnce({ ok: false, error: problem });
-    expect(await load(files)).toEqual({ result: { ok: false, error: problem }, notices: [] });
+    finish.mockReturnValueOnce({ ok: false, error });
+    expect(await load(files)).toEqual({ result: { ok: false, error }, notices: [] });
   });
 
   it('M01-02b is not taken for no file at all where there is no other one', async () => {
@@ -567,10 +597,175 @@ describe('a file that Loro fails over', () => {
   });
 
   it('M01-02b does not go on for ever if it is Loro and not the files', async () => {
-    const { files, names } = await create(['1', '2', '3', '4', '5', '6']);
+    const titles = Array.from({ length: 25 }, (_, index) => String(index));
+    const { files, names } = await create(titles);
     await breaking(files, names);
     const { result, notices } = await load(files);
     expect(result).toEqual({ ok: false, error: { code: 'broken', isLoroBroken: false } });
-    expect(notices).toHaveLength(4);
+    expect(notices).toHaveLength(21);
+  });
+
+  it.each([1, 2])(
+    'M01-03d is a snapshot that cannot be taken in, at the first try or ever: %i',
+    async (times) => {
+      const { app, files } = await create(['Eins']);
+      const name: DataFileName = `snapshots/${DEVICE_ID}-1.loro`;
+      await snapshot(app, name);
+      const stored = String(must(await readDataFile(app.project, name)).payload);
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its loader
+      const { take } = ProjectLoader.prototype;
+      let left = times;
+      vi.spyOn(ProjectLoader.prototype, 'take').mockImplementation(function (
+        this: ProjectLoader,
+        payload,
+      ) {
+        if (String(payload) !== stored || left === 0) return take.call(this, payload);
+        left -= 1;
+        return { ok: false, error: { code: 'unreadable' } };
+      });
+      const problem = { code: times === 1 ? 'other-state' : 'unreadable' };
+      expect(await titlesIn(files)).toEqual([['Eins'], [{ name, isTaken: times === 1, problem }]]);
+    },
+  );
+
+  it('M01-03d is noted while it is read, and a snapshot until the project is open', async () => {
+    const { app, files, names } = await create(['Eins']);
+    const name: DataFileName = `snapshots/${DEVICE_ID}-1.loro`;
+    await snapshot(app, name);
+    const note = paper();
+    const noted: [string, boolean][] = [];
+    const device: AppOptions['device'] = ({ step, path }) => {
+      const file = nameOf(path);
+      if (step === 'read') noted.push([file, note.text?.includes(`"current":"${file}"`) ?? false]);
+      return undefined;
+    };
+    expect((await load(files, { note, device })).result.ok).toBe(true);
+    expect(noted).toEqual([
+      [name, true],
+      [at(names, 0), true],
+    ]);
+    const finish = vi.spyOn(ProjectLoader.prototype, 'finish').mockImplementation(() => {
+      throw new Error('The page has ended');
+    });
+    for (let start = 0; start < 3; start++) await expect(load(files, { note })).rejects.toThrow();
+    finish.mockRestore();
+    const { result, notices } = await load(files, { note });
+    expect([result.ok, notices]).toEqual([
+      true,
+      [{ name, isTaken: false, problem: { code: 'left-out' } }],
+    ]);
+  });
+
+  it('M01-03d counts on if the project does not open for another reason', async () => {
+    const { files, names } = await create(['Eins', 'Zwei']);
+    const note = paper();
+    const end = async (): Promise<void> => {
+      const take = vi.spyOn(ProjectLoader.prototype, 'take').mockImplementation(() => {
+        throw new Error('The page has ended');
+      });
+      await expect(load(files, { note })).rejects.toThrow();
+      take.mockRestore();
+    };
+    await end();
+    await end();
+    const device: AppOptions['device'] = ({ step }) =>
+      step === 'list' ? { error: { code: 'denied' } } : undefined;
+    expect((await load(files, { note, device })).result).toMatchObject({
+      error: { code: 'denied' },
+    });
+    await end();
+    expect((await load(files, { note })).notices).toContainEqual({
+      name: at(names, 0),
+      isTaken: false,
+      problem: { code: 'left-out' },
+    });
+
+    // And begins anew once it has opened.
+    const another = paper();
+    another.write(JSON.stringify({ current: null, ends: { [at(names, 0)]: 2 } }));
+    expect((await load(files, { note: another })).notices).toEqual([]);
+    expect(another.text).toBeNull();
+  });
+
+  it('M01-03d says so if Loro cannot even make a document any more', async () => {
+    const { files } = await create(['Eins']);
+    vi.spyOn(ProjectLoader.prototype, 'covers').mockImplementation(() => {
+      throw trap('memory access out of bounds');
+    });
+    const error = { code: 'broken', isLoroBroken: true };
+    expect(await load(files)).toEqual({ result: { ok: false, error }, notices: [] });
+    const mistake = new Error('A mistake of ours');
+    vi.spyOn(ProjectLoader.prototype, 'covers').mockImplementation(() => {
+      throw mistake;
+    });
+    await expect(load(files)).rejects.toThrow(mistake);
+  });
+
+  it.each(['the page ends', 'Loro has to start again'])(
+    'M01-03d is not touched any more when %s over it again and again',
+    async (what) => {
+      const { files, names } = await create(['Eins', 'Zwei']);
+      const note = paper();
+      const open = (): ReturnType<typeof load> => load(files, { note });
+      if (what === 'the page ends') {
+        // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its loader
+        const { take } = ProjectLoader.prototype;
+        const last = String(must(await readDataFile(storageOn(files), at(names, 1))).payload);
+        vi.spyOn(ProjectLoader.prototype, 'take').mockImplementation(function (
+          this: ProjectLoader,
+          payload,
+        ) {
+          if (String(payload) === last) throw new Error('The page has ended');
+          return take.call(this, payload);
+        });
+        for (let start = 0; start < 3; start++) await expect(open()).rejects.toThrow();
+      } else {
+        await breaking(files, [at(names, 1)], 'memory access out of bounds');
+        for (let start = 0; start < 3; start++) expect((await open()).result.ok).toBe(false);
+      }
+      for (let start = 0; start < 2; start++) {
+        const { result, notices } = await open();
+        expect(readOutline(must(result)).sections).toHaveLength(1);
+        const problem = { code: 'left-out' };
+        expect(notices).toEqual([{ name: at(names, 1), isTaken: false, problem }]);
+      }
+      vi.restoreAllMocks();
+      new Precaution(note).forget();
+      expect(readOutline(must((await open()).result)).sections).toHaveLength(2);
+      expect(note.text).toBeNull();
+    },
+  );
+});
+
+describe('M01-03d a snapshot whose state is not what its history says', () => {
+  const name: DataFileName = `snapshots/${DEVICE_ID}-1.loro`;
+  /** With the state of another document, as somebody would forge it who knows Loro. */
+  async function forge(app: App, state: Uint8Array): Promise<void> {
+    const { doc } = app.device;
+    const payload = new Uint8Array(withStateOf(doc.export({ mode: 'snapshot' }), state));
+    const versions = must(versionsIn(payload));
+    const file = { kind: 'snapshot', peer: '1', counter: 0, versions, payload } as const;
+    must(await writeDataFile(app.project, name, file));
+  }
+
+  it('does not keep the project from being opened', async () => {
+    const { app, files } = await create(['Eins']);
+    const { doc } = app.device;
+    await forge(app, doc.forkAt([]).export({ mode: 'snapshot' }));
+    const problem = { code: 'other-state' };
+    expect(await titlesIn(files)).toEqual([['Eins'], [{ name, isTaken: true, problem }]]);
+  });
+
+  it('is not believed where others can write into the folder', async () => {
+    const { app, files } = await create(['Eins']);
+    const other = await create(['Untergeschoben'], { seed: 2 });
+    await forge(app, other.app.device.doc.export({ mode: 'snapshot' }));
+    const titles = async (isFromHistory: boolean): Promise<readonly string[]> => {
+      const { result } = await load(files, { isFromHistory });
+      return readOutline(must(result)).sections.map(({ title }) => title);
+    };
+    // On the device alone nobody but the app writes, and its checksum finds damage.
+    expect(await titles(false)).toEqual(['Untergeschoben']);
+    expect(await titles(true)).toEqual(['Eins']);
   });
 });

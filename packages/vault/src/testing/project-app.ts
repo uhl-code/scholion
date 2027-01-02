@@ -5,7 +5,9 @@ import { Device, FakeClock, must, seededEnvironment } from '@scholion/core/testi
 import type { ProjectStorage } from '../data-file.ts';
 import { type FileNotice, loadProject } from '../load-project.ts';
 import { createMemoryFS, type MemoryFile, type MemoryFSOptions } from '../memory.ts';
+import { type Note, Precaution } from '../precaution.ts';
 import { ProjectWriter, type SaveState } from '../save-project.ts';
+import { paper } from './paper.ts';
 
 export const DEVICE_ID = 'dev-0000test';
 export const FOLDER = 'projects/prj-0000test';
@@ -18,6 +20,9 @@ export interface AppOptions {
   readonly deviceId?: string;
   readonly device?: MemoryFSOptions['device'];
   readonly encryption?: ProjectStorage['encryption'];
+  readonly isFromHistory?: boolean;
+  /** What the last start has left. */
+  readonly note?: Note;
 }
 
 /** What is in `files`, as the app sees it after a start. */
@@ -92,11 +97,18 @@ export class App {
 
 export function load(
   files: StoredFiles,
-  { seed = 1, ...options }: Omit<AppOptions, 'files' | 'deviceId'> = {},
+  {
+    seed = 1,
+    isFromHistory = false,
+    note = paper(),
+    ...options
+  }: Omit<AppOptions, 'files' | 'deviceId'> = {},
 ): ReturnType<typeof loadProject> {
   return loadProject({
     project: storageOn(files, options),
     environment: seededEnvironment(seed),
+    isFromHistory,
+    precaution: new Precaution(note),
     breathe: () => undefined,
   });
 }

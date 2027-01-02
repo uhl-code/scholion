@@ -20,7 +20,13 @@ export type Ended =
    * Another device has brought the project into a format that this version does not know. Its
    * changes are in the document already.
    */
-  | { readonly code: 'newer-format'; readonly formatVersion: number };
+  | { readonly code: 'newer-format'; readonly formatVersion: number }
+  /**
+   * Somebody else writes under the ID of this session. Two changes with the same number would be one
+   * to Loro, and other devices would keep only the one that reaches them first. Opening the
+   * project again gives the session a new ID.
+   */
+  | { readonly code: 'taken-peer' };
 
 /**
  * What an error says about Loro: nothing if it is one that Loro throws on purpose, or a mistake of

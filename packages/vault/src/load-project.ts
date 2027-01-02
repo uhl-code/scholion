@@ -4,10 +4,12 @@
 import type { Environment, Result } from '@scholion/core';
 import {
   type Broken,
+  brokenBy,
   type OpenFailure,
   type ProjectDocument,
   ProjectLoader,
   type TakeFailure,
+  type Unreadable,
   type Versions,
   versionsIn,
 } from '@scholion/core/document';
@@ -20,6 +22,7 @@ import {
 } from './data-file.ts';
 import { isDataFile, readUpdateName, type UpdateName } from './file-names.ts';
 import { inFolder } from './paths.ts';
+import type { Precaution } from './precaution.ts';
 import type { StorageEntry, StorageError } from './storage.ts';
 
 /** Something is wrong with a file or a folder. It stays as it is. */
@@ -35,8 +38,12 @@ export interface FileNotice {
     | { readonly code: 'renamed' }
     /** Its record says something else than Loro's bytes behind it, or it is not of one session. */
     | { readonly code: 'other-record' }
+    /** A snapshot whose state cannot be read, or is no project: its history was taken instead. */
+    | { readonly code: 'other-state' }
     /** It builds on changes that are in none of the files, or only in one that was left out. */
-    | { readonly code: 'waits' };
+    | { readonly code: 'waits' }
+    /** The page has ended over it several times in a row, so it is not touched any more. */
+    | { readonly code: 'left-out' };
 }
 
 export type LoadFailure =
@@ -53,6 +60,8 @@ export type LoadFailure =
   | { readonly code: 'nothing-readable' }
   /** Loro fails whatever it is given: the page has to start again first. */
   | Broken
+  /** The state of a snapshot, and its history as well. */
+  | Unreadable
   | OpenFailure;
 
 type DataFolder = 'sync' | 'snapshots';
@@ -60,6 +69,13 @@ type DataFolder = 'sync' | 'snapshots';
 export interface LoadOptions {
   readonly project: ProjectStorage;
   readonly environment: Pick<Environment, 'randomBytes'>;
+  /**
+   * Whether to believe no snapshot what it says about the state of the project: where others can
+   * write into the folder, and when Loro has failed over the project while it was open. It takes
+   * far longer (docs/tech/storage-sync.md#files-over-which-loro-fails).
+   */
+  readonly isFromHistory: boolean;
+  readonly precaution: Precaution;
   /** Called between two files: gives way to the browser when it is time. */
   readonly breathe: () => Promise<void> | undefined;
 }
@@ -70,28 +86,50 @@ export interface Loading {
 }
 
 /** More files than this that break Loro one after the other: then it is not the files. */
-const MAX_BREAKING = 3;
+const MAX_BREAKING = 20;
 
 export async function loadProject(options: LoadOptions): Promise<Loading> {
-  /** Those that broke Loro, each with a document of its own. */
+  const loading = await loadInRuns(options).catch((error: unknown): Loading => {
+    // Not even an empty document can be made, or Loro fails where it only says what it has.
+    const broken = brokenBy(error);
+    if (broken === undefined) throw error;
+    return { result: failure(broken), notices: [] };
+  });
+  const { result } = loading;
+  if (result.ok) options.precaution.isOver();
+  // If Loro itself is broken the page ends now, over the file that is noted.
+  else if (result.error.code !== 'broken' || !result.error.isLoroBroken) options.precaution.rests();
+  return loading;
+}
+
+async function loadInRuns(options: LoadOptions): Promise<Loading> {
+  /** Those without which the others were tried again, each time in a new document. */
   const breaking = new Map<DataFileName, FileNotice>();
+  let { isFromHistory } = options;
+  /** The snapshot whose state was no good. */
+  let doubted: DataFileName | undefined;
   let isSecondLook = false;
   for (;;) {
     const listed = await listFiles(options);
     if (!listed.ok) return { result: listed, notices: [...breaking.values()] };
-    const run = new LoadingRun(options, listed.value, breaking);
+    const run = new LoadingRun({ ...options, isFromHistory }, listed.value, breaking);
     const result = await run.load();
     const { culprit } = run;
-    if (culprit === undefined && run.hasMissed && !isSecondLook) {
+    const isLoroBroken = culprit?.problem.code === 'broken' && culprit.problem.isLoroBroken;
+    if (!isLoroBroken && !isFromHistory && run.failedState !== undefined) {
+      isFromHistory = true;
+      doubted = run.failedState;
+    } else if (culprit === undefined && run.hasMissed && !isSecondLook) {
       // Another program has moved or replaced a file since the folder was listed.
       isSecondLook = true;
-    } else if (
-      culprit === undefined ||
-      culprit.problem.isLoroBroken ||
-      breaking.size >= MAX_BREAKING
-    ) {
-      const notices = [...breaking.values(), ...run.notices.values()];
-      return { result, notices: culprit === undefined ? notices : [...notices, culprit] };
+    } else if (culprit === undefined || isLoroBroken || breaking.size >= MAX_BREAKING) {
+      if (culprit !== undefined) run.notices.set(culprit.name, culprit);
+      const isKnown = (name: DataFileName): boolean => breaking.has(name) || run.notices.has(name);
+      if (result.ok && doubted !== undefined && !isKnown(doubted)) {
+        const problem = { code: 'other-state' } as const;
+        run.notices.set(doubted, { name: doubted, isTaken: true, problem });
+      }
+      return { result, notices: [...breaking.values(), ...run.notices.values()] };
     } else breaking.set(culprit.name, culprit);
   }
 }
@@ -106,9 +144,10 @@ interface Files {
   readonly closed: readonly FileNotice[];
 }
 
+/** Without it everything else may open. */
 interface Culprit extends FileNotice {
   readonly name: DataFileName;
-  readonly problem: Broken;
+  readonly problem: Broken | Unreadable;
 }
 
 /** What is known of a file that was read. */
@@ -126,8 +165,9 @@ class LoadingRun {
   hasMissed = false;
   culprit: Culprit | undefined;
   #isEncrypted = false;
-  /** The snapshot that everything else was added to. */
+  /** The snapshot that everything else was added to: its state is where the document began. */
   #base: DataFileName | undefined;
+  #hasFailed = false;
   readonly #options: LoadOptions;
   readonly #files: Files;
   readonly #leftOut: ReadonlyMap<DataFileName, unknown>;
@@ -139,7 +179,7 @@ class LoadingRun {
     this.#options = options;
     this.#files = files;
     this.#leftOut = leftOut;
-    this.#loader = new ProjectLoader(options.environment);
+    this.#loader = new ProjectLoader(options);
     for (const notice of files.closed) this.notices.set(notice.name, notice);
     this.hasMissed = files.closed.some(({ problem }) => problem.code === 'not-found');
   }
@@ -159,11 +199,21 @@ class LoadingRun {
     for (const [name, versions] of this.#taken) {
       if (!this.#loader.covers(versions)) this.#notice(name, { code: 'waits' });
     }
+    if (this.#base !== undefined) this.#options.precaution.begins(this.#base);
     const opened = this.#loader.finish();
-    if (!opened.ok && opened.error.code === 'broken' && this.#base !== undefined) {
-      this.#refuse(this.#base, opened.error);
+    if (!opened.ok && this.#base !== undefined) {
+      this.#hasFailed = true;
+      const { error: problem } = opened;
+      if (problem.code === 'broken' || problem.code === 'unreadable') {
+        this.culprit = { name: this.#base, isTaken: false, problem };
+      }
     }
     return opened;
+  }
+
+  /** The snapshot with which the project did not open, if it may be its state. */
+  get failedState(): DataFileName | undefined {
+    return this.#hasFailed ? this.#base : undefined;
   }
 
   get #isNothingThere(): boolean {
@@ -218,6 +268,11 @@ class LoadingRun {
   /** Nothing if it cannot be read, or if nothing more is to be read at all. */
   async #read(name: DataFileName): Promise<Content | undefined> {
     if (this.#isOver || this.#leftOut.has(name)) return undefined;
+    if (this.#options.precaution.isLeftOut(name)) {
+      this.#notice(name, { code: 'left-out' });
+      return undefined;
+    }
+    this.#options.precaution.begins(name);
     const file = await readDataFile(this.#options.project, name);
     if (!file.ok) {
       this.#refuse(name, file.error);
@@ -240,10 +295,17 @@ class LoadingRun {
 
   async #take({ name, versions, payload }: Content): Promise<void> {
     if (this.#isOver) return;
+    this.#options.precaution.begins(name);
     const taken = this.#loader.take(payload);
     if (taken.ok) this.#taken.set(name, versions);
-    else this.#refuse(name, taken.error);
-    await this.#options.breathe();
+    else {
+      this.#refuse(name, taken.error);
+      if (name === this.#base) this.#hasFailed = true;
+    }
+    const pause = this.#options.breathe();
+    if (pause === undefined) return;
+    this.#options.precaution.rests();
+    await pause;
   }
 
   #refuse(name: DataFileName, problem: DataFileError | TakeFailure): void {

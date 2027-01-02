@@ -47,7 +47,6 @@ function newDocument({ randomBytes }: Pick<Environment, 'randomBytes'>): LoroDoc
   const doc = new LoroDoc();
   doc.setPeerId(newPeer(randomBytes));
   configureMarks(doc);
-  configureTrees(doc);
   return doc;
 }
 
@@ -62,6 +61,7 @@ export function createProject(
   environment: Environment,
 ): LoroDoc {
   const doc = newDocument(environment);
+  configureTrees(doc);
   writeMeta(doc, {
     formatVersion: FORMAT_VERSION,
     projectId: createId('prj', environment, () => false),
@@ -84,24 +84,43 @@ export type ProjectDocument = LoroDoc;
 /** How many operations of each session there are, by its peer ID. */
 export type Versions = ReadonlyMap<string, number>;
 
+/** What Loro makes of bytes from outside: it throws over those that it cannot read. */
+function attempt<Value>(work: () => Value): Result<Value, Unreadable | Broken> {
+  try {
+    return success(work());
+  } catch (error) {
+    return failure(brokenBy(error) ?? { code: 'unreadable' });
+  }
+}
+
 /**
  * Up to which operation of each session these bytes go, by what Loro wrote at their beginning.
  * Nothing is unpacked for that, and nothing but the beginning is checked.
  */
-export function versionsIn(payload: Uint8Array): Result<Versions, Unreadable | Broken> {
-  try {
-    return success(decodeImportBlobMeta(payload, false).partialEndVersionVector.toJSON());
-  } catch (error) {
-    return failure(brokenBy(error) ?? { code: 'unreadable' });
-  }
+export const versionsIn = (payload: Uint8Array): Result<Versions, Unreadable | Broken> =>
+  attempt(() => decodeImportBlobMeta(payload, false).partialEndVersionVector.toJSON());
+
+/** The document is of no use any more, Loro is. */
+const SPOILT = { code: 'broken', isLoroBroken: false } as const;
+
+export interface LoaderOptions {
+  readonly environment: Pick<Environment, 'randomBytes'>;
+  /**
+   * A snapshot says twice what the project is like: in its history, and as its state at the end,
+   * which Loro takes as it stands. From the history alone it takes far longer, but then a snapshot
+   * can say nothing else than what its changes lead to.
+   */
+  readonly isFromHistory?: boolean;
 }
 
 /** A stored project on its way into a document, one file after the other, in any order. */
 export class ProjectLoader {
   readonly #doc: LoroDoc;
 
-  constructor(environment: Pick<Environment, 'randomBytes'>) {
+  constructor({ environment, isFromHistory = false }: LoaderOptions) {
     this.#doc = newDocument(environment);
+    // While a document is detached, Loro takes in changes and leaves out the state they come with.
+    if (isFromHistory) this.#doc.detach();
   }
 
   /**
@@ -109,15 +128,22 @@ export class ProjectLoader {
    * place: the rest waits for changes that it builds on. After `broken` this loader is of no use.
    */
   take(payload: Uint8Array): Result<{ readonly isComplete: boolean }, TakeFailure> {
-    try {
-      // Nothing of ours writes a file without the changes before it (docs/tech/versioning.md).
-      if (decodeImportBlobMeta(payload, false).mode === 'shallow-snapshot') {
-        return failure({ code: 'incomplete' });
-      }
-      return success({ isComplete: this.#doc.import(payload).pending === null });
-    } catch (error) {
-      return failure(brokenBy(error) ?? { code: 'unreadable' });
+    const mode = attempt(() => decodeImportBlobMeta(payload, false).mode);
+    if (!mode.ok) return mode;
+    // Nothing of ours writes a file without the changes before it (docs/tech/versioning.md).
+    if (mode.value === 'shallow-snapshot') return failure({ code: 'incomplete' });
+    const taken = attempt(() => this.#doc.import(payload).pending === null);
+    if (!taken.ok) return taken;
+    // Once there is a history, Loro believes no state any more that comes with others. And what it
+    // cannot carry out shows here, where everybody knows whose it is.
+    if (this.#doc.isDetached() && this.#doc.opCount() > 0) {
+      const latest = attempt(() => {
+        this.#doc.checkoutToLatest();
+      });
+      // It is in the document now, and will not go away.
+      if (!latest.ok) return latest.error.code === 'broken' ? latest : failure(SPOILT);
     }
+    return success({ isComplete: taken.value });
   }
 
   /** Whether all these operations are in the document: by what Loro says, not by any record. */
@@ -126,17 +152,20 @@ export class ProjectLoader {
     return [...versions].every(([peer, count]) => (there.get(peer as PeerID) ?? 0) >= count);
   }
 
-  /** The document, if what was taken in makes a project that this version can write in. */
-  finish(): Result<LoroDoc, OpenFailure | Broken> {
-    let formatVersion: number | null;
-    try {
-      // Loro unpacks what a snapshot says about the present only now, so it can still fail over it.
-      ({ formatVersion } = readMeta(this.#doc).value);
-    } catch (error) {
-      const broken = brokenBy(error);
-      if (broken === undefined) throw error;
-      return failure(broken);
-    }
+  /**
+   * The document, if what was taken in makes a project that this version can write in. `unreadable`
+   * is the state of a snapshot.
+   */
+  finish(): Result<LoroDoc, OpenFailure | Unreadable | Broken> {
+    const whole = attempt(() => {
+      // Loro unpacks a state only when it is read. Read part by part, a forged one makes it panic;
+      // read as a whole, it only says so (docs/decisions/0003-crdt-loro.md).
+      this.#doc.toJSON();
+      // Not before: Loro panics over a forged state if its trees have been asked for already.
+      configureTrees(this.#doc);
+    });
+    if (!whole.ok) return whole;
+    const { formatVersion } = readMeta(this.#doc).value;
     if (formatVersion === null) return failure({ code: 'unknown-format' });
     return formatVersion > FORMAT_VERSION
       ? failure({ code: 'newer-format', formatVersion })
@@ -149,7 +178,7 @@ export function openProject(
   bytes: Uint8Array,
   environment: Pick<Environment, 'randomBytes'>,
 ): Result<LoroDoc, OpenFailure | TakeFailure> {
-  const loader = new ProjectLoader(environment);
+  const loader = new ProjectLoader({ environment });
   const taken = loader.take(bytes);
   if (!taken.ok) return taken;
   return taken.value.isComplete ? loader.finish() : failure({ code: 'incomplete' });

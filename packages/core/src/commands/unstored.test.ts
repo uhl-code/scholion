@@ -24,7 +24,7 @@ function start(
 
 /** What a document is that has taken in these pieces alone. */
 function load(batches: readonly Batch[]): unknown {
-  const loader = new ProjectLoader(seededEnvironment(3));
+  const loader = new ProjectLoader({ environment: seededEnvironment(3) });
   for (const { payload } of batches) must(loader.take(payload));
   return must(loader.finish()).toJSON();
 }

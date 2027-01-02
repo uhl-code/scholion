@@ -3,7 +3,7 @@
 import type { ContainerID, LoroDoc } from 'loro-crdt';
 import { type Identity, identityOf, keepIdentity } from '../document/meta.ts';
 import { rescueStranded } from '../document/outline-changes.ts';
-import type { Unreadable } from '../document/project.ts';
+import { type Unreadable, versionsIn } from '../document/project.ts';
 import { blockIds } from '../document/sketch-nodes.ts';
 import { dropMarks, tidyTrash } from '../document/trash.ts';
 import { outlineTree, sketchTree } from '../document/trees.ts';
@@ -219,6 +219,16 @@ export class CommandLayer {
   #receive(update: Uint8Array): Result<{ readonly isComplete: boolean }, Unreadable | Ended> {
     const { doc } = this.#work;
     this.#expectNothingPending();
+    const versions = versionsIn(update);
+    if (!versions.ok) {
+      if (versions.error.code === 'broken') this.#ended = versions.error;
+      return versions;
+    }
+    const mine = doc.oplogVersion().get(doc.peerIdStr) ?? 0;
+    if ((versions.value.get(doc.peerIdStr) ?? 0) > mine) {
+      this.#ended = { code: 'taken-peer' };
+      return failure(this.#ended);
+    }
     let status: ReturnType<LoroDoc['import']>;
     try {
       status = doc.import(update);
