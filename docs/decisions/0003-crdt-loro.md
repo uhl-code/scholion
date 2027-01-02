@@ -105,7 +105,7 @@ In `packages/core` since 2027-01-02. All tests of the spikes ran once more with 
 
 **Found while checking what another device may write:**
 
-- **A value nested too deeply breaks the whole WebAssembly instance, not only its document.** Lists in lists work to a depth of 9,300. At 9,600 the stack of the WebAssembly overflows (`memory access out of bounds`), and after that not even a new, empty document can be made. So reopening the document in the same instance, which is right after a panic (M00-11f), does not help here: M01-02b starts Loro anew. Writing such a value already fails in Loro, so only a forged file can hold one; M01-03 tests that.
+- **A value nested too deeply breaks the whole WebAssembly instance, not only its document.** Lists in lists work to a depth of 9,300. At 9,600 the stack of the WebAssembly overflows (`memory access out of bounds`), and after that not even a new, empty document can be made. So reopening the document in the same instance, which is right after a panic (M00-11f), does not help here. Nor can the module be initialised a second time: `initSync` and the default export of `loro-crdt/web` return at once when it was loaded before. So the page, or the worker, has to load anew (M01-02b). Writing such a value already fails in Loro, so only a forged file can hold one; M01-03 tests that.
 - **Loro's own checksum leaves twelve bytes out,** the empty ones at the start of every export. Any other changed bit is refused (property); the data files have a checksum of their own over everything ([storage-sync.md](../tech/storage-sync.md#canonical-data-files)).
 - Taking a field out of a map that does not have it writes a change all the same, so `packages/core` looks first.
 

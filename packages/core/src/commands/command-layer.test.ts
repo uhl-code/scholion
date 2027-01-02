@@ -62,6 +62,21 @@ class Session {
   }
 }
 
+/** Every way to write is refused, and nothing is written. */
+function expectEnded({ doc, layer }: Session, error: object): void {
+  const before = doc.opCount();
+  const refusal = { ok: false, error };
+  expect(layer.ended).toEqual(error);
+  expect([layer.canUndo, layer.canRedo]).toEqual([false, false]);
+  expect(layer.run(renameProject, { title: 'X' })).toEqual(refusal);
+  const edit = { at: 0, remove: '', insert: 'x' };
+  expect(layer.run(editBriefText, { field: 'question', edit }, { typing: {} })).toEqual(refusal);
+  expect(layer.undo()).toEqual({ kind: 'refused', error });
+  expect(layer.redo()).toEqual({ kind: 'refused', error });
+  expect(layer.receive(new Uint8Array())).toEqual(refusal);
+  expect(doc.opCount()).toBe(before);
+}
+
 const start = (): Session =>
   new Session(createProject({ title: 'T', contentLang: 'de' }, seededEnvironment(1)), 2);
 
@@ -585,5 +600,25 @@ describe('what other devices wrote', () => {
     });
     expect(readMeta(a.doc).value.formatVersion).toBe(2);
     expect(a.doc.opCount()).toBe(before + 1);
+  });
+
+  it('M01-02b lets nobody write any more once a later version has changed the format', () => {
+    const a = start();
+    const b = other(a);
+    a.type('ab');
+    a.type('cd', 0);
+    a.layer.undo();
+    b.doc.getMap('meta').set('formatVersion', 2);
+    b.doc.commit();
+    a.layer.receive(b.doc.export({ mode: 'snapshot' }));
+    const error = { code: 'newer-format', formatVersion: 2 };
+    expectEnded(a, error);
+    // Nor in a layer that somebody makes for the document as it is now.
+    const later = new CommandLayer(a.doc, seededEnvironment(5));
+    opened.push(later);
+    const before = a.doc.opCount();
+    expect(later.ended).toEqual(error);
+    expect(later.run(renameProject, { title: 'X' })).toEqual({ ok: false, error });
+    expect(a.doc.opCount()).toBe(before);
   });
 });

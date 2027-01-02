@@ -11,7 +11,9 @@ import { failure, type Result, success } from '../result.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
 import type { Caller, Command, Source, Work } from './command.ts';
 import { goesOn, stepAfter, type Typing, type TypingStep } from './typing.ts';
-import { SYSTEM, type UndoResult, UndoStack } from './undo-stack.ts';
+import type { Companion } from './companion.ts';
+import { brokenBy, type Ended } from './ended.ts';
+import { type Performed, SYSTEM, UndoStack } from './undo-stack.ts';
 
 export type Call = {
   /** Given for what the author typed: it goes on with the typing step before, if it can. */
@@ -36,23 +38,26 @@ export type CallFailure =
       readonly issues: readonly { readonly path: string; readonly message: string }[];
     };
 
-export type ReceiveFailure =
-  /** Bytes that are no changes of a Loro document. */
-  | { readonly code: 'unreadable' }
-  /**
-   * Another device has brought the project into a format that this version does not know. Its
-   * changes are in the document now, and nothing more may be written there.
-   */
-  | { readonly code: 'newer-format'; readonly formatVersion: number };
+/** Bytes that are no changes of a Loro document. */
+export interface Unreadable {
+  readonly code: 'unreadable';
+}
+
+export type UndoResult =
+  | { readonly kind: 'undone' | 'redone'; readonly command: string }
+  | { readonly kind: 'nothing' }
+  | { readonly kind: 'refused'; readonly error: Ended };
 
 export class CommandLayer {
   readonly #work: Work;
   readonly #undo: UndoStack;
   readonly #identity: Identity;
+  readonly #companion: Companion | undefined;
   #typing: TypingStep | undefined;
+  #ended: Ended | undefined;
 
   /** The layer is the only one that writes to the document from now on. */
-  constructor(doc: LoroDoc, environment: Environment) {
+  constructor(doc: LoroDoc, environment: Environment, companion?: Companion) {
     let taken: Set<string> | undefined;
     const takeBlockId = (id: string): boolean => {
       // Every block is looked at, once: the IDs that come from other devices later are not among
@@ -65,26 +70,62 @@ export class CommandLayer {
     this.#work = { doc, environment, takeBlockId };
     this.#undo = new UndoStack(doc);
     this.#identity = identityOf(doc);
-    this.#rescue();
-    this.#commit(`${SYSTEM}outline.tidyTrash`, undefined, () => {
-      tidyTrash(doc, environment.now());
-      return success(null);
+    this.#companion = companion;
+    this.#unlessEnded(() => {
+      if (this.#isNewer()) return success(null);
+      this.#rescue();
+      return this.#commit(`${SYSTEM}outline.tidyTrash`, undefined, () => {
+        tidyTrash(doc, environment.now());
+        return success(null);
+      });
     });
+  }
+
+  /**
+   * Set once nothing is written here any more: every call is refused with it. The document, if it
+   * is broken, is not touched again either, not even to free it, which would fail as well.
+   */
+  get ended(): Ended | undefined {
+    return this.#ended;
   }
 
   /** Whether there are steps, though `undo` may still find that none of them has any effect left. */
   get canUndo(): boolean {
-    return this.#undo.canUndo;
+    return this.#has('undo');
   }
 
   get canRedo(): boolean {
-    return this.#undo.canRedo;
+    return this.#has('redo');
+  }
+
+  #has(kind: 'undo' | 'redo'): boolean {
+    const result = this.#unlessEnded(() => success(this.#undo.has(kind)));
+    return result.ok && result.value;
+  }
+
+  /**
+   * For whoever reads the document outside a command and meets an error there: says whether that was
+   * a trap in Loro, and then ends the project like one met in here.
+   */
+  failed(error: unknown): Ended | undefined {
+    const broken = brokenBy(error);
+    // What is met later is only what the first one left behind.
+    if (broken !== undefined && !this.#isBroken) this.#ended = broken;
+    return broken && this.#ended;
   }
 
   run<Args, Value, Failure, Prepared>(
     command: Command<Args, Value, Failure, Prepared>,
     args: NoInfer<Args>,
-    { caller = 'ui', source = 'ui', typing }: Call = {},
+    call: Call = {},
+  ): Result<Value, Failure | CallFailure | Ended> {
+    return this.#unlessEnded(() => this.#run(command, args, call));
+  }
+
+  #run<Args, Value, Failure, Prepared>(
+    command: Command<Args, Value, Failure, Prepared>,
+    args: Args,
+    { caller = 'ui', source = 'ui', typing }: Call,
   ): Result<Value, Failure | CallFailure> {
     const { name } = command;
     if (!command.callers.includes(caller)) {
@@ -119,7 +160,7 @@ export class CommandLayer {
       goesOn(this.#typing, typed, typing ?? {}, time);
     if (!isMore) {
       this.#endTyping();
-      this.#undo.open();
+      this.#undo.open(this.#companion?.pack({ kind: 'command', command: name, args: parsed.data }));
     }
     let isDone = false;
     try {
@@ -147,31 +188,52 @@ export class CommandLayer {
 
   #perform(kind: 'undo' | 'redo'): UndoResult {
     const { doc } = this.#work;
-    this.#expectNothingPending();
-    this.#endTyping();
     const count = (): number => doc.version().get(doc.peerIdStr) ?? 0;
-    const start = count();
-    const result = this.#undo.perform(kind);
-    this.#rescue(changedIn(doc, new Map([[doc.peerIdStr, { start, end: count() }]])));
-    return result;
+    const result = this.#unlessEnded((): Result<Performed | undefined, never> => {
+      this.#expectNothingPending();
+      this.#endTyping();
+      const start = count();
+      let step: Performed | undefined;
+      do {
+        const top = this.#undo.top(kind);
+        step = this.#undo.perform(kind, top && this.#companion?.pack({ kind, ...top }));
+        const { luggage } = step ?? {};
+        if (luggage === undefined) continue;
+        this.#commit(`${SYSTEM}undo.unpack`, undefined, () =>
+          success(this.#companion?.unpack(luggage)),
+        );
+      } while (step?.isVisible === false);
+      this.#rescue(changedIn(doc, new Map([[doc.peerIdStr, { start, end: count() }]])));
+      return success(step);
+    });
+    if (!result.ok) return { kind: 'refused', error: result.error };
+    if (result.value === undefined) return { kind: 'nothing' };
+    return { kind: kind === 'undo' ? 'undone' : 'redone', command: result.value.command };
   }
 
-  /** Takes in what other devices wrote. Whether anything was new, or still waits for the rest. */
-  receive(update: Uint8Array): Result<{ readonly isComplete: boolean }, ReceiveFailure> {
+  /**
+   * Takes in what other devices wrote. Whether anything was new, or still waits for the rest. If
+   * this ends the project as `broken`, these bytes may be to blame: whether they are, a new document
+   * shows, which they break as well.
+   */
+  receive(update: Uint8Array): Result<{ readonly isComplete: boolean }, Unreadable | Ended> {
+    return this.#unlessEnded(() => this.#receive(update));
+  }
+
+  #receive(update: Uint8Array): Result<{ readonly isComplete: boolean }, Unreadable | Ended> {
     const { doc } = this.#work;
     this.#expectNothingPending();
     let status: ReturnType<LoroDoc['import']>;
     try {
       status = doc.import(update);
-    } catch {
+    } catch (error) {
+      if (brokenBy(error) !== undefined) throw error;
       return failure({ code: 'unreadable' });
     }
     const changed = changedIn(doc, status.success);
     if (this.#typing !== undefined && changed.has(this.#typing.text)) this.#endTyping();
-    const { formatVersion } = identityOf(doc);
-    if (formatVersion !== null && formatVersion > FORMAT_VERSION) {
-      return failure({ code: 'newer-format', formatVersion });
-    }
+    const newer = this.#isNewer();
+    if (newer !== undefined) return failure(newer);
     this.#commit(`${SYSTEM}project.keepIdentity`, undefined, () => {
       keepIdentity(doc, this.#identity);
       return success(null);
@@ -182,13 +244,53 @@ export class CommandLayer {
 
   /** Forgets every step and lets go of Loro's memory; the document stays, but the layer is done. */
   free(): void {
-    this.#endTyping();
-    this.#undo.free();
+    if (this.#isBroken) return;
+    try {
+      this.#endTyping();
+      this.#undo.free();
+    } catch (error) {
+      if (this.failed(error) === undefined) throw error;
+    }
+  }
+
+  get #isBroken(): boolean {
+    return this.#ended?.code === 'broken';
   }
 
   #endTyping(): void {
     this.#typing = undefined;
-    this.#undo.close();
+    if (!this.#isBroken) this.#undo.close();
+  }
+
+  /** Every call from outside goes through here. */
+  #unlessEnded<Value, Failure>(work: () => Result<Value, Failure>): Result<Value, Failure | Ended> {
+    if (this.#ended !== undefined) return failure(this.#ended);
+    try {
+      return work();
+    } catch (error) {
+      const ended = this.failed(error);
+      if (ended === undefined) throw error;
+      return failure(ended);
+    }
+  }
+
+  /** Notes a trap at once, before anything that runs on the way out touches the document again. */
+  #watched<Value>(work: () => Value): Value {
+    try {
+      return work();
+    } catch (error) {
+      this.failed(error);
+      throw error;
+    }
+  }
+
+  /** Ends the project for this version if its format is one of a later version. */
+  #isNewer(): Ended | undefined {
+    const { formatVersion } = identityOf(this.#work.doc);
+    if (formatVersion !== null && formatVersion > FORMAT_VERSION) {
+      this.#ended = { code: 'newer-format', formatVersion };
+    }
+    return this.#ended;
   }
 
   /**
@@ -223,6 +325,14 @@ export class CommandLayer {
     message: string | undefined,
     write: () => Result<Value, Failure>,
   ): Result<Value, Failure> {
+    return this.#watched(() => this.#write(origin, message, write));
+  }
+
+  #write<Value, Failure>(
+    origin: string,
+    message: string | undefined,
+    write: () => Result<Value, Failure>,
+  ): Result<Value, Failure> {
     const { doc } = this.#work;
     const before = doc.frontiers();
     const count = doc.opCount();
@@ -237,12 +347,15 @@ export class CommandLayer {
       doc.commit(options);
       return result;
     } catch (error) {
+      if (this.failed(error) !== undefined) throw error;
       // Nothing is left over for the next commit, neither what was written nor the origin.
-      if (doc.opCount() > count) this.#takeBack(before);
-      else doc.commit(options);
+      this.#watched(() => {
+        if (doc.opCount() > count) this.#takeBack(before);
+        else doc.commit(options);
+      });
       throw error;
     } finally {
-      stop();
+      if (!this.#isBroken) stop();
     }
   }
 
