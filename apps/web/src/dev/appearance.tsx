@@ -4,7 +4,7 @@ import { SegmentedControl } from '@scholion/ui';
 import { useEffect, useId, useState } from 'react';
 
 const THEMES = [
-  { value: 'system', label: 'System' },
+  { value: 'system', label: 'Automatic' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
   { value: 'reading-room', label: 'Reading room' },

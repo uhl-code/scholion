@@ -20,7 +20,7 @@ Domain vocabulary used in code, UI and documentation. Code uses the **code name*
 | `library` | Library | Bibliothek | Bibliothèque | All sources of a project. |
 | `excerpt` | Excerpt | Exzerpt | Extrait | Quote, paraphrase or note tied to a source and pinpoint. |
 | `locator` | Pinpoint | Fundstelle | Référence précise | Page, Rn., §, paragraph … within a source. |
-| `citation` | Citation | Zitat (Beleg) | Citation | Reference to one or more sources in text. |
+| `citation` | Citation | Zitat | Citation | Reference to one or more sources in text. |
 | `note` | Note | Notiz | Note | Atomic note (Zettel) with links. |
 | `debate` | Dispute | Meinungsstreit / Streitstand | Controverse | Question with positions, arguments and own view. |
 | `position` | Position | Ansicht | Position | One answer to a debate's question, with proponents. |
@@ -53,3 +53,24 @@ Domain vocabulary used in code, UI and documentation. Code uses the **code name*
 | `peek` | Peek | Vorschau | Aperçu | Preview card of a citation, reference, link, term or footnote. |
 | `snippet` | Text snippet | Textbaustein | Bloc de texte | Reusable phrase with placeholders, inserted with `;;`. |
 | `appearance` | Appearance | Darstellung | Apparence | Theme, text size, spacing, line length, font and density. |
+| `theme` | Theme | Farben | Couleurs | Automatic, Light, Dark, Reading room, High contrast (Automatisch, Hell, Dunkel, Lesesaal, Hoher Kontrast). |
+| `density` | Density | Abstände der Oberfläche | Densité | How close the rows of the interface stand: comfortable or compact. |
+| `saveAsFile` | Save as a file | Als Datei sichern | Enregistrer dans un fichier | Write a project, or a recovery key, into a file the user keeps. In German always "sichern"; "gespeichert" is what the app does by itself. |
+| `trash` | Trash | Papierkorb | Corbeille | Deleted sections of a project, or deleted projects, kept for 30 days. |
+
+The types of blocks (`blockType`), as the slash menu names them. `note` is another word here than above: a note to oneself in the sketch, no atomic note. `embed` and `ink` are not in the list, because they come with what they show (a dispute, a drawing). "Section" (Abschnitt: Neue Überschrift) stands in the menu, too, but is no block.
+
+| Code name | English UI | German UI | French UI | Description in the menu |
+|---|---|---|---|---|
+| `thought` | Thought | Gedanke | Idée | — |
+| `question` | Question | Frage | Question | What needs an answer |
+| `claim` | Claim | Behauptung | Thèse | What the work argues |
+| `pro` | Pro | Pro | Pour | Speaks for it |
+| `contra` | Contra | Contra | Contre | Speaks against it |
+| `evidence` | Evidence | Beleg | Preuve | Supports a statement |
+| `definition` | Definition | Definition | Définition | What a term means |
+| `example` | Example | Beispiel | Exemple | — |
+| `quote` | Quote | Wörtliches Zitat | Citation textuelle | — |
+| `formula` | Formula | Formel | Formule | — |
+| `todo` | To-do | Aufgabe | À faire | To tick off |
+| `note` | Note to self | Notiz an mich | Note pour soi | — |

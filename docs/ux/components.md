@@ -13,12 +13,22 @@ All interactive components are built on React Aria Components and styled only wi
 - Centre: the **view switcher** (segmented control, see Controls) — on phones replaced by the bottom navigation.
 - Right: **command field** — a quiet field "Search or run a command" with the keycap `Ctrl K` / `⌘ K` (width 240 px, collapses to an icon below 1100 px), the **appearance button** ("Aa"), the **save indicator**, and the inspector toggle.
 - While no project is open (first run), the bar holds the app mark (22 px) and the name at its start and the language choice at its end; index.html paints mark and name before the app has loaded, in the same places. The save indicator joins once something can be saved. When a newer version of the app waits, a quiet button "Update app" with the icon `circle-arrow-up` stands before the language choice (M00-07a, PLT-05). Where the bar has less than 35 rem for its content (a phone, or a larger window with large text) it is the icon alone, called "Update available", which opens a menu with "Update app": no finger ever sees what an icon is called, and a press by mistake must not reload the page. It takes free room, so nothing moves in English and German at the usual size of text; with larger text or longer words on a phone the bar may gain a line. A status that only screen readers meet says it once, also while a list or dialog is open. The word is "update", not "version", which in this app means the earlier state of a sentence ([glossary.md](../product/glossary.md)). In a window lower than 30 rem — a phone held sideways, or text at twice its size — the bar scrolls away with the page instead of covering most of it; elsewhere the page scrolls a focused element out from under it (`scroll-padding`). Where a long label does not fit beside the name — large text on a small phone — the controls take a line of their own.
+- **On phones** the bar holds, in this order: the button that opens the outline, the project title, the save indicator and the search, which opens the command palette. The title is no button there, and there is neither "Aa" nor "⋯": everything that is not writing stands under More in the bottom navigation. "Update app" takes a line of its own below the bar, as on the first-run page, until it is pressed. A view that is left by going back, such as the trash, has the back button and its name instead.
+
+### Project menu
+
+- The project title opens it, in the bar and at the top of the sidebar (on phones at the top of the outline). On desktop and tablet it is the way to all that More holds on phones.
+- Rename, save as a file, protect with a passphrase (in a protected project: "Lock" and "Passphrase and key…", which leads to a new passphrase, a new recovery key and taking the protection away); a line; the last two other projects and "All projects"; a line; settings. What else can be done with a whole project (duplicate, archive, delete) stands in the [project list](#project-list), where one sees what happens to it.
+
 - Focus mode hides the top bar; moving the pointer to the top edge or pressing Esc reveals it.
 
 ### Sidebar (outline)
 
-- Width 264 px, resizable (220–360), collapsible (Mod+Alt+B); overlay on tablets with a `scrim`.
-- Sections: project switcher row, outline tree, objects (disputes, derivations, boards), notes shortcut, inbox and parking lot with counts.
+- Width 264 px, resizable (220–360), collapsible (Mod+Alt+B).
+- **On tablets and phones it lies over the page**, with a `scrim`, 320 px wide or as wide as the window without 56 px, and the button at the start of the bar opens it. It has the edge `raised-border`, as every layer. A press on a section goes there and closes it, as do Esc and a press beside it. Titles take a second line there, because a finger gets no tooltip. On phones it is no bottom sheet: a section is moved up and down with the finger, which would fight with the swipe that closes a sheet.
+- The `+` beside "Outline" adds a section after the current one. At the end stand inbox, parking lot and trash with their counts, each only while it holds something.
+- **Menu of a section** (right click, the menu key, a long press): rename, add a subsection, move up, move down, delete. Who goes on dragging after the long press moves the section; the menu does the same without dragging ([accessibility.md](accessibility.md)).
+- From top to bottom: project row, outline tree, objects (disputes, derivations, boards), notes shortcut, inbox, parking lot and trash.
 - **Tree item**: 30 / 44 px; indentation 16 px per level; number in `ink-muted` tabular figures, title in `ink` `ui-body`; status glyph at the end (○ open, ◐ drafted, ● done; each with a text label for screen readers); word count on hover as `ui-caption`.
 - Current section: `selected` background, 4 px radius, number and title in `ink`. Drop target while dragging: `lapis-wash` and a 2 px `lapis` insertion line.
 - Keyboard: arrow keys navigate, Enter opens, F2 renames, Alt+↑/↓ moves, Tab leaves the tree.
@@ -32,14 +42,17 @@ All interactive components are built on React Aria Components and styled only wi
 ### Bottom navigation (phone)
 
 - Height 56 px plus safe area; five slots: Sketch, Text, **Capture** (centre, `lapis` glyph in a 44 px circle of `lapis-wash`), Sources, More.
+- **Until the text view exists (M02) there are three:** Sketch, Capture, More. Text joins with M02 after Sketch and Sources with M03 after Capture; with four slots Capture stands third, with three and five in the centre. No slot stands there for something that does not exist yet.
+- **More** opens a sheet with what is not writing: inbox, parking lot and trash with their counts (each only while it holds something), appearance, data safety with its state in words ("Everything saved"), protect with a passphrase (in a protected project "Lock" and "Passphrase and key…"), then, after a line, all projects and settings. It is a menu in the form of a sheet, with the close button of a sheet. Later views (notes, objects, checks, history) join it.
 - Capture opens a one-line sheet that saves to the parking lot; the sheet's field is focused, Enter saves, the sheet stays open for the next thought until swiped down.
 - Hidden while the on-screen keyboard is open; the keyboard accessory bar takes its place.
 
 ### Save indicator
 
 - A 16 px glyph with a hidden live label; states: saved (quiet dot in `ink-faint`), saving (dot pulses once, 240 ms), offline but saved (dot with a small slash), problem (`rubric` dot plus a short text button "Fix").
-- Click opens the data-safety popover: where data is stored, persistence, last backup, encryption state, "Export archive now".
-- Occupies a fixed 24 px slot, so state changes never move neighbours.
+- A press opens the [data-safety panel](#data-safety-panel).
+- Occupies a fixed slot of 24 px (touch: 44 px), so state changes never move neighbours. Only a problem takes more room, because its word has to be read; the title before it gives way.
+- **At risk** (Safari tab, private window, storage almost full) the dot has a ring in `orpiment` and the hidden label says so. What to do stands in the panel, and once in the page (see there).
 
 ## Writing surfaces
 
@@ -90,6 +103,8 @@ All interactive components are built on React Aria Components and styled only wi
 
 - Anchored at the caret, 320 px wide, max 8 visible rows of 36 / 44 px: glyph, name (`ui-body`), one-line description (`ui-small` `ink-muted`), shortcut keycap right-aligned.
 - Filtering highlights matched characters with `orpiment-tint` (text stays `ink`); no matches → the line "Nothing found" and the action "Create note “…”".
+- The first eight: question, claim, pro, contra, evidence, definition, todo, section; a discipline pack may change them. Below a line, "More…" names what else there is. The keycap shows the typed marker (`[?]`) that does the same; a device with touch alone does not show it.
+- On phones it ends above the keyboard accessory bar and scrolls. It is as high as lets the last row show by half, so that one sees that it goes on.
 - Pickers (`@`, `[[`) share the layout; the `@` picker shows author, year and short title on two lines and a locator row after selection.
 
 ## Overlays
@@ -104,7 +119,7 @@ All interactive components are built on React Aria Components and styled only wi
 ### Dialog and sheet
 
 - `Dialog` in `packages/ui`: the button that opens it, a title, the content, a way out (`dismiss`: “Cancel”, or “Close” where there is only something to read) and at most one `action`, which stands last and is primary. 480 / 640 / 880 px wide (small, medium, large), 16 px from the edges of the window at least and clear of what a phone on its side cuts out of it, 12 px radius, padding 24 px, title `ui-title`, buttons right-aligned.
-- Below 600 px the same dialog is a sheet from the bottom: 16 px top radius, padding 16 px, grab handle 36 × 4 px in `line-strong` (only where a finger or a pen can use it), buttons as wide as their line, as high as its content but at most 92 % of the window. Which of the two it is follows the window, so a phone that is turned keeps what was typed.
+- Below 600 px the same dialog is a sheet from the bottom: 16 px top radius, padding 16 px, grab handle 36 × 4 px in `line-strong` (only where a finger or a pen can use it), edge `raised-border` as on every layer, buttons as wide as their line, as high as its content but at most 92 % of the window. Which of the two it is follows the window, so a phone that is turned keeps what was typed.
 - The title and the buttons stay in view and the content scrolls between them, with a hairline at both ends while there is more than fits; the keyboard reaches it then and scrolls it. Where less than 8 rem would be left for the content (a field with its label and a line of help), everything scrolls together.
 - Esc, a press beside it and, on the sheet, a swipe down close it: by a third of its height or with a flick. The swipe begins anywhere but on a control and on what scrolls. Where two fingers have enlarged the page, one finger moves the part of it that shows, and there is no swipe.
 - **Where something typed or chosen would be lost** (`keepsInput`), only the way out and the action close it. Esc and a press beside it then move the focus to the way out, so that Enter goes it; the handle is gone. The browser's own back and forward still change the view and close it ([accessibility.md](accessibility.md#keyboard)): what must outlive that belongs into the document, not into a dialog. What was typed is gone with it; `onOpen` is the place to begin afresh.
@@ -113,7 +128,7 @@ All interactive components are built on React Aria Components and styled only wi
 - **What came of it** is said by a toast or by the view that follows, never by a live region of the page behind: that page is inert until the dialog is gone, and what changes there before stays unread.
 - A list opened inside lies above the dialog, and Esc closes the list alone.
 - What has the focus when it opens is the dialog as a whole, without a ring, because it is plain to see that it came. When F6 leads back to it from a toast, it has the ring, inside its edge.
-- Only for export, change review, settings, irreversible confirmations and onboarding choices. Some of them are opened by a shortcut or from a menu, whose entry is gone by then: how `Dialog` is opened without a button of its own comes with the first one that needs it (M01-14 or M06-12), together with where the focus returns.
+- Only for export, change review, settings, protection with a passphrase, irreversible confirmations and onboarding choices. Some of them are opened by a shortcut or from a menu, whose entry is gone by then: how `Dialog` is opened without a button of its own comes with the first one that needs it (M01-14 or M06-12), together with where the focus returns.
 - React Aria has a sheet of its own, which moves by scrolling. It is not used (checked with 1.23.0 on 2026-12-28): now and then it stays below the window while the page is already locked, once in some 400 tries with WebKit; [react-spectrum#11015](https://github.com/adobe/react-spectrum/issues/11015) reports the same. The bottom sheet of the [inspector](#inspector) checks it again.
 
 ### Select
@@ -230,8 +245,56 @@ All interactive components are built on React Aria Components and styled only wi
 
 ### Appearance panel ("Aa")
 
-- Popover (desktop) or sheet (phone) with live preview: theme (Auto, Light, Dark, Reading room, High contrast), text size slider (14–28 px with steps), line spacing, line length, writing font, density (comfortable, compact), "Reduce motion" (follows the system by default).
-- Stored per device; "Reset" per group.
+- Popover (desktop, 376 px) or sheet (phone). The page itself is the preview: no `scrim`, every change at once, and the sheet leaves at least a third of the window free; it scrolls where the room is short. On desktop the column moves clear of the panel, as it does for the inspector, so that the ends of the lines can be seen. It takes nothing away from the page, so it is no `Dialog`.
+- In this order: theme, text size (slider, 14–28 px in steps of 1, with its value), writing font, line spacing (tight, normal, wide), line length (narrow, normal, wide), density (comfortable, compact); the values are in [design-system.md](design-system.md#details). Three steps instead of a slider, because nobody looks for 1.7. Where a narrow line does not fit into the window, all three would look the same, and on touch no density may make a target smaller: there the two are not shown.
+- **The five themes** have one name and one order everywhere: Automatic, Light, Dark, Reading room, High contrast — in German Automatisch, Hell, Dunkel, Lesesaal, Hoher Kontrast. They are no segmented control, which would take two lines on phones, but tiles of 52 × 44 px in the colours of the theme (`data-theme` on the tile; Automatic shows both halves) with the name below in `ui-caption`; a group of radio buttons for a screen reader. The chosen one has a 2 px `lapis` outline at 2 px distance and its name in `ink` 500. Where five do not fit side by side, they take another line.
+- Stored per device, which a line at the end says, beside "Reset". "Reduce motion" stands in the [settings](#settings), because it changes nothing that the preview could show.
+
+### Project list
+
+- The view at the root of the app once there is a project: title "Projects" (`ui-heading`), "New project" as the primary button (on phones at the bottom, as wide as the window), and from eight projects on a field that searches titles; before that one sees them all. Column 880 px.
+- A row per project, last opened first: title in `write-h3`, the question in `write-note` `ink-muted`, at the end when it was open last and the deadline if there is one. No cards, no counts of words, no progress. A press opens the project at the last place.
+- A project that is locked shows a lock and "Locked project" instead of title and question, unless the setting allows the title ([encryption.md](../tech/encryption.md#unlocking-and-locking-enc-03)).
+- The row's menu: rename, duplicate, archive, save as a file, and apart from them "Move to trash".
+- **"New project"** opens the empty question line of the first run, and nothing is created before something is typed. From the second project on, a quiet button "Protect with a passphrase" stands below the line and goes through the [three steps](#protect-with-a-passphrase) first; with "Encrypt new projects" on, they come by themselves.
+- Below the list stand three quiet buttons: "Open file", which brings in a project saved on another device (M01-17b), and, each only while it holds something, archived projects and the trash. The place that frees space lists the projects with their size.
+
+### "Where was I?"
+
+- A card on `vellum-raised` with the popover's radius and shadow, 320 px wide at the bottom end of the page (phones: between the page margins above the bottom navigation). It lies over the page and moves nothing, does not take the focus, and a screen reader hears it politely.
+- It says when one was last here, in which section the caret stood, the start of that block, the last note to self as "Next", and up to three open questions (phones: their number, which opens the list). One primary button, "Continue there", sets the caret; note and questions are links to their blocks. It is a `REGION`, so that F6 leads into it, and a toast stands above it.
+- It comes when a project is opened more than an hour after it was last in front and there is something to say (coming back from another app for a moment is no return), and goes with the first letter typed, with Esc while it has the focus, or with its close button.
+
+### Trash
+
+- A view with a title (`ui-heading`), one line that says how long things stay (30 days), and a row for each deleted section: title in `write-h3`, what it holds, when it was deleted, how many days are left (a section without a date, [invariant 6](../tech/data-model.md#invariants-tested-with-property-tests), shows neither), and the button "Restore", which puts it back where it was, or at the end if that place is gone. Restoring shows a toast with "Undo".
+- "Empty trash" (danger) asks first, with the number of sections, subsections and blocks that cannot be brought back afterwards; on phones it stands after the rows, below a line and 48 px from the last "Restore". If the history keeps the words of an emptied trash for a while (M01-01c, M01-08d), the line at the top and the question say until when. The trash of the project list looks the same.
+
+### Settings
+
+- A large dialog (880 px; on phones a sheet) with one page of groups that scrolls, a list on the left that leads to them (desktop only) and a search field above that leaves only what matches. Groups in M01: general (language), appearance (opens the [panel](#appearance-panel-aa) after closing the dialog, so that the page can be seen; reduce motion: as the device, on, off), encryption (encrypt new projects, lock after, show titles of locked projects), keyboard, about.
+- Each row: name, one line of help if it needs one, the control at the end. Everything works at once, so the only button is "Close". A group has "Reset" only while something in it differs from the default, and language has none: one press would leave a user in a language they cannot read.
+
+### Data-safety panel
+
+- Popover (360 px) at the save indicator, on phones a sheet. First one sentence on the state, with the dot: "Everything saved" and when, or since when it is not.
+- Then facts as label and value: place, whether the browser deletes it by itself (`persist()`), space used and available, passphrase or none, and when a file was last saved. The app cannot know where such a file went, and a download usually lies on the same device; so the sentence below says that it helps only somewhere else, and the panel never calls it a copy outside the device. Then the button "Save as a file".
+- **A risk** (Safari tab, private window, storage almost full) stands between state and facts on `gesso` with a `line` border (in high contrast `gesso` is the colour of the panel), with the one step that helps: in a Safari tab "Move my project". The same notice comes once in the page by itself, at the end of the sketch, after 10 blocks or 2 minutes of work ([onboarding-and-help.md](onboarding-and-help.md)); who closes it finds it here.
+- **A problem** replaces the first sentence, says what it means for what was typed, and its first button is the primary one. The second for a full storage, "Free up space", shows all projects with their size; the trash of one project alone frees little, because snapshots hold its words for a while. The dot is never the only sign: the indicator says "Fix" beside it.
+
+### Protect with a passphrase
+
+- A dialog of medium size in three steps, which its head counts ("Step 1 of 3"); `keepsInput`, so there is no handle on phones. Nothing is encrypted before the last step, and "Cancel" leaves everything as it was. After it the dialog says that the files are being rewritten, until that is done; then a toast says "Project protected".
+- **Step 1, passphrase:** what it means if both secrets are lost, before anything is typed. The field shows what is typed, so that nobody locks themselves out with a slip, and hides it at the press of the eye. Below it a bar in four parts and a word about the strength; "Suggest words" fills in six, in the order they were drawn, which fill the bar. For a project that exists already it says that files saved before stay readable, that the device may keep traces of the old text, and that confidential work is best protected when it is created ([encryption.md](../tech/encryption.md#turning-encryption-on-enc-01-enc-02)).
+- **Step 2, recovery key:** 14 groups of four in the interface typeface with tabular figures, whose 0 and O, 1 and I differ (seven in a line, on phones four), always from left to right, on `gesso` with a `line` border. Above the three ways to keep it — copy, print with a QR code, save as a file — stands where it belongs: on paper or in a password manager, not on this device alone.
+- **Step 3, check:** the last group typed back, with the key covered, because copying it from the screen would prove nothing. "Show the key again" goes back.
+
+### A window that only reads
+
+- While another window writes ([one window writes](../tech/storage-sync.md#one-window-writes)), the page looks the same but has no caret, handles or `+`. The bar says "Read only" in the place of the save indicator, at the very end.
+- A note on `vellum-raised` at the bottom of the page, where toasts are (a toast stands above it), marked as a `REGION`: "Only reading here", that another window writes, and the button "Write here". It comes after 1 s, so that a change of tabs does not show it.
+- If the other window does not answer, the note says so and what helps: go there for a moment; after that one can write here. Never a button that takes the lock by force. Only when that did not help either does it offer to close the other window, with a warning that its last words may be lost.
+- **If the other window cannot save,** the note says that instead, and that its words exist only there: save as a file or free up space there first.
 
 ### Empty state
 

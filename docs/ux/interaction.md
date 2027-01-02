@@ -81,7 +81,7 @@ Opens on `/` at any position (in prose only at the start of an empty paragraph, 
 | Text (prose) | Heading, Quote, List, Table, Figure, Formula, Code, Theorem/Definition/Proof, Footnote, Cross-reference |
 | Templates | Insert section template (e.g. Prüfungsschema) |
 
-Each item shows a one-line description in the UI language. The first eight are adapted per discipline pack (e.g. law shows "Obersatz" mapped to Claim).
+Each item shows a one-line description in the UI language. The first eight are question, claim, pro, contra, evidence, definition, todo and section, unless a discipline pack changes them (e.g. law shows "Obersatz" mapped to Claim).
 
 ## Pickers
 
@@ -103,7 +103,8 @@ Each item shows a one-line description in the UI language. The first eight are a
 |---|---|---|
 | Swipe right / left on a block | Sketch | Indent / outdent (with a haptic tick in the native shells, [design-system.md](design-system.md#imagery-app-icon-and-sound)) |
 | Long press | Block, paragraph | Context menu (type, move, history, AI, delete) |
-| Long press + drag | Block | Move |
+| Long press | Section in the outline | Menu (rename, add a subsection, move up, move down, delete) |
+| Long press + drag | Block, section in the outline | Move |
 | Two-finger tap | Anywhere | Undo (iPadOS convention); three-finger swipe follows OS undo where available |
 | Pinch | Canvas, PDF | Zoom |
 | Edge swipe from left | Tablet | Open sidebar |

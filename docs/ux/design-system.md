@@ -234,7 +234,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 
 ### Details
 
-- **Measure**: prose 60–72 characters (default 66 ch, adjustable 50–90); sketch rows up to 80 ch.
+- **Measure**: prose 60–72 characters: normal 66 ch, narrow 54, wide 80; sketch rows up to 80 ch (the [appearance panel](components.md#appearance-panel-aa)).
 - **Wrapping**: `text-wrap: balance` for headings and the question line; `text-wrap: pretty` for prose where supported. `hyphens: auto` in prose with the block's `lang`, at most two consecutive hyphenated lines (`hyphenate-limit-lines`), never in headings.
 - **Numbers**: proportional lining figures in prose; `tabular-nums` in tables, counts, outline numbers, timestamps and the margin rail.
 - **Features**: kerning and standard ligatures on; discretionary ligatures off; small caps only where a citation style prescribes them (`font-variant-caps`, never fake small caps).
@@ -244,7 +244,7 @@ Sizes are defined in `rem` so OS text size and the user's text-size setting scal
 - **Citations in prose**: the rendered citation in `ink` with a 1 px dotted `iron` underline (author-date styles) or a superscript numeral (note styles); never a pill.
 - **Caret** `lapis`, 2 px; **selection** `text-selection`.
 - **Font loading**: self-hosted, subset per script, `font-display: swap` with metric-matched fallbacks (`size-adjust`, `ascent-override`; the table under [Typefaces](#typefaces)) so swapping fonts never shifts layout.
-- Writing-font options: Source Serif 4 (default), Literata, Atkinson Hyperlegible Next, Noto Serif, system serif. Text size 14–28 px, line height 1.4–2.0, paragraph spacing and letter spacing adjustable.
+- Writing-font options: Source Serif 4 (default), Literata, Atkinson Hyperlegible Next, Noto Serif, system serif. Text size 14–28 px. Line spacing: normal is the line height of each step above, tight 0.92 and wide 1.18 times as much, in whole pixels. Spacing of letters, words and paragraphs has no control of its own, but text that a user's style sheet spaces as WCAG 1.4.12 says is not cut off.
 - Scripts not covered by the shipped fonts (CJK, Arabic, Hebrew, Devanagari, polytonic Greek) use system fonts first; Noto families download on demand when a project's content language needs them, then stay cached offline.
 - Sentence case everywhere. No all-caps labels.
 

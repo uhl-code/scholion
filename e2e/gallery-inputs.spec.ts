@@ -306,7 +306,7 @@ test('M00-06b theme and text size can be chosen in the gallery, and end with it'
     await choose('Theme', name);
     await expect(html).toHaveAttribute('data-theme', theme);
   }
-  await choose('Theme', 'System');
+  await choose('Theme', 'Automatic');
   await expect(html).not.toHaveAttribute('data-theme');
   await choose('Text size', '200 %');
   await expect(html).toHaveCSS('font-size', '32px');

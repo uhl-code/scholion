@@ -21,7 +21,7 @@ Specifications live in the linked technical documents; this catalog is the index
 | APP-07 | Themes | P0 | M01 | Light, dark, high-contrast and "reading room" (warm) themes; follows system by default; all meet contrast rules. |
 | APP-08 | Settings | P0 | M01 | Searchable settings with sensible defaults; every setting takes effect immediately; reset per section. |
 | APP-09 | Universal undo/redo | P0 | M01 | Text edits, structural moves, type changes, deletions and bulk operations are undoable; destructive actions show an undo toast instead of a confirm dialog. |
-| APP-10 | Data-safety indicator | P0 | M01 | Shows where data is stored, whether storage is persistent, time of last backup; warns calmly when at risk. |
+| APP-10 | Data-safety indicator | P0 | M01 | Shows where data is stored, whether storage is persistent, when a file or backup was last saved; warns calmly when at risk. |
 | APP-11 | Network activity log | P1 | M09 | Lists every outbound request (time, host, purpose); empty when all network features are off. |
 | APP-12 | Deep links | P1 | M01 | URL encodes project, section and view; reload restores the same place. |
 | APP-13 | Multiple windows | P2 | — | Desktop app can open two projects or two views side by side. |
@@ -142,7 +142,7 @@ Specifications live in the linked technical documents; this catalog is the index
 | ID | Feature | Prio | MS | AC |
 |---|---|---|---|---|
 | FOC-01 | Focus sessions | P1 | M10 | Start with one line (what, when, where); optional timer (fixed intervals or free); end with "next step" note. |
-| FOC-02 | "Where was I?" | P0 | M01 | On reopening a project: last position, last next-step note, open questions; one click returns to the spot. |
+| FOC-02 | "Where was I?" | P0 | M01 | On reopening a project more than an hour after it was last in front: last position, last next-step note, open questions; one click returns to the spot. |
 | FOC-03 | Progress | P1 | M10 | Words per day, sections by status, budget vs. actual; private; no streaks or badges. |
 | FOC-04 | Backward planning | P1 | M10 | From the deadline, proposes milestones with buffers; updates from the actual pace. |
 | FOC-05 | Gentle reminders | P2 | — | Local notifications only after explicit opt-in. |
