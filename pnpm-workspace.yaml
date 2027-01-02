@@ -126,6 +126,9 @@ catalog:
   hash-wasm: 4.13.0
   # Measures the beta after each deployment (M00-15d); without @lhci/cli, see quality.md#lighthouse.
   lighthouse: 13.9.1
+  # The document of a project (M01-01, ADR-0003): a CRDT in WebAssembly, MIT. The libraries compiled
+  # into it are in packages/core/loro-crates.json, written anew for each version (`pnpm licenses:loro`).
+  loro-crdt: 1.21.4
   # Utility icons (M00-05a, docs/ux/design-system.md#icons), ISC; only the icons that are imported
   # reach the app.
   lucide-react: 1.96.0

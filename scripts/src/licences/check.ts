@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT } from '../workspace.ts';
+import { crateProblems, type CrateList, CRATES_FILE, LORO, readCrateList } from './crates.ts';
 import { type LockedPackage, readLockfile } from './lockfile.ts';
 import {
   type DependencyScope,
@@ -25,7 +26,8 @@ export interface LicenceProblem {
   readonly via: readonly string[];
   /**
    * `licence`: the declared licence is not allowed; `lookup`: the licence could not be read;
-   * `unused`: no workspace package reaches the entry.
+   * `unused`: no workspace package reaches the entry. Both of the first also for the libraries
+   * inside Loro's WebAssembly.
    */
   readonly kind: 'licence' | 'lookup' | 'unused';
   readonly message: string;
@@ -33,6 +35,8 @@ export interface LicenceProblem {
 
 export interface LicenceReport {
   readonly packages: number;
+  /** Rust libraries inside Loro's WebAssembly (crates.ts). */
+  readonly crates: number;
   /** Packages whose licence came from the registry or its cache because they are not installed. */
   readonly fromRegistry: number;
   readonly problems: readonly LicenceProblem[];
@@ -161,6 +165,26 @@ function judge(
   return { ...base, kind: 'licence', message };
 }
 
+/** Checks the libraries inside each version of Loro that the lockfile holds. */
+function judgeCrates(
+  packages: readonly LockedPackage[],
+  list: CrateList | undefined,
+  policy: readonly LicenceRule[],
+): LicenceProblem[] {
+  return packages
+    .filter(({ name }) => name === LORO)
+    .flatMap(({ version, via }) => {
+      const problems =
+        list === undefined
+          ? [{ id: `${LORO}@${version}`, message: `its Rust libraries belong in ${CRATES_FILE}` }]
+          : crateProblems(list, version, policy);
+      return problems.map((problem): LicenceProblem => ({
+        ...problem,
+        ...{ via: [...via, 'its WebAssembly'], scope: 'app', kind: 'licence' },
+      }));
+    });
+}
+
 /** Checks the licence of every lockfile entry against the dependency policy. */
 export async function checkLicences(options: CheckOptions = {}): Promise<LicenceReport> {
   const root = options.root ?? REPO_ROOT;
@@ -180,7 +204,14 @@ export async function checkLicences(options: CheckOptions = {}): Promise<Licence
   const problems = packages.flatMap(
     (locked) => judge(locked, lookups.get(locked.id), policy) ?? [],
   );
-  return { packages: packages.length, fromRegistry: notInstalled.length, problems };
+  const crates = readCrateList(root);
+  problems.push(...judgeCrates(packages, crates, policy));
+  return {
+    packages: packages.length,
+    crates: crates?.crates.length ?? 0,
+    fromRegistry: notInstalled.length,
+    problems,
+  };
 }
 
 /** One block per problem: the package and what is wrong, then where it is used and through what. */

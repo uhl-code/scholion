@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import loroCrates from '@scholion/core/loro-crates.json' with { type: 'json' };
 import { type Plugin, preprocessCSS, type ResolvedConfig, type Rolldown } from 'vite';
 import { z } from 'zod';
 
@@ -29,6 +30,11 @@ const COPYRIGHT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 
 /** Vite's licence file goes on with those of its own tools, which never reach the build. */
 const VITE_TOOLS = '# Licenses of bundled dependencies';
+
+/** The libraries compiled into a package, which bring no packages of their own (M01-01). */
+const COMPILED_IN: Readonly<Record<string, typeof loroCrates>> = {
+  [loroCrates.package]: loroCrates,
+};
 
 interface Notice {
   readonly name: string;
@@ -68,8 +74,25 @@ function readNotice(folder: string): Notice {
     name,
     version,
     licence: license,
-    text: [...(line === undefined ? [] : [line]), ...texts].join('\n\n'),
+    text: [...(line === undefined ? [] : [line]), ...texts, ...compiledIn(name, version)].join(
+      '\n\n',
+    ),
   };
+}
+
+/** The notices of the libraries inside a package, with the place where their source is. */
+function compiledIn(name: string, version: string): string[] {
+  const list = COMPILED_IN[name];
+  if (list === undefined) return [];
+  if (list.version !== version) {
+    throw new Error(
+      `${name} is now ${version}: run \`pnpm licenses:loro\` for the libraries compiled into it.`,
+    );
+  }
+  return list.crates.map((crate) => {
+    const title = `In ${name}: ${crate.name} ${crate.version} (${crate.licence})`;
+    return `${title}\n${'-'.repeat(title.length)}\n\n${crate.source}\n\n${crate.text}`;
+  });
 }
 
 /** The text of the file for all npm packages that `files` belong to, in alphabetical order. */

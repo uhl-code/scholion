@@ -55,6 +55,7 @@ All root scripts exist since M00-04; the desktop command arrives with the deskto
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript |
 | `pnpm depcruise` | Import rules between packages (dependency-cruiser, rules in `scripts/src/deps/rules.ts`) |
 | `pnpm licenses:check` | Licence of every lockfile entry against the dependency policy, other platforms' binaries included (needs the npm registry once per new version, then cached) |
+| `pnpm licenses:loro` | The Rust libraries inside the installed `loro-crdt`, with their licences: writes `packages/core/loro-crates.json`, which the licence check and the notices of the app read. Once for each new version of Loro; needs `cargo` and crates.io |
 | `pnpm budgets:check` | Initial JavaScript of the web app (gzip), the messages of one language included, against its budget in quality.md; reads the last `pnpm build` |
 | `pnpm tokens:generate` | Design tokens: writes `packages/ui/src/tokens.css`, `theme.css` (the same tokens for Tailwind), `fonts.css` and `font-stand-ins.css` from `packages/ui/tokens.json` (design-system.md); a test fails while they are out of date |
 | `pnpm crypto:reference` | The reference decryptor in Python (`packages/crypto/reference/`) against the fixed vectors and a project that `packages/crypto` has just encrypted; needs Python 3.12 or newer and once per package version PyPI, then cached; CI runs it (encryption.md, "Tests") |

@@ -65,22 +65,28 @@ const SCOPES: Readonly<Record<string, DependencyScope>> = {
 };
 
 const POLICY_HEADING = '## Dependency policy';
+const CRATES_SENTENCE = 'Rust libraries inside a package may also be under';
 const EXCEPTIONS_SENTENCE = 'After `WITH`, only these licence exceptions are accepted';
 
-/** Reads the exception sentence of docs/tech/architecture.md into the shape of `LICENCE_EXCEPTIONS`. */
-export function parseLicenceExceptions(markdown: string): string[] {
-  const line = sectionLines(markdown, POLICY_HEADING, 'architecture.md').find((text) =>
-    text.includes(EXCEPTIONS_SENTENCE),
-  );
-  // The backticked identifiers right after the colon, separated by commas or "and".
-  const list = line
-    ?.split(EXCEPTIONS_SENTENCE)[1]
+/** The identifiers in backticks right after `<sentence>:`, separated by commas or "and". */
+function listedAfter(markdown: string, sentence: string): string[] {
+  const list = sectionLines(markdown, POLICY_HEADING, 'architecture.md')
+    .find((text) => text.includes(sentence))
+    ?.split(sentence)[1]
     ?.match(/^[^:]*:((?:\s*(?:,|and)?\s*`[^`]+`)+)/)?.[1];
   if (list === undefined) {
-    throw new Error(`architecture.md: the dependency policy lacks "${EXCEPTIONS_SENTENCE}: …."`);
+    throw new Error(`architecture.md: the dependency policy lacks "${sentence}: …."`);
   }
   return [...list.matchAll(/`([^`]+)`/g)].map(([, id]) => id ?? '');
 }
+
+/** Reads the exception sentence of docs/tech/architecture.md into the shape of `LICENCE_EXCEPTIONS`. */
+export const parseLicenceExceptions = (markdown: string): string[] =>
+  listedAfter(markdown, EXCEPTIONS_SENTENCE);
+
+/** The licences that architecture.md allows besides for Rust libraries inside a package. */
+export const parseCrateLicences = (markdown: string): string[] =>
+  listedAfter(markdown, CRATES_SENTENCE);
 
 /** Reads the licence table of docs/tech/architecture.md into the shape of `LICENCE_POLICY`. */
 export function parseLicenceTable(markdown: string): LicenceRule[] {
