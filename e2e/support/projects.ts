@@ -80,6 +80,12 @@ export const VISUAL_PREFIX = 'visual-';
 const OWN_PROJECTS = ['guards/**', 'visual/**', 'perf/**', 'deployment/**'];
 
 /**
+ * Marks slow tests that hardly depend on the engine: they run in Chromium alone, the fastest, on
+ * every form factor. What that leaves out is written in docs/tech/quality.md#end-to-end-tests.
+ */
+export const ONE_ENGINE = '@one-engine';
+
+/**
  * The projects of a run:
  * - `chromium-phone` … `webkit-desktop` for the engines that run here;
  * - `visual-chromium-phone` … `visual-webkit-desktop` for the specs in visual/, in every engine,
@@ -99,6 +105,7 @@ export function projects(
       FORM_FACTORS.map((formFactor) => ({
         name: `${engine}-${formFactor}`,
         testIgnore: OWN_PROJECTS,
+        ...(engine === 'chromium' ? {} : { grepInvert: new RegExp(ONE_ENGINE) }),
         use: deviceOptions(engine, formFactor),
       })),
     ),

@@ -1,6 +1,6 @@
 import { ENGINES } from '@scholion/test-utils/engines';
 import { describe, expect, it } from 'vitest';
-import { deviceOptions, FORM_FACTORS, projects, SIZES } from './projects.ts';
+import { deviceOptions, FORM_FACTORS, ONE_ENGINE, projects, SIZES } from './projects.ts';
 
 const SERVER = 'ws://127.0.0.1:4391/';
 const OWN_PROJECTS = ['browser-server', 'browser-server-teardown', 'perf', 'guards'];
@@ -77,6 +77,15 @@ describe('the Playwright projects', () => {
     // No project of the guarded configuration runs a spec that reaches the network.
     for (const { testMatch } of all) expect(String(testMatch)).not.toMatch(/deployment/);
     expect(all.at(-1)).toMatchObject({ name: 'guards', testMatch: 'guards/*.spec.ts' });
+  });
+
+  it('M01-25 a test marked for one engine runs in Chromium, on every form factor', () => {
+    const marked = `axe finds no violations in the gallery: dark ${ONE_ENGINE}`;
+    const runs = projects(ENGINES, SERVER)
+      .slice(0, 9)
+      .filter(({ grepInvert }) => !(grepInvert instanceof RegExp && grepInvert.test(marked)))
+      .map(({ name }) => name);
+    expect(runs).toEqual(['chromium-phone', 'chromium-tablet', 'chromium-desktop']);
   });
 
   it('M00-13b visual projects render in the container at scale 1 with reduced motion', () => {

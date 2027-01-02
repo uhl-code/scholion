@@ -2,6 +2,7 @@
 // tests, so that a later edit cannot loosen them unnoticed: actions pinned by commit SHA, a token
 // that can only read, Turborepo's telemetry off, plain pnpm calls, the required checks, and the
 // browsers in Playwright's image. Deployment: deploy.test.ts; Renovate: renovate.test.ts.
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +21,14 @@ function usesLine(text: string, uses: string): string | undefined {
 }
 
 const SETUP = './.github/actions/setup';
+
+/**
+ * The job whose checks the ruleset of `main` requires in place of the parts it waits for. It runs
+ * nothing of the repository, so it needs neither a checkout nor pnpm.
+ */
+const GATHERING = { file: '.github/workflows/ci.yml', job: 'e2e' };
+const isGathering = (place: { file: string; job: string | undefined }): boolean =>
+  place.file === GATHERING.file && place.job === GATHERING.job;
 
 describe('the CI workflows', () => {
   it('M00-14, M00-15 the workflows and the shared setup exist', () => {
@@ -93,9 +102,11 @@ describe('the CI workflows', () => {
   });
 
   it('M00-14 every command is one plain pnpm call, so that a move to Forgejo stays cheap', () => {
-    const commands = steps.flatMap(({ file, step }) =>
-      step.run === undefined ? [] : [{ file, run: step.run.trim(), shell: step.shell }],
-    );
+    const commands = steps
+      .filter((place) => !isGathering(place))
+      .flatMap(({ file, step }) =>
+        step.run === undefined ? [] : [{ file, run: step.run.trim(), shell: step.shell }],
+      );
     expect(commands.length).toBeGreaterThan(0);
     for (const { file, run } of commands) {
       expect(run, file).toMatch(/^pnpm [^\n;&|`]*$/);
@@ -111,6 +122,7 @@ describe('the CI workflows', () => {
   it('M00-14 every job checks out, then installs through the shared setup with the frozen lockfile', () => {
     for (const { file, content } of workflows) {
       for (const [name, job] of Object.entries(content.jobs)) {
+        if (isGathering({ file, job: name })) continue;
         const [checkout, setup] = job.steps;
         expect(checkout?.uses, `${file}: job ${name}`).toMatch(/^actions\/checkout@/);
         expect(setup?.uses, `${file}: job ${name}`).toBe(SETUP);
@@ -120,6 +132,54 @@ describe('the CI workflows', () => {
     expect(installs.map(({ file, step }) => [file, step.run])).toEqual([
       ['.github/actions/setup/action.yml', 'pnpm install --frozen-lockfile'],
     ]);
+  });
+});
+
+describe('the required checks of the end-to-end tests', () => {
+  const { 'e2e-part': part, [GATHERING.job]: gathering } = jobsOf('ci.yml');
+
+  it('M01-25 they keep the names that the ruleset of main requires', () => {
+    expect(gathering?.name).toBe('End-to-end (${{ matrix.engine }})');
+    expect(gathering?.strategy?.matrix).toEqual({ engine: ['chromium', 'firefox', 'webkit'] });
+  });
+
+  it('M01-25 a part that failed, was cancelled or was skipped turns them red', () => {
+    // GitHub counts a skipped required job as passed: it must run whatever became of the parts.
+    expect(gathering?.needs).toBe('e2e-part');
+    expect(gathering?.if).toBe('${{ always() }}');
+    // And its only step must run, too, and accept nothing but success.
+    expect(gathering?.steps).toEqual([
+      {
+        name: 'Every part has succeeded',
+        env: { PARTS: '${{ needs.e2e-part.result }}' },
+        run: 'test "$PARTS" = success',
+      },
+    ]);
+    const exitCode = (result: string): number | null =>
+      spawnSync('sh', ['-c', gathering?.steps[0]?.run ?? ''], { env: { PARTS: result } }).status;
+    expect(exitCode('success')).toBe(0);
+    for (const result of ['failure', 'cancelled', 'skipped', '']) {
+      expect(exitCode(result), result).toBe(1);
+    }
+  });
+
+  it('M01-25 no part is left out or allowed to fail', () => {
+    expect(part?.if).toBeUndefined();
+    expect(part?.strategy).toEqual({
+      'fail-fast': false,
+      matrix: {
+        engine: ['chromium', 'firefox', 'webkit'],
+        device: ['phone', 'tablet', 'desktop'],
+      },
+    });
+    const tests = part?.steps.filter(({ run }) => run !== undefined);
+    expect(tests?.map(({ run, if: condition }) => [run, condition])).toEqual([
+      ['pnpm e2e --project "$ENGINE-$DEVICE"', undefined],
+    ]);
+    // `continue-on-error` would report a part that failed as a success.
+    for (const { file, text } of [...workflows, ...actions]) {
+      expect(text, file).not.toContain('continue-on-error');
+    }
   });
 });
 

@@ -92,22 +92,22 @@ jobs:
       - name: Property tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test:prop
-      # WebKit runs here, as in the WebKit end-to-end job; the laptop cannot run it on the host
+      # WebKit runs here, as in the end-to-end parts; the laptop cannot run it on the host
       # (docs/tech/quality.md).
       - name: Browser tests
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm test:browser
 
-  e2e:
-    name: End-to-end (${{ matrix.engine }})
+  e2e-part:
+    name: End-to-end part (${{ matrix.engine }}, ${{ matrix.device }})
     runs-on: ubuntu-26.04
-    # For a run that hangs. WebKit takes 14 to 20 minutes, depending on the machine. Parts of an
-    # engine as jobs of their own would be faster, but need their names in the ruleset of `main`.
-    timeout-minutes: 30
+    # For a run that hangs.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, firefox, webkit]
+        device: [phone, tablet, desktop]
     # Playwright's image for the installed version, pinned by the same digest as
     # e2e/support/browser-server.ts: it carries the browsers and their system libraries, so nothing
     # is installed from Ubuntu's mirrors or Playwright's CDN (docs/tech/platforms-release.md).
@@ -119,20 +119,41 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      # Phone, tablet and desktop of one engine, axe included. The performance project runs
-      # nightly instead (nightly.yml), so the job names its projects rather than running all.
+      # One project, axe included. The performance project runs nightly instead (nightly.yml), so
+      # the job names its project rather than running all.
       - name: End-to-end tests
         env:
           ENGINE: ${{ matrix.engine }}
-        run: pnpm e2e --project "$ENGINE-*"
+          DEVICE: ${{ matrix.device }}
+        run: pnpm e2e --project "$ENGINE-$DEVICE"
       - name: Keep traces and screenshots
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-${{ matrix.engine }}
+          name: e2e-${{ matrix.engine }}-${{ matrix.device }}
           path: e2e/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The ruleset of `main` requires these three names. GitHub counts a required job that is skipped as
+  # passed, and a job is skipped when one it needs has failed; so this one always runs and fails by
+  # itself unless every part has succeeded. GitHub gives one result for all parts together, so one
+  # that fails turns all three red; the parts say which it was.
+  e2e:
+    name: End-to-end (${{ matrix.engine }})
+    needs: e2e-part
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - name: Every part has succeeded
+        env:
+          PARTS: ${{ needs.e2e-part.result }}
+        run: test "$PARTS" = success
 
   guards:
     name: End-to-end guards

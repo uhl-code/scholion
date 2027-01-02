@@ -18,6 +18,7 @@ export const Step = z.object({
 export type Step = z.infer<typeof Step>;
 
 export const Job = z.object({
+  name: z.string().optional(),
   if: z.string().optional(),
   /** The GitHub environment whose secrets the job receives. */
   environment: z.string().optional(),
@@ -26,6 +27,12 @@ export const Job = z.object({
   env: z.record(z.string(), z.string()).optional(),
   container: z.object({ image: z.string(), options: z.string().optional() }).optional(),
   concurrency: z.object({ group: z.string(), 'cancel-in-progress': z.boolean() }).optional(),
+  strategy: z
+    .object({
+      'fail-fast': z.boolean().optional(),
+      matrix: z.record(z.string(), z.array(z.string())).optional(),
+    })
+    .optional(),
   steps: z.array(Step),
 });
 export type Job = z.infer<typeof Job>;

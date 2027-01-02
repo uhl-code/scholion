@@ -104,7 +104,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const context = normalWindow
       ? await playwright[browserName].launchPersistentContext('')
       : privateWindow;
-    const guard = watchConsole(context);
+    const guard = await watchConsole(context);
     if (browserName === 'webkit') {
       context.on('page', (page) => {
         repeatLostNavigation(page, () => {
