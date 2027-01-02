@@ -4,7 +4,7 @@ The canonical state of a project is **one Loro document** (CRDT). Everything a u
 
 ## Identifiers
 
-- Format: `<prefix>-<8 characters>` using lowercase Crockford base32 (`0123456789abcdefghjkmnpqrstvwxyz`), e.g. `blk-7hk2mn9q`. Generated with `crypto.getRandomValues`; uniqueness checked within the project.
+- Format: `<prefix>-<8 characters>` using lowercase Crockford base32 (`0123456789abcdefghjkmnpqrstvwxyz`), e.g. `blk-7hk2mn9q`. Generated with `crypto.getRandomValues`, which the app hands to `packages/core`; uniqueness checked within the project.
 - IDs are stable forever: moving, renaming, splitting or exporting never changes an ID.
 - Prefixes:
 
@@ -28,7 +28,7 @@ The canonical state of a project is **one Loro document** (CRDT). Everything a u
 ## Peers, devices and tabs
 
 - Each installation has a `deviceId` (random, persistent) and a user-editable device label.
-- Each editing session gets a fresh random Loro peer ID (never reused), as Loro requires unique peers for concurrent editors.
+- Each editing session gets a fresh random Loro peer ID of 63 bits (never reused), as Loro requires unique peers for concurrent editors and keeps the highest number of 64 bits for itself.
 - Only one window per device writes a given project, and only while it is in front: the Web Locks API grants the write lock; the others follow through BroadcastChannel. One that is visible next to the writer shows "Open in another window — switch here?" ([One window writes](storage-sync.md#one-window-writes)).
 
 ## Document layout
@@ -74,6 +74,34 @@ Rich text that users edit inside structured objects (debate theses, derivation s
 
 A container that is created on first use under a key another peer may also use, such as a `ledgerIndex` list for a block, is a mergeable container (`ensureMergeableList` and its siblings on `LoroMap`): two peers creating an ordinary child container under the same key concurrently each make one, and the map keeps only one of them, which hides the other's entries. Loro deprecated `getOrCreateContainer` for this reason (found in M00-10).
 
+## Meta and brief
+
+Both are maps of single fields (`packages/core/src/schema/`, M01-01). What is missing, `null` or an empty text has its default, and a field the author empties is taken out.
+
+| `meta` | Form | Default |
+|---|---|---|
+| `formatVersion` | whole number from 1 on | none: without it nothing is opened |
+| `projectId` | `prj-…` | none |
+| `title` | text; of two devices the later change wins | empty |
+| `createdAt` | ISO 8601 in UTC | none |
+| `contentLang` | BCP 47 tag that `Intl` takes, with language, script, region and variants only | `und` |
+| `packIds` | mergeable LoroList of names, so that two devices can switch on packs at the same time; each counts once, 50 at most; whoever reads looks at 1,000 entries | none |
+| `settings` | mergeable LoroMap, made with the first setting; every setting brings its form with the task that adds it | – |
+| `trashRootId`, `nurseryRootId`, `unsortedRootId` | Loro's ID of a tree node, `<counter>@<peer>` | none |
+
+| `brief` | Form | Default |
+|---|---|---|
+| `question`, `thesis`, `scope` | mergeable LoroText | empty |
+| `audience` | text | none |
+| `deadline` | a day, `2027-03-15` | none |
+| `wordLimit`, `pageLimit` | whole number from 1 on | none |
+| `wordLimitCountsFootnotes` | yes or no | yes |
+| `citationStyleId`, `templateId`, `numberingScheme` | name | none |
+
+- A **name** of something that comes with the app or a pack has small letters, digits and single hyphens, at most 100, and is no name that Windows keeps for devices and not `constructor`: it may become part of a file name or a key. No other value is longer than 10,000 characters.
+- **One place opens every document:** `createProject` and `openProject` in `packages/core` (`@scholion/core/document`) configure the marks and set the peer before anything reads or writes. What was written in a higher `formatVersion`, or does not say in which, is not opened, and neither is a snapshot without its history; the bytes stay as they are.
+- **What another device wrote is checked field by field.** One with something else in it is read as its default and named as unreadable, so that the app can show it as unknown; it stays in the document until the author changes it. Reading writes nothing. Fields this version does not know stay, too. Words of a text that something else has covered come back when the author writes there again.
+
 ## Sketches in Loro
 
 Tried in M00-11l, decided in M00-11j ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11l-a-sketch-as-a-loro-tree)). Every block is a node of the tree `sketch`, so that indenting, moving and dragging into another section are moves, which Loro merges with what another device types into the block.
@@ -112,6 +140,7 @@ Tried in M00-11k and M00-11m, decided in M00-11j ([ADR-0004](../decisions/0004-e
 - **Only lines have `lang` and `derivedFrom`;** a list, a quote or a table has what its lines have. The citation of a block quote is an ordinary one at the end of its last line.
 - **A node between the words** (citation, footnote, inline formula, cross-reference, link to a note, term, line break) is the character U+FFFC with a mark `atom:…` that holds its type and attributes. A changed one is a new character. A footnote's mark holds its ID only; its text is the container `footnote:<fntId>`.
 - **`…` is unique for every mark of a line or an atom,** because Loro changes or removes a mark also on what another device inserts right behind it ([limit 3](../decisions/0004-editor-prosemirror.md#spike-results-m00-11k-a-section-of-prose-as-one-loro-text)). Bold, italic, links, `lang` for words in another language and the other formatting of words are marks that are shared; Loro looks up how a mark grows by the part in front of the colon, so no such mark has the name of a line's or an atom's. A line feed or U+FFFC without its mark is plain text, as the line feeds inside a block of code are.
+- Formatting and `lang` go on with what is typed at their end; links, the marks of lines and atoms and marks this version does not know do not (`packages/core/src/document/marks.ts`).
 - Every document that reads or writes such a text configures the marks first, where `packages/core` opens it; Loro refuses to write one it has no style for.
 - Paragraphs cannot be moved, only taken out and put in again: what another device types into one meanwhile stays where it was.
 
@@ -295,6 +324,6 @@ All mutations go through named commands in `packages/core/src/commands/` (`outli
 - is undoable through Loro's `UndoManager` (local peer only, merge interval 0) as one undo step: every command runs in an undo group of its own, and so does every step of typing, which goes on until a new word starts, a pause of 500 ms, another place or another device's change in the section, except that a composition of an input method is one step however long it takes ([interaction.md](../ux/interaction.md#undo-toasts-and-confirmations)); Loro's own merge interval counts from a step's first change, so it would cut steady typing inside words and merge commands into the typing around them (M00-10c, M00-11f); the command layer owns the undo manager and its callbacks `onPush` and `onPop`, which no editor plugin may take (`LoroUndoPlugin` does, M00-11f); commits the app makes on its own, such as the commit in which a section is born, carry an origin the undo stack excludes, and they leave the redo stack as it is. Undo and redo take back only this device's changes: a move or value another device set later stays. Loro still pops and reports a step that such a commit of this device left without effect, or whose operations change nothing, so the command layer passes over every step that leaves the document as it was (compared with `doc.diff` between the versions before and after, not with events, which report deleting an absent key as a change) and names only a step that changed something (a text diff can also report marks a range already had, but since Loro 1.21.3 only next to a real change, ADR-0003, M00-10d); after every undo and redo and every `doc.import` of updates it moves sections out of withdrawn ones (invariant 6, M00-10e);
 - carries sentence anchors through undo and redo: before every command, undo and redo it hands the undo stack fresh cursors for the anchors of the blocks concerned, and after an undo or redo it writes back the moved ones whose character died, in a commit the undo stack excludes ([versioning.md](versioning.md#anchors-under-undo-sync-and-trimming), M00-10d);
 - sets the origin of a commit the undo stack excludes before every write (`setNextCommitOrigin`), not only at `doc.commit`: some reads commit what is pending — `doc.diff`, `doc.export`, resolving a cursor on a deleted character — with the origin set for the next commit, once, or with none, and a write committed without its origin becomes an undo step of its own, which the next undo would take back instead of the author's last change (M00-10d);
-- reports a Loro trap (a WebAssembly `RuntimeError` from a panic inside Loro) as a failure that ends the document's instance: the command layer stops writing it, keeps nothing from it that is not already stored, reopens the document from storage in a new `LoroDoc` (the same WebAssembly instance will do, M00-11f), closes the editors on the old one at once, because they show text but take no more input, and tells the user that the undo history is gone — after a panic Loro keeps a lock held, local changes trap in their commit, and neither the undo manager nor the document can be freed ([ADR-0003](../decisions/0003-crdt-loro.md#sentence-anchors-m00-10d-passed-under-five-rules-for-the-command-layer));
+- reports a Loro trap (a WebAssembly `RuntimeError` from a panic inside Loro) as a failure that ends the document's instance: the command layer stops writing it, keeps nothing from it that is not already stored, reopens the document from storage in a new `LoroDoc` (the same WebAssembly instance will do, M00-11f, except after `memory access out of bounds`, [which breaks it](../decisions/0003-crdt-loro.md#loro-1214-the-version-the-app-starts-with-m01-01)), closes the editors on the old one at once, because they show text but take no more input, and tells the user that the undo history is gone — after a panic Loro keeps a lock held, local changes trap in their commit, and neither the undo manager nor the document can be freed ([ADR-0003](../decisions/0003-crdt-loro.md#sentence-anchors-m00-10d-passed-under-five-rules-for-the-command-layer));
 - records `ctx.origin` (`ui`, `ai`, `mcp`, `external`, `sync`, `import`, `template`) so that provenance and permissions are uniform;
 - declares who may call it (`ui`, `mcp-propose`, `mcp-apply`) — the MCP server can only call what is declared safe for it.

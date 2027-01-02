@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import loroCrates from '@scholion/core/loro-crates.json' with { type: 'json' };
 import tailwindcss from '@tailwindcss/vite';
 import { build, type PluginOption } from 'vite';
 import { notices, NOTICES_FILE, packageFolder, thirdPartyNotices } from './notices.ts';
@@ -74,6 +75,19 @@ describe('the third-party notices', () => {
 });
 
 describe('a production build', () => {
+  it('M01-01 Loro brings the notices of the Rust libraries compiled into it, for its exact version', () => {
+    const { version } = loroCrates;
+    const text = thirdPartyNotices([addPackage('loro-crdt', version, { LICENSE: 'Text of Loro' })]);
+    expect(text).toMatch(/^loro-crdt [\d.]+ \(MIT\)\n=+\n\nText of Loro\n\nIn loro-crdt: /);
+    for (const { name, licence } of loroCrates.crates) {
+      expect(text).toContain(`In loro-crdt: ${name} `);
+      expect(text).toContain(`(${licence})`);
+    }
+    expect(text).toContain('https://crates.io/crates/imbl/');
+    const updated = addPackage('loro-crdt', '99.0.0', { LICENSE: 'Text of Loro' });
+    expect(() => thirdPartyNotices([updated])).toThrow('run `pnpm licenses:loro`');
+  });
+
   /** The notices of a build of `page.ts` and `page.css` in the temporary folder. */
   async function buildNotices(...before: PluginOption[]): Promise<string> {
     write(

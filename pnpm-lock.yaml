@@ -285,6 +285,9 @@ catalogs:
     lighthouse:
       specifier: 13.9.1
       version: 13.9.1
+    loro-crdt:
+      specifier: 1.21.4
+      version: 1.21.4
     lucide-react:
       specifier: 1.96.0
       version: 1.96.0
@@ -522,10 +525,20 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/core:
+    dependencies:
+      loro-crdt:
+        specifier: 'catalog:'
+        version: 1.21.4
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       eslint:
         specifier: 'catalog:'
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
+      fast-check:
+        specifier: 'catalog:'
+        version: 5.0.1
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -2952,6 +2965,9 @@ packages:
   log-symbols@7.0.1:
     resolution: {integrity: sha512-ja1E3yCr9i/0hmBVaM0bfwDjnGy8I/s6PP4DFp+yP+a+mrHO4Rm7DtmnqROTUkHIkqffC84YY7AeqX6oFk0WFg==}
     engines: {node: '>=18'}
+
+  loro-crdt@1.21.4:
+    resolution: {integrity: sha512-Lw8oCTtc7wrXLDwAglXf0d33FjMHUvYkotJgBjGMTMeFv/5iLSHVARJtYYBgy9RkbMlV32LT+MUk8iX0JwO5OQ==}
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
@@ -6033,6 +6049,8 @@ snapshots:
     dependencies:
       is-unicode-supported: 2.1.0
       yoctocolors: 2.2.0
+
+  loro-crdt@1.21.4: {}
 
   lru-cache@5.1.1:
     dependencies:

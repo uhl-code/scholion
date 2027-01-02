@@ -1,0 +1,390 @@
+import { LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt';
+import { describe, expect, it } from 'vitest';
+import { seededEnvironment } from '../testing/index.ts';
+import { MARKS } from './marks.ts';
+import { addPacks, readMeta, writeMeta } from './meta.ts';
+import { briefText, readBrief, writeBrief } from './brief.ts';
+import { createProject, openProject } from './project.ts';
+
+const NEW = { title: 'Hausarbeit Strafrecht BT', contentLang: 'de-DE', packIds: ['law-de'] };
+const START = Date.UTC(2027, 0, 2, 9, 30);
+
+const project = (seed = 1): LoroDoc => createProject(NEW, seededEnvironment(seed, START));
+
+function opened(bytes: Uint8Array, seed = 2): LoroDoc {
+  const result = openProject(bytes, seededEnvironment(seed));
+  if (!result.ok) throw new Error(result.error.code);
+  return result.value;
+}
+
+function sync(...docs: readonly [LoroDoc, LoroDoc]): void {
+  const [a, b] = docs;
+  a.import(b.export({ mode: 'update' }));
+  b.import(a.export({ mode: 'update' }));
+}
+
+describe('the document of a project', () => {
+  it('M01-01 a new project says what it is, and its brief is empty', () => {
+    const doc = project();
+    expect(readMeta(doc)).toEqual({
+      value: {
+        formatVersion: 1,
+        projectId: expect.stringMatching(/^prj-[0-9a-hjkmnp-tv-z]{8}$/) as string,
+        title: 'Hausarbeit Strafrecht BT',
+        createdAt: '2027-01-02T09:30:00.000Z',
+        contentLang: 'de-DE',
+        packIds: ['law-de'],
+        trashRootId: null,
+        nurseryRootId: null,
+        unsortedRootId: null,
+      },
+      unreadable: [],
+    });
+    expect(readBrief(doc)).toEqual({
+      value: {
+        question: '',
+        thesis: '',
+        scope: '',
+        audience: null,
+        deadline: null,
+        wordLimit: null,
+        wordLimitCountsFootnotes: true,
+        pageLimit: null,
+        citationStyleId: null,
+        templateId: null,
+        numberingScheme: null,
+      },
+      unreadable: [],
+    });
+  });
+
+  it('SKZ-06 what was written into the brief is there again after export and reopening', () => {
+    const doc = project();
+    briefText(doc, 'question').insert(0, 'Ist die Einwilligung wirksam?');
+    briefText(doc, 'thesis').insert(0, 'Nein: § 228 StGB steht ihr entgegen. 𝑥 😀');
+    writeBrief(doc, { audience: 'Korrektor', deadline: '2027-03-15', pageLimit: 20 });
+    writeBrief(doc, { wordLimitCountsFootnotes: false, numberingScheme: 'law-de', wordLimit: 9 });
+    writeBrief(doc, { wordLimit: null });
+    writeMeta(doc, { title: 'Einwilligung' });
+    doc.commit();
+    const [meta, brief] = [readMeta(doc), readBrief(doc)];
+    expect(brief.value).toMatchObject({
+      question: 'Ist die Einwilligung wirksam?',
+      thesis: 'Nein: § 228 StGB steht ihr entgegen. 𝑥 😀',
+      audience: 'Korrektor',
+      deadline: '2027-03-15',
+      pageLimit: 20,
+      wordLimit: null,
+      wordLimitCountsFootnotes: false,
+      numberingScheme: 'law-de',
+    });
+    for (const mode of ['snapshot', 'update'] as const) {
+      const again = opened(doc.export({ mode }));
+      expect(readMeta(again)).toEqual(meta);
+      expect(readBrief(again)).toEqual(brief);
+      expect(meta.value.title).toBe('Einwilligung');
+    }
+  });
+
+  it('M01-01 the same randomness and time give the same bytes, every session a peer of its own', () => {
+    expect(project(5).export({ mode: 'update' })).toEqual(project(5).export({ mode: 'update' }));
+    const doc = project(1);
+    const sessions = [
+      doc,
+      ...[2, 3, 4].map((seed) => opened(doc.export({ mode: 'snapshot' }), seed)),
+    ];
+    expect(new Set(sessions.map(({ peerIdStr }) => peerIdStr)).size).toBe(4);
+  });
+
+  it('M01-01 Loro takes the highest peer that randomness can give', () => {
+    const environment = {
+      randomBytes: (length: number) => new Uint8Array(length).fill(255),
+      now: () => START,
+    };
+    expect(createProject(NEW, environment).peerId).toBe(2n ** 63n - 1n);
+  });
+
+  it('M01-01 two devices that fill the same empty field at the same time keep both texts', () => {
+    const a = project();
+    const b = opened(a.export({ mode: 'snapshot' }));
+    briefText(a, 'question').insert(0, 'Erste Frage?');
+    a.commit();
+    briefText(b, 'question').insert(0, 'Zweite Frage?');
+    b.commit();
+    sync(a, b);
+    const { question } = readBrief(a).value;
+    expect(question).toContain('Erste Frage?');
+    expect(question).toContain('Zweite Frage?');
+    expect(readBrief(b).value.question).toBe(question);
+  });
+
+  it('M01-01 two devices that switch on packs at the same time keep each of them once', () => {
+    const a = createProject({ title: '', contentLang: 'en' }, seededEnvironment(1));
+    const b = opened(a.export({ mode: 'snapshot' }));
+    addPacks(a, ['law-de', 'humanities']);
+    a.commit();
+    addPacks(b, ['law-de', 'natural-sciences', 'natural-sciences']);
+    b.commit();
+    sync(a, b);
+    const { value, unreadable } = readMeta(a);
+    expect(value.packIds.toSorted()).toEqual(['humanities', 'law-de', 'natural-sciences']);
+    expect(unreadable).toEqual([]);
+    expect(readMeta(b)).toEqual({ value, unreadable });
+    const before = a.opCount();
+    addPacks(a, ['humanities']);
+    a.commit();
+    expect(a.opCount()).toBe(before);
+  });
+
+  it('M01-01 writing what is already there changes nothing', () => {
+    const doc = project();
+    writeBrief(doc, { audience: 'Seminar' });
+    doc.commit();
+    const before = doc.opCount();
+    writeBrief(doc, { audience: 'Seminar', deadline: null, wordLimit: null });
+    writeMeta(doc, { title: NEW.title });
+    doc.commit();
+    expect(doc.opCount()).toBe(before);
+  });
+
+  it('M01-01 a value outside its form is never written', () => {
+    const doc = project();
+    // Nor are the right ones beside it.
+    expect(() => {
+      writeBrief(doc, { audience: 'Seminar', deadline: '2027-02-30' });
+    }).toThrow();
+    expect(() => {
+      writeBrief(doc, { audience: 'x'.repeat(10_001) });
+    }).toThrow();
+    expect(() => {
+      writeBrief(doc, { citationStyleId: '../../secret' });
+    }).toThrow();
+    expect(() => createProject({ ...NEW, contentLang: 'de_DE' }, seededEnvironment(1))).toThrow();
+    expect(doc.getMap('brief').toJSON()).toEqual({});
+  });
+
+  it('M01-01 formatting and the language go on with what is typed at their end, links and the marks of lines and atoms do not', () => {
+    const growing = ['bold', 'italic', 'underline', 'strike', 'code', 'highlight', 'sub', 'sup'];
+    growing.push('smallCaps', 'lang');
+    // One that a newer version brings stays where it is.
+    for (const name of [...Object.keys(MARKS), 'line:0001-a', 'atom:0002-a', 'newer']) {
+      const text = briefText(project(), 'question');
+      text.insert(0, 'Wer haftet?');
+      text.mark({ start: 0, end: 3 }, name, true);
+      text.insert(3, 'x');
+      const marked = text.toDelta().find(({ attributes }) => attributes?.[name] === true)?.insert;
+      expect([name, marked]).toEqual([name, growing.includes(name) ? 'Werx' : 'Wer']);
+    }
+  });
+
+  it('M01-01 what the author empties is taken out', () => {
+    const doc = project();
+    writeBrief(doc, { audience: 'Seminar', wordLimit: 100 });
+    writeBrief(doc, { audience: '', wordLimit: null });
+    writeMeta(doc, { title: '' });
+    expect(doc.getMap('brief').toJSON()).toEqual({});
+    expect(doc.getMap('meta').get('title')).toBeUndefined();
+    expect(readBrief(doc).value.audience).toBeNull();
+    expect(readMeta(doc).value.title).toBe('');
+  });
+
+  it('M01-01 no more packs are switched on than are read', () => {
+    const doc = project();
+    const many = Array.from({ length: 49 }, (_, index) => `pack-${String(index)}`);
+    addPacks(doc, many);
+    expect(readMeta(doc)).toMatchObject({
+      value: { packIds: ['law-de', ...many] },
+      unreadable: [],
+    });
+    expect(() => {
+      addPacks(doc, ['one-more']);
+    }).toThrow();
+    addPacks(doc, ['law-de']);
+    expect(readMeta(doc).value.packIds).toHaveLength(50);
+  });
+});
+
+describe('opening a project', () => {
+  it('M01-01 bytes that are not Loro’s are refused', () => {
+    const environment = seededEnvironment(2);
+    for (const bytes of [[], [1, 2, 3], Array.from({ length: 4_000 }, (_, index) => index % 256)]) {
+      expect(openProject(Uint8Array.from(bytes), environment)).toEqual({
+        ok: false,
+        error: { code: 'unreadable' },
+      });
+    }
+  });
+
+  it('M01-01 updates without those they build on are refused', () => {
+    const doc = project();
+    const before = doc.version();
+    writeMeta(doc, { title: 'Später' });
+    doc.commit();
+    const late = doc.export({ mode: 'update', from: before });
+    expect(openProject(late, seededEnvironment(2))).toEqual({
+      ok: false,
+      error: { code: 'incomplete' },
+    });
+  });
+
+  it('M01-01 a project in a newer format is not opened, and its bytes stay as they are', () => {
+    const doc = project();
+    writeMeta(doc, { formatVersion: 2 });
+    doc.commit();
+    const bytes = doc.export({ mode: 'snapshot' });
+    const copy = bytes.slice();
+    expect(openProject(bytes, seededEnvironment(2))).toEqual({
+      ok: false,
+      error: { code: 'newer-format', formatVersion: 2 },
+    });
+    expect(bytes).toEqual(copy);
+  });
+
+  it('M01-01 what does not say its format is not opened: an empty document, one of another program', () => {
+    const environment = seededEnvironment(2);
+    for (const formatVersion of [undefined, null, '2', 2.5, 0, -3, 2 ** 53, { major: 2 }]) {
+      const doc = new LoroDoc();
+      doc.getMap('meta').set('title', 'Titel');
+      if (formatVersion !== undefined) doc.getMap('meta').set('formatVersion', formatVersion);
+      doc.commit();
+      expect(openProject(doc.export({ mode: 'snapshot' }), environment)).toEqual({
+        ok: false,
+        error: { code: 'unknown-format' },
+      });
+    }
+  });
+
+  it('M01-01 a snapshot without its history is not opened as if it were whole', () => {
+    const doc = project();
+    writeMeta(doc, { title: 'Später' });
+    doc.commit();
+    const bytes = doc.export({ mode: 'shallow-snapshot', frontiers: doc.oplogFrontiers() });
+    expect(openProject(bytes, seededEnvironment(2))).toEqual({
+      ok: false,
+      error: { code: 'incomplete' },
+    });
+  });
+});
+
+describe('what another device left in a field', () => {
+  const withBrief = (write: (brief: LoroMap) => void): LoroDoc => {
+    const doc = project();
+    write(doc.getMap('brief'));
+    doc.commit();
+    return opened(doc.export({ mode: 'snapshot' }));
+  };
+
+  it('M01-01 a field with something else is named, keeps its default, and the others are read', () => {
+    const doc = withBrief((brief) => {
+      brief.set('deadline', 'next week');
+      brief.set('wordLimit', 2.5);
+      brief.set('audience', 'Seminar');
+      brief.set('thesis', 'not a text that two devices can edit');
+      brief.setContainer('pageLimit', new LoroMap());
+      brief.set('fromNewerVersion', 1);
+    });
+    const { value, unreadable } = readBrief(doc);
+    expect(unreadable.toSorted()).toEqual(['deadline', 'pageLimit', 'thesis', 'wordLimit']);
+    expect(value).toMatchObject({ deadline: null, wordLimit: null, thesis: '', pageLimit: null });
+    expect(value.audience).toBe('Seminar');
+    // Reading changed nothing.
+    expect(doc.getMap('brief').toJSON()).toMatchObject({
+      deadline: 'next week',
+      fromNewerVersion: 1,
+    });
+  });
+
+  it('M01-01 a value far too long costs its field, not the project', () => {
+    const doc = project();
+    // So long that the expression for names runs out of stack when it gets to see it.
+    const long = 'a-'.repeat(8_000_000);
+    doc.getMap('brief').set('citationStyleId', long);
+    doc.getMap('brief').set('audience', long);
+    doc.getMap('meta').set('contentLang', `de-x-${long}`);
+    (doc.getMap('meta').get('packIds') as LoroList).push(long);
+    doc.commit();
+    const read = opened(doc.export({ mode: 'snapshot' }));
+    expect(readMeta(read)).toMatchObject({
+      value: { title: NEW.title, contentLang: 'und', packIds: ['law-de'] },
+      unreadable: ['contentLang', 'packIds'],
+    });
+    expect(readBrief(read).unreadable).toEqual(['audience', 'citationStyleId']);
+  });
+
+  it('M01-01 a pack can be switched on whatever stands in the place of the list', () => {
+    const others = [
+      (meta: LoroMap) => {
+        meta.set('packIds', 'law-de');
+      },
+      (meta: LoroMap) => {
+        meta.setContainer('packIds', new LoroMap());
+      },
+      (meta: LoroMap) => {
+        meta.setContainer('packIds', new LoroList()).push('humanities');
+      },
+      (meta: LoroMap) => {
+        const list = meta.ensureMergeableList('packIds');
+        for (let index = 0; index < 1_000; index++) list.push('humanities');
+      },
+    ];
+    const packs = others.map((write) => {
+      const doc = createProject({ title: '', contentLang: 'en' }, seededEnvironment(1));
+      write(doc.getMap('meta'));
+      addPacks(doc, ['law-de']);
+      doc.commit();
+      expect(readMeta(opened(doc.export({ mode: 'snapshot' }))).unreadable).toEqual([]);
+      return readMeta(doc).value.packIds;
+    });
+    const both = ['humanities', 'law-de'];
+    expect(packs).toEqual([['law-de'], ['law-de'], both, both]);
+  });
+
+  it('M01-01 words that another device covered with something else come back with the next writing', () => {
+    const doc = project();
+    briefText(doc, 'question').insert(0, 'Wer haftet?');
+    doc.getMap('brief').set('question', 1);
+    expect(readBrief(doc)).toMatchObject({ value: { question: '' }, unreadable: ['question'] });
+    expect(briefText(doc, 'question').toString()).toBe('Wer haftet?');
+  });
+
+  it('M01-01 writing a text takes the place of something else, and of nothing that is a text', () => {
+    const other = [
+      (brief: LoroMap) => {
+        brief.set('question', 'plain');
+      },
+      (brief: LoroMap) => {
+        brief.set('question', null);
+      },
+      (brief: LoroMap) => {
+        brief.setContainer('question', new LoroList()).push(1);
+      },
+      (brief: LoroMap) => {
+        brief.ensureMergeableMap('question').set('a', 1);
+      },
+    ];
+    for (const write of other) {
+      const doc = withBrief(write);
+      briefText(doc, 'question').insert(0, 'Warum?');
+      doc.commit();
+      expect(readBrief(doc)).toMatchObject({ value: { question: 'Warum?' }, unreadable: [] });
+    }
+    const doc = withBrief((brief) => {
+      brief.setContainer('question', new LoroText()).insert(0, 'Wer');
+    });
+    briefText(doc, 'question').insert(3, '?');
+    expect(readBrief(doc).value.question).toBe('Wer?');
+  });
+
+  it('M01-01 of a list of packs the readable entries count, no more than 50', () => {
+    const doc = project();
+    const packs = doc.getMap('meta').ensureMergeableList('packIds');
+    packs.push('../escape');
+    packs.push(7);
+    for (let index = 0; index < 1_000; index++) packs.push(`pack-${String(index)}`);
+    doc.commit();
+    const { value, unreadable } = readMeta(opened(doc.export({ mode: 'snapshot' })));
+    expect(unreadable).toEqual(['packIds']);
+    expect(value.packIds.slice(0, 2)).toEqual(['law-de', 'pack-0']);
+    expect(value.packIds).toHaveLength(50);
+  });
+});

@@ -22,6 +22,7 @@
     "format:check": "prettier --check .",
     "depcruise": "node scripts/src/deps/cli.ts",
     "licenses:check": "node scripts/src/licences/cli.ts",
+    "licenses:loro": "node scripts/src/licences/crates-cli.ts",
     "budgets:check": "node scripts/src/budgets/cli.ts",
     "tokens:generate": "node scripts/src/tokens/cli.ts",
     "crypto:reference": "node scripts/src/crypto/cli.ts",
