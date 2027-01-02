@@ -129,8 +129,8 @@ test('M00-05a an open page follows the system from light to dark and back', asyn
   await expect.poll(colors).toEqual(light);
 });
 
-test('M00-05a the app takes over the first paint without a jump', async ({ page, browserName }) => {
-  await rememberLanguage(page, 'de');
+/** Counts what moves on the page, which only Chromium reports; the budget is none (docs/tech/quality.md). */
+async function countShifts(page: Page): Promise<() => Promise<number[]>> {
   await page.addInitScript(() => {
     const shifts: number[] = [];
     Object.assign(window, { shifts });
@@ -140,6 +140,35 @@ test('M00-05a the app takes over the first paint without a jump', async ({ page,
         shifts.push((entry as unknown as { value: number }).value);
     }).observe({ type: 'layout-shift', buffered: true });
   });
+  return () => page.evaluate(() => (window as unknown as { shifts: number[] }).shifts);
+}
+
+/**
+ * Keeps the font files back until `arrive`, and the page's clock still: the app waits for its
+ * typefaces, though not for long, and a busy machine must not decide which comes first.
+ */
+async function holdTypefaces(
+  page: Page,
+): Promise<{ readonly asked: Promise<unknown>; readonly arrive: () => void }> {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  const files = Promise.withResolvers<undefined>();
+  await page.route('**/*.woff2', async (route) => {
+    await files.promise;
+    await route.continue();
+  });
+  return {
+    asked: page.waitForRequest('**/*.woff2'),
+    arrive: () => {
+      files.resolve(undefined);
+    },
+  };
+}
+
+test('M00-05a the app takes over the first paint without a jump', async ({ page }) => {
+  await rememberLanguage(page, 'de');
+  const shifts = await countShifts(page);
+  const typefaces = await holdTypefaces(page);
   // The app waits until the first paint has been measured, on a page that has loaded: Firefox warns
   // when Playwright's trace measures one before its stylesheet has arrived.
   await page.route('**/assets/index-*.js', (route) =>
@@ -165,16 +194,30 @@ test('M00-05a the app takes over the first paint without a jump', async ({ page,
   const paintedWidth = await width();
 
   await page.evaluate(() => dispatchEvent(new Event('start-app')));
+  await typefaces.asked;
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+  typefaces.arrive();
   await expectLanguage(page, 'de', 'ltr');
   await expectFonts(page);
   expect(await places()).toEqual(painted);
   // The name was in a stand-in, which takes the room of the typeface within 2 %
   // (docs/ux/design-system.md#typefaces).
   expect(Math.abs((await width()) / paintedWidth - 1)).toBeLessThan(0.02);
+  expect(await shifts()).toEqual([]);
+});
 
-  // Only Chromium counts what moves; the budget is none (docs/tech/quality.md).
-  if (browserName !== 'chromium') return;
-  expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts)).toEqual([]);
+test('M00-05a typefaces that take long hold the page up for a moment only', async ({ page }) => {
+  const typefaces = await holdTypefaces(page);
+  // Firefox counts a page as loaded only once its font files are there.
+  await page.goto('/', { waitUntil: 'commit' });
+  await typefaces.asked;
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toHaveCount(0);
+  await page.clock.runFor(200);
+  await expect(heading).toBeVisible();
+
+  typefaces.arrive();
+  await expectFonts(page);
 });
 
 test('M00-05a a language that does not load leaves the bar and the page in their places', async ({

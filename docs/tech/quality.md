@@ -137,7 +137,7 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | Open last project (100 pages) to editable, warm | ≤ 1.0 s | Playwright timing marks |
 | Typing: what the editor adds to each character, compared with a plain element that holds the same text (a section of 20,000 words in a project of 100,000; a sketch of 2,000 blocks) | ≤ 8 ms (median) | Both in the same run, from the key until the text, the editor and Loro hold it; Chromium, CPU 4×, nightly (`perf`). Event Timing goes into the report without a limit ([ADR-0003](../decisions/0003-crdt-loro.md#a-criterion-for-typing-latency-m00-11n)) |
 | Interaction to next paint (any interaction), p75 on the reference phone | ≤ 100 ms | Event Timing API in e2e |
-| Cumulative layout shift (start, font load, save state changes) | 0 | Layout Instability API in e2e |
+| Cumulative layout shift (start, font load, save state changes) | 0, apart from typefaces that take longer than 200 ms ([design-system.md](../ux/design-system.md#typefaces)) | Layout Instability API in e2e |
 | Scrolling a 300-page text, frames over 16 ms | < 1 % | Performance trace |
 | Structural command (move a section with 500 blocks) | ≤ 100 ms | Timing marks |
 | Search across 300 pages | ≤ 100 ms | Worker timing |
