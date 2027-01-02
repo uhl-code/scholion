@@ -1,12 +1,13 @@
 // The one place where the document of a project comes into being, new or from stored bytes, so that
 // every document has its marks configured and a peer of its own (docs/tech/data-model.md).
-import { LoroDoc } from 'loro-crdt';
+import { decodeImportBlobMeta, LoroDoc, type PeerID } from 'loro-crdt';
 import type { Environment } from '../environment.ts';
 import { createId } from '../id.ts';
 import { failure, type Result, success } from '../result.ts';
 import { BRIEF_TEXTS } from '../schema/brief.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
 import { briefText } from './brief.ts';
+import { type Broken, brokenBy } from './ended.ts';
 import { configureMarks } from './marks.ts';
 import { addPacks, ensurePacks, readMeta, writeMeta } from './meta.ts';
 import { ensureHiddenNodes } from './outline-nodes.ts';
@@ -20,11 +21,19 @@ export interface NewProject {
   readonly packIds?: readonly string[];
 }
 
-export type OpenFailure =
-  /** Not what Loro writes, or damaged. */
-  | { readonly code: 'unreadable' }
+/** Not what Loro writes, or damaged. */
+export interface Unreadable {
+  readonly code: 'unreadable';
+}
+
+export type TakeFailure =
+  | Unreadable
   /** They build on changes that are not among them. */
   | { readonly code: 'incomplete' }
+  /** Loro failed over them, and the document with it. */
+  | Broken;
+
+export type OpenFailure =
   /** It does not say in which format it is: not a project, or damaged by another program. */
   | { readonly code: 'unknown-format' }
   /** A later version of the app wrote it in a format this one does not know. */
@@ -69,23 +78,79 @@ export function createProject(
   return doc;
 }
 
+/** For those who hand a document on and have nothing else to do with Loro. */
+export type ProjectDocument = LoroDoc;
+
+/** How many operations of each session there are, by its peer ID. */
+export type Versions = ReadonlyMap<string, number>;
+
+/**
+ * Up to which operation of each session these bytes go, by what Loro wrote at their beginning.
+ * Nothing is unpacked for that, and nothing but the beginning is checked.
+ */
+export function versionsIn(payload: Uint8Array): Result<Versions, Unreadable | Broken> {
+  try {
+    return success(decodeImportBlobMeta(payload, false).partialEndVersionVector.toJSON());
+  } catch (error) {
+    return failure(brokenBy(error) ?? { code: 'unreadable' });
+  }
+}
+
+/** A stored project on its way into a document, one file after the other, in any order. */
+export class ProjectLoader {
+  readonly #doc: LoroDoc;
+
+  constructor(environment: Pick<Environment, 'randomBytes'>) {
+    this.#doc = newDocument(environment);
+  }
+
+  /**
+   * Takes in what `LoroDoc.export` wrote, a snapshot or an update. Whether all of it could be put in
+   * place: the rest waits for changes that it builds on. After `broken` this loader is of no use.
+   */
+  take(payload: Uint8Array): Result<{ readonly isComplete: boolean }, TakeFailure> {
+    try {
+      // Nothing of ours writes a file without the changes before it (docs/tech/versioning.md).
+      if (decodeImportBlobMeta(payload, false).mode === 'shallow-snapshot') {
+        return failure({ code: 'incomplete' });
+      }
+      return success({ isComplete: this.#doc.import(payload).pending === null });
+    } catch (error) {
+      return failure(brokenBy(error) ?? { code: 'unreadable' });
+    }
+  }
+
+  /** Whether all these operations are in the document: by what Loro says, not by any record. */
+  covers(versions: Versions): boolean {
+    const there = this.#doc.oplogVersion();
+    return [...versions].every(([peer, count]) => (there.get(peer as PeerID) ?? 0) >= count);
+  }
+
+  /** The document, if what was taken in makes a project that this version can write in. */
+  finish(): Result<LoroDoc, OpenFailure | Broken> {
+    let formatVersion: number | null;
+    try {
+      // Loro unpacks what a snapshot says about the present only now, so it can still fail over it.
+      ({ formatVersion } = readMeta(this.#doc).value);
+    } catch (error) {
+      const broken = brokenBy(error);
+      if (broken === undefined) throw error;
+      return failure(broken);
+    }
+    if (formatVersion === null) return failure({ code: 'unknown-format' });
+    return formatVersion > FORMAT_VERSION
+      ? failure({ code: 'newer-format', formatVersion })
+      : success(this.#doc);
+  }
+}
+
 /** Opens what `LoroDoc.export` wrote, a snapshot or all updates of a project. */
 export function openProject(
   bytes: Uint8Array,
   environment: Pick<Environment, 'randomBytes'>,
-): Result<LoroDoc, OpenFailure> {
-  const doc = newDocument(environment);
-  try {
-    // `pending` names changes that were left out, because others that they build on are missing.
-    if (doc.import(bytes).pending !== null) return failure({ code: 'incomplete' });
-  } catch {
-    return failure({ code: 'unreadable' });
-  }
-  // Nothing of ours writes a file without the changes before it (docs/tech/versioning.md).
-  if (doc.isShallow()) return failure({ code: 'incomplete' });
-  const { formatVersion } = readMeta(doc).value;
-  if (formatVersion === null) return failure({ code: 'unknown-format' });
-  return formatVersion > FORMAT_VERSION
-    ? failure({ code: 'newer-format', formatVersion })
-    : success(doc);
+): Result<LoroDoc, OpenFailure | TakeFailure> {
+  const loader = new ProjectLoader(environment);
+  const taken = loader.take(bytes);
+  if (!taken.ok) return taken;
+  return taken.value.isComplete ? loader.finish() : failure({ code: 'incomplete' });
 }

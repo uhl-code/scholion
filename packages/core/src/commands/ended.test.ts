@@ -10,7 +10,7 @@ import { quietLoro, trap } from '../testing/quiet-loro.ts';
 import { editBriefText } from './brief.ts';
 import { CommandLayer } from './command-layer.ts';
 import { command } from './command.ts';
-import { brokenBy } from './ended.ts';
+import { brokenBy } from '../document/ended.ts';
 import { renameProject } from './project.ts';
 
 afterEach(() => {

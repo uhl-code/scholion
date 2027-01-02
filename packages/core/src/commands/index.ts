@@ -1,15 +1,8 @@
 // The commands that change a project (`@scholion/core/commands`), and the layer that runs them.
 export { editBriefText, setBrief } from './brief.ts';
-export {
-  type Call,
-  type CallFailure,
-  CommandLayer,
-  type UndoResult,
-  type Unreadable,
-} from './command-layer.ts';
+export { type Call, type CallFailure, CommandLayer, type UndoResult } from './command-layer.ts';
 export type { Caller, Command, Source } from './command.ts';
 export type { Coming, Companion } from './companion.ts';
-export { brokenBy, type Ended } from './ended.ts';
 export { type Composition, Gate, type Schedule } from './gate.ts';
 export {
   createSection,
@@ -35,3 +28,4 @@ export {
 export type { Locked, Outdated, TextEdit } from './text.ts';
 export type { Typing } from './typing.ts';
 export type { Luggage } from './undo-stack.ts';
+export { type Batch, Unstored } from './unstored.ts';

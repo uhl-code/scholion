@@ -9,7 +9,6 @@ import {
   CommandLayer,
   createSection,
   deleteSection,
-  type Ended,
   editSectionText,
   moveSection,
   restoreSection,
@@ -19,6 +18,7 @@ import {
 import type { Place } from '../document/outline-changes.ts';
 import { type Outline, readOutline, type Section } from '../document/outline.ts';
 import { shownInTrash } from '../document/trash.ts';
+import type { Ended } from '../document/ended.ts';
 import { createProject, openProject } from '../document/project.ts';
 import type { Environment } from '../environment.ts';
 import type { Result } from '../result.ts';
