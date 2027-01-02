@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { SectionId } from '../schema/section.ts';
 import { exchange, must } from '../testing/outline-script.ts';
 import { devices, freeDevices, nodeOf, shape, SOME, titles, top } from '../testing/outlines.ts';
-import { bearSection, repairSection, sectionText, trashSection } from './outline-changes.ts';
-import { shownInTrash, strandedSections } from './outline.ts';
+import { bearSection, repairSection, sectionText } from './outline-changes.ts';
+import { strandedSections } from './outline.ts';
+import { shownInTrash, trashSection } from './trash.ts';
 import { readMeta, writeMeta } from './meta.ts';
 import { outlineTree } from './trees.ts';
 
@@ -197,7 +198,7 @@ describe('what other devices and programs left in the outline', () => {
     tree.delete(nurseryRootId);
     must(trashSection(a.doc, ids.Z, a.environment));
     expect(titles(a.outline.sections)).toEqual(['X', 'Y']);
-    const deleted = (): SectionId[] => shownInTrash(a.outline).map(({ id }) => id);
+    const deleted = (): SectionId[] => shownInTrash(a.doc).map(({ id }) => id);
     expect(deleted().sort()).toEqual([SOME, ids.Z].sort());
 
     // Repaired before the next deletion, which goes to the trash that `meta` names.

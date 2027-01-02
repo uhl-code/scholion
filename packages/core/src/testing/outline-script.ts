@@ -16,7 +16,8 @@ import {
   type UndoResult,
 } from '../commands/index.ts';
 import type { Place } from '../document/outline-changes.ts';
-import { type Outline, readOutline, type Section, shownInTrash } from '../document/outline.ts';
+import { type Outline, readOutline, type Section } from '../document/outline.ts';
+import { shownInTrash } from '../document/trash.ts';
 import { createProject, openProject } from '../document/project.ts';
 import type { Environment } from '../environment.ts';
 import type { Result } from '../result.ts';
@@ -30,13 +31,16 @@ export class Device {
   readonly name: DeviceName;
   readonly doc: LoroDoc;
   readonly environment: Environment;
+  /** What its clock says: it stands still until a test puts it on. */
+  time: number;
   layer: CommandLayer;
 
   constructor(name: DeviceName, doc: LoroDoc, environment: Environment) {
     this.name = name;
     this.doc = doc;
-    this.environment = environment;
-    this.layer = new CommandLayer(doc, environment);
+    this.time = environment.now();
+    this.environment = { ...environment, now: () => this.time };
+    this.layer = new CommandLayer(doc, this.environment);
   }
 
   get outline(): Outline {
@@ -97,9 +101,10 @@ export class Device {
     must(this.layer.receive(other.doc.export({ mode: 'update', from })));
   }
 
-  /** What was done until now cannot be undone any more. */
-  forget(): void {
+  /** The app is closed and opened again, at once or later: nothing of before can be undone. */
+  reopen(time = this.time): void {
     this.layer.free();
+    this.time = time;
     this.layer = new CommandLayer(this.doc, this.environment);
   }
 
@@ -225,7 +230,7 @@ export function runStep(at: Device, step: Exclude<Step, { kind: 'sync' }>, word:
     return;
   }
   const { outline } = at;
-  const candidates = step.kind === 'restore' ? shownInTrash(outline) : outline.sections;
+  const candidates = step.kind === 'restore' ? shownInTrash(at.doc) : outline.sections;
   const section = step.kind === 'create' ? undefined : choose(candidates, step.section);
   if (step.kind !== 'create' && section === undefined) return;
   const parent = choose(parentsFor(outline, section), step.parent) ?? null;

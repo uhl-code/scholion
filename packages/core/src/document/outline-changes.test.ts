@@ -3,16 +3,11 @@ import type { Birth, SectionId } from '../schema/section.ts';
 import { seededEnvironment } from '../testing/index.ts';
 import { Device, exchange, must } from '../testing/outline-script.ts';
 import { devices, freeDevices, nodeOf, shape, SOME, titles, top } from '../testing/outlines.ts';
-import {
-  placeSection,
-  rescueStranded,
-  sectionText,
-  trashSection,
-  writeSection,
-} from './outline-changes.ts';
+import { placeSection, rescueStranded, sectionText, writeSection } from './outline-changes.ts';
 import { briefText, readBrief } from './brief.ts';
 import { ensureHiddenNodes } from './outline-nodes.ts';
-import { readOutline, shownInTrash, strandedSections } from './outline.ts';
+import { readOutline, strandedSections } from './outline.ts';
+import { shownInTrash, trashSection } from './trash.ts';
 import { readMeta } from './meta.ts';
 import { openProject } from './project.ts';
 import { outlineTree } from './trees.ts';
@@ -32,7 +27,7 @@ describe('changes of the outline', () => {
     a.create('Last', top(99));
     expect(shape(a.outline.sections)).toEqual(['Y', '  Z', '    New', '  X', 'Last']);
     expect(a.outline.sections[2]).toMatchObject({
-      ...{ id: inside, parent: ids.Z, level: 2, title: 'New', keyStatement: '', deletedAt: null },
+      ...{ id: inside, parent: ids.Z, level: 2, title: 'New', keyStatement: '', deleted: null },
       ...{ kind: 'section', status: 'idea', targetWords: null, numberingOverride: null },
       ...{ born: { parent: ids.Z, title: 'New' }, unreadable: [] },
     });
@@ -137,11 +132,11 @@ describe('deleting a section (invariant 6)', () => {
     const { sections, trash } = a.outline;
     expect(sections).toEqual([]);
     expect(shape(trash)).toEqual(['X', '  Y']);
-    expect(trash.map(({ deletedAt }) => deletedAt)).toEqual([AT, null]);
-    expect(titles(shownInTrash(a.outline))).toEqual(['X']);
+    expect(trash.map(({ deleted }) => deleted?.at)).toEqual([AT, undefined]);
+    expect(titles(shownInTrash(a.doc))).toEqual(['X']);
     a.place(ids.X, top(0));
     expect(shape(a.outline.sections)).toEqual(['X', '  Y']);
-    expect(nodeOf(a.doc, ids.X).data.get('deletedAt')).toBeUndefined();
+    expect(nodeOf(a.doc, ids.X).data.get('deleted')).toBeUndefined();
   });
 
   it('M01-01a a move on another device can win over it: the date then means nothing', () => {
@@ -153,11 +148,10 @@ describe('deleting a section (invariant 6)', () => {
       exchange(a, b);
       expect(b.outline).toEqual(a.outline);
       const all = [...a.outline.sections, ...a.outline.trash];
-      const { node, deletedAt } = all.find(({ id }) => id === ids.X) ?? { deletedAt: 'gone' };
-      const stored = node && outlineTree(a.doc).getNodeByID(node)?.data.get('deletedAt');
-      expect(stored).toBe(AT);
-      outcomes.add(a.outline.trash.length === 1 ? `deleted ${String(deletedAt)}` : 'moved');
-      if (a.outline.trash.length === 0) expect(deletedAt).toBeNull();
+      const deleted = all.find(({ id }) => id === ids.X)?.deleted;
+      expect(nodeOf(a.doc, ids.X).data.get('deleted')).toMatchObject({ at: AT });
+      outcomes.add(a.outline.trash.length === 1 ? `deleted ${String(deleted?.at)}` : 'moved');
+      if (a.outline.trash.length === 0) expect(deleted).toBeNull();
     }
     // Loro decides by the peer, so both happen.
     expect([...outcomes].sort()).toEqual([`deleted ${AT}`, 'moved']);
@@ -166,10 +160,10 @@ describe('deleting a section (invariant 6)', () => {
   it('M01-01a what lies in the trash without a date is deleted all the same', () => {
     const { a, ids } = devices(['X']);
     a.trash(ids.X);
-    nodeOf(a.doc, ids.X).data.delete('deletedAt');
-    expect(shownInTrash(a.outline)).toMatchObject([{ id: ids.X, deletedAt: null }]);
-    nodeOf(a.doc, ids.X).data.set('deletedAt', 'yesterday');
-    expect(shownInTrash(a.outline)).toMatchObject([{ deletedAt: null, unreadable: ['deletedAt'] }]);
+    nodeOf(a.doc, ids.X).data.delete('deleted');
+    expect(shownInTrash(a.doc)).toMatchObject([{ id: ids.X, deleted: null }]);
+    nodeOf(a.doc, ids.X).data.set('deleted', { at: 'yesterday', words: '' });
+    expect(shownInTrash(a.doc)).toMatchObject([{ deleted: null, unreadable: ['deleted'] }]);
   });
 });
 
@@ -181,7 +175,7 @@ describe('sections whose creation was undone (invariant 6)', () => {
     expect(shape(a.outline.sections)).toEqual(['X']);
     expect(a.outline.withdrawn).toMatchObject([{ id, title: 'New', level: 0 }]);
     // Nobody misses it.
-    expect(shownInTrash(a.outline)).toEqual([]);
+    expect(shownInTrash(a.doc)).toEqual([]);
     a.redo();
     expect(shape(a.outline.sections)).toEqual(['X', '  New']);
   });
@@ -224,10 +218,10 @@ describe('sections whose creation was undone (invariant 6)', () => {
     write(b, id);
     b.commit('write');
     a.undo();
-    expect(shownInTrash(a.outline)).toEqual([]);
+    expect(shownInTrash(a.doc)).toEqual([]);
     exchange(a, b);
-    expect(shownInTrash(a.outline).map((section) => section.id)).toEqual([id]);
-    expect(shownInTrash(b.outline)).toEqual(shownInTrash(a.outline));
+    expect(shownInTrash(a.doc).map((section) => section.id)).toEqual([id]);
+    expect(shownInTrash(b.doc)).toEqual(shownInTrash(a.doc));
   });
 
   it('M01-01a what another device put into one goes to where that one was born', () => {
@@ -269,6 +263,6 @@ describe('sections whose creation was undone (invariant 6)', () => {
     rescueStranded(a.doc);
     expect(shape(a.outline.sections)).toEqual(['Kept', 'Too']);
     // Without a birth nobody knows what it held, so the trash shows it.
-    expect(shownInTrash(a.outline).map(({ id }) => id)).toEqual([ids.Z]);
+    expect(shownInTrash(a.doc).map(({ id }) => id)).toEqual([ids.Z]);
   });
 });

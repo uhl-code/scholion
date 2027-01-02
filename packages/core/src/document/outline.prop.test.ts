@@ -12,7 +12,8 @@ import {
   step,
   twoDevices,
 } from '../testing/outline-script.ts';
-import { type Outline, type Section, shownInTrash } from './outline.ts';
+import { type Outline, type Section } from './outline.ts';
+import { shownInTrash } from './trash.ts';
 import { outlineTree } from './trees.ts';
 
 const all = ({ sections, trash, withdrawn }: Outline) => [...sections, ...trash, ...withdrawn];
@@ -24,7 +25,7 @@ const wordsOf = (outline: Outline): string[] =>
 
 /** What a section may hold; a number is not among it (invariant 3). */
 const FIELDS = ['id', 'kind', 'title', 'status', 'targetWords', 'keyStatement'];
-const STORED = new Set([...FIELDS, 'numberingOverride', 'deletedAt', 'born', 'sketch']);
+const STORED = new Set([...FIELDS, 'numberingOverride', 'deleted', 'purged', 'born', 'sketch']);
 
 /** What is wrong with the outline of a device that knows these sections. */
 function problems({ doc, outline }: Device, known: ReadonlySet<SectionId>): string[] {
@@ -39,15 +40,15 @@ function problems({ doc, outline }: Device, known: ReadonlySet<SectionId>): stri
   const nodes = tree.getNodes({ withDeleted: true }).length;
   if (nodes !== sections.length + 2) found.push(`${String(nodes)} nodes, some deleted`);
 
-  const shown = new Set(shownInTrash(outline).map(({ id }) => id));
-  const check = (section: Section, isDeleted: boolean): void => {
-    const { id, node, born, unreadable, deletedAt } = section;
+  const shown = new Set(shownInTrash(doc).map(({ id }) => id));
+  const check = (section: Section, isAway: boolean): void => {
+    const { id, node, born, unreadable, deleted } = section;
     const data = tree.getNodeByID(node)?.data;
     if (data?.get('id') !== id) found.push(`${id} is not stored`);
     const keys = (data?.keys() ?? []).map(String);
     for (const key of keys) if (!STORED.has(key)) found.push(`${id} holds ${key}`);
     if (born === null || unreadable.length > 0) found.push(`${id} cannot be read`);
-    if (deletedAt !== null && !isDeleted) found.push(`${id} has a date of its deletion`);
+    if (deleted !== null && !isAway) found.push(`${id} has a date of its deletion`);
   };
   for (const section of outline.sections) check(section, false);
   for (const section of outline.trash) {
@@ -55,7 +56,7 @@ function problems({ doc, outline }: Device, known: ReadonlySet<SectionId>): stri
     if (shown.has(section.id) !== (section.level === 0)) found.push(`${section.id} in the trash`);
   }
   for (const section of outline.withdrawn) {
-    check(section, false);
+    check(section, section.level === 0);
     // Nothing is left in it, and the trash shows it if it holds more than at its birth.
     const { id, level, title, keyStatement, status, born } = section;
     if (level > 0) found.push(`${id} is stranded`);
@@ -125,7 +126,7 @@ it(
             for (const word of base) expect(words).toContain(word);
             seen.trash += Number(outline.trash.length > 0);
             seen.withdrawn += Number(outline.withdrawn.length > 0);
-            seen.shown += Number(shownInTrash(outline).length > outline.trash.length);
+            seen.shown += Number(shownInTrash(a.doc).length > outline.trash.length);
           } finally {
             a.free();
             b.free();

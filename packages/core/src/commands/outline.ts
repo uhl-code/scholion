@@ -8,10 +8,10 @@ import {
   placeSection,
   repairSection,
   sectionText,
-  trashSection,
   writeSection,
 } from '../document/outline-changes.ts';
 import { ensureHiddenNodes } from '../document/outline-nodes.ts';
+import { purgeSections, trashSection } from '../document/trash.ts';
 import { isId } from '../id.ts';
 import { failure, type Result, success } from '../result.ts';
 import { SECTION_TEXTS, sectionFields, type SectionId, sectionRecords } from '../schema/section.ts';
@@ -90,6 +90,21 @@ export const deleteSection = command({
     return repaired(doc, id);
   },
   run: ({ doc, environment }, { id }) => trashSection(doc, id, environment),
+});
+
+/**
+ * Takes sections out of the trash for good, all that the author saw in it or some, each with its
+ * `words` from `shownInTrash`. One that another device has brought back meanwhile stays where it is,
+ * and so does one into which it has written what the author has not seen. Says which ones are gone.
+ */
+export const emptyTrash = command({
+  name: 'outline.emptyTrash',
+  args: z.strictObject({
+    sections: z.array(z.strictObject({ id: sectionId, words: z.string().max(MAX_LENGTH) })),
+  }),
+  callers: ['ui'],
+  run: ({ doc, environment }, { sections }) =>
+    success(purgeSections(doc, sections, environment.now())),
 });
 
 /** Kind, status, target and a number of its own; `null` is what the author takes back. */

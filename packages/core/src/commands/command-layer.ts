@@ -4,6 +4,8 @@ import type { ContainerID, LoroDoc } from 'loro-crdt';
 import { type Identity, identityOf, keepIdentity } from '../document/meta.ts';
 import { rescueStranded } from '../document/outline-changes.ts';
 import { blockIds } from '../document/sketch-nodes.ts';
+import { dropMarks, tidyTrash } from '../document/trash.ts';
+import { outlineTree, sketchTree } from '../document/trees.ts';
 import type { Environment } from '../environment.ts';
 import { failure, type Result, success } from '../result.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
@@ -64,6 +66,10 @@ export class CommandLayer {
     this.#undo = new UndoStack(doc);
     this.#identity = identityOf(doc);
     this.#rescue();
+    this.#commit(`${SYSTEM}outline.tidyTrash`, undefined, () => {
+      tidyTrash(doc, environment.now());
+      return success(null);
+    });
   }
 
   /** Whether there are steps, though `undo` may still find that none of them has any effect left. */
@@ -132,18 +138,21 @@ export class CommandLayer {
   }
 
   undo(): UndoResult {
-    this.#expectNothingPending();
-    this.#endTyping();
-    const result = this.#undo.perform('undo');
-    this.#rescue();
-    return result;
+    return this.#perform('undo');
   }
 
   redo(): UndoResult {
+    return this.#perform('redo');
+  }
+
+  #perform(kind: 'undo' | 'redo'): UndoResult {
+    const { doc } = this.#work;
     this.#expectNothingPending();
     this.#endTyping();
-    const result = this.#undo.perform('redo');
-    this.#rescue();
+    const count = (): number => doc.version().get(doc.peerIdStr) ?? 0;
+    const start = count();
+    const result = this.#undo.perform(kind);
+    this.#rescue(changedIn(doc, new Map([[doc.peerIdStr, { start, end: count() }]])));
     return result;
   }
 
@@ -157,8 +166,8 @@ export class CommandLayer {
     } catch {
       return failure({ code: 'unreadable' });
     }
-    const step = this.#typing;
-    if (step !== undefined && changedIn(doc, status.success).has(step.text)) this.#endTyping();
+    const changed = changedIn(doc, status.success);
+    if (this.#typing !== undefined && changed.has(this.#typing.text)) this.#endTyping();
     const { formatVersion } = identityOf(doc);
     if (formatVersion !== null && formatVersion > FORMAT_VERSION) {
       return failure({ code: 'newer-format', formatVersion });
@@ -167,7 +176,7 @@ export class CommandLayer {
       keepIdentity(doc, this.#identity);
       return success(null);
     });
-    this.#rescue();
+    this.#rescue(changed);
     return success({ isComplete: status.pending === null });
   }
 
@@ -182,11 +191,20 @@ export class CommandLayer {
     this.#undo.close();
   }
 
-  /** Sections do not stay in one whose creation was undone, here or elsewhere (M00-10e). */
-  #rescue(): void {
-    this.#commit(`${SYSTEM}outline.rescue`, undefined, () =>
-      success(rescueStranded(this.#work.doc)),
-    );
+  /**
+   * Sections do not stay in one whose creation was undone, here or elsewhere (M00-10e), and what
+   * another device took out of the trash does not vanish when a step here deletes it anew. After an
+   * import or a step, `changed` says what it was about.
+   */
+  #rescue(changed?: ReadonlySet<ContainerID>): void {
+    const { doc, environment } = this.#work;
+    const trees = [outlineTree(doc), sketchTree(doc)];
+    const haveMoved = changed === undefined || trees.some(({ id }) => changed.has(id));
+    this.#commit(`${SYSTEM}outline.rescue`, undefined, () => {
+      rescueStranded(doc);
+      dropMarks(doc, environment.now(), haveMoved);
+      return success(null);
+    });
   }
 
   #expectNothingPending(): void {
@@ -245,7 +263,7 @@ export class CommandLayer {
   }
 }
 
-/** The containers that an import changed. */
+/** The containers that these changes are about. */
 function changedIn(
   doc: LoroDoc,
   taken: ReturnType<LoroDoc['import']>['success'],

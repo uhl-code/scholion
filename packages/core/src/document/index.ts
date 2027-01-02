@@ -13,7 +13,6 @@ export {
   repairSection,
   rescueStranded,
   sectionText,
-  trashSection,
   writeSection,
 } from './outline-changes.ts';
 export { ensureHiddenNodes } from './outline-nodes.ts';
@@ -21,7 +20,6 @@ export {
   type Outline,
   readOutline,
   type Section,
-  shownInTrash,
   type Stranded,
   strandedSections,
 } from './outline.ts';
@@ -66,3 +64,10 @@ export {
 } from '../schema/section.ts';
 export type { Formatting } from '../schema/marks.ts';
 export { FORMAT_VERSION, type ProjectMeta } from '../schema/meta.ts';
+export {
+  type Shown,
+  shownInTrash,
+  TRASH_DAYS,
+  type TrashedSection,
+  trashSection,
+} from './trash.ts';

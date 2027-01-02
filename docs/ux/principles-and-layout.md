@@ -4,7 +4,7 @@
 
 1. **The page is the interface.** Content fills the screen; controls appear on intent (hover, focus, selection, `/`, `@`). No permanent toolbars in the writing area.
 2. **One primary action per view.** Each view has one obvious thing to do; everything else is one step away (palette, context menu, inspector).
-3. **Nothing blocks.** No modal on first run, no confirm dialogs for reversible actions (undo toast instead), no forced choices. Modals only for what [components.md](components.md#dialog-and-sheet) lists; destructive actions ask only where nothing can undo them (emptying the trash).
+3. **Nothing blocks.** No modal on first run, no confirm dialogs for reversible actions (undo toast instead), no forced choices. Modals only for what [components.md](components.md#dialog-and-sheet) lists; destructive actions ask only where nothing can undo them, or only until the project is closed (emptying the trash).
 4. **Same object, same look.** A source chip, a debate embed or a note link looks identical in sketch, text, canvas and inspector.
 5. **Progressive disclosure in four levels.** (0) question and bullets; (1) block types, sections, `@` sources, text view; (2) debates, derivations, canvas, notes; (3) versions, variants, checks, exports, AI packs; (4) settings, sync, MCP. Level-2+ features are discoverable through `/`, the palette and hints, never shown all at once.
 6. **Keyboard-first, touch-native, pen-aware.** Every action has a keyboard path; touch targets ≥ 44 × 44 px; pen input works on the canvas and in ink blocks.

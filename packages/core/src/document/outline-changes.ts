@@ -20,6 +20,7 @@ import {
   type Changes,
   ensureText,
   isLockedText,
+  readFields,
   readTexts,
   textIn,
   writeFields,
@@ -131,27 +132,7 @@ export function placeSection(doc: LoroDoc, id: SectionId, { parent, index }: Pla
   const before = others[at];
   const position = before === undefined ? inLoro.length : inLoro.indexOf(before.node.id);
   tree.move(section.node.id, into?.node.id, position);
-  if (section.area === 'trash') writeRecords(section.node, { deletedAt: null });
-  return success(true);
-}
-
-/**
- * Deletes a section: moves it into the trash and dates that. Nothing that undo takes back may make
- * the trash node or put it back to the top, so the caller runs `ensureHiddenNodes` first, in a
- * commit that undo leaves out: a change from elsewhere can have damaged the outline at any time.
- */
-export function trashSection(
-  doc: LoroDoc,
-  id: SectionId,
-  { now }: Pick<Environment, 'now'>,
-): Changed {
-  const nodes = outlineNodes(doc);
-  const section = nodes.byId.get(id);
-  if (section === undefined) return failure({ code: 'no-such-section', id });
-  if (section.area !== 'outline') return failure({ code: 'not-in-outline', id });
-  const trash = theHidden(doc, 'trash', nodes);
-  outlineTree(doc).move(section.node.id, trash.id, trash.children()?.length ?? 0);
-  writeRecords(section.node, { deletedAt: new Date(now()).toISOString() });
+  if (section.area !== 'outline') writeRecords(section.node, { deleted: null });
   return success(true);
 }
 
@@ -225,11 +206,18 @@ export function rescueStranded(doc: LoroDoc): readonly Stranded[] {
   return stranded;
 }
 
-const writeRecords = (node: LoroTreeNode, changes: Partial<SectionRecords>): void => {
+export const readRecords = ({ data }: LoroTreeNode): SectionRecords =>
+  readFields<SectionRecords>(data, sectionRecords, NO_RECORDS).value;
+
+export const writeRecords = (node: LoroTreeNode, changes: Partial<SectionRecords>): void => {
   writeFields<SectionRecords>(node.data, sectionRecords, NO_RECORDS, changes);
 };
 
-function theHidden(doc: LoroDoc, kind: 'trash' | 'nursery', nodes: OutlineNodes): LoroTreeNode {
+export function theHidden(
+  doc: LoroDoc,
+  kind: 'trash' | 'nursery',
+  nodes: OutlineNodes,
+): LoroTreeNode {
   const node = hiddenNode(doc, kind, nodes);
   if (node === undefined) throw new Error(`The outline has no ${kind} node: ensureHiddenNodes`);
   return node;

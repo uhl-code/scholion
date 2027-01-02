@@ -1,7 +1,7 @@
 // What the author sees: every command in the outline and in the sketches is one step of undo.
 import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { shownInTrash } from '../document/outline.ts';
+import { shownInTrash } from '../document/trash.ts';
 import {
   type Device,
   nextTask,
@@ -17,7 +17,7 @@ function seenBy(at: Device): unknown {
   const { sections, unsorted } = sketchesOf(at);
   return {
     outline: outline.sections,
-    trash: shownInTrash(outline),
+    trash: shownInTrash(at.doc),
     sketches: [...outline.sections, ...outline.trash].map(({ id }) => sections.get(id)),
     unsorted,
   };
@@ -56,7 +56,7 @@ it(
             for (const { node } of sketchesOf(a).sections.values()) {
               if (node !== null) plant(a, node, SHAPE);
             }
-            a.forget();
+            a.reopen();
             const seen = [seenBy(a)];
             for (const [index, { step, run }] of acts.entries()) {
               run(a, `a${String(index)}`);
