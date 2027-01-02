@@ -4,13 +4,11 @@ import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app.tsx';
 import { createAppRouter } from './routes.ts';
+import { startTypefaces } from './typefaces.ts';
 import { startLanguage } from './ui-language.ts';
 import { watchUpdates } from './updates.ts';
 
-// Not in the first stylesheet: Safari paints nothing as long as the page knows a font file that has not
-// loaded (docs/ux/design-system.md#typefaces). Without them the stand-ins stay.
-void import('@scholion/ui/fonts.css').catch(() => undefined);
-
+const typefaces = startTypefaces();
 const languages = availableLocales(__TEST_AIDS__);
 // Not every browser offers it to every page, such as Firefox in private windows or a page on plain HTTP.
 const updates =
@@ -32,7 +30,7 @@ if (root !== null) {
           }
         : undefined,
     });
-    await router.load();
+    await Promise.all([router.load(), typefaces]);
     createRoot(root).render(
       createElement(App, {
         router,
