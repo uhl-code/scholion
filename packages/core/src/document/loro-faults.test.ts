@@ -4,6 +4,7 @@
 import { Cursor, type LoroDoc, type LoroText, UndoManager } from 'loro-crdt';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { must } from '../testing/outline-script.ts';
+import { quietLoro } from '../testing/quiet-loro.ts';
 import { seededEnvironment } from '../testing/index.ts';
 import { briefText } from './brief.ts';
 import { createProject, openProject } from './project.ts';
@@ -25,22 +26,6 @@ const question = (doc: LoroDoc): LoroText => must(briefText(doc, 'question'));
 
 function sync(to: LoroDoc, from: LoroDoc): void {
   to.import(from.export({ mode: 'update', from: to.oplogVersion() }));
-}
-
-/** The core compiles without the types of a browser or Node. */
-const { console } = globalThis as unknown as {
-  console: Record<'log' | 'warn' | 'error', (...args: unknown[]) => void>;
-};
-
-/** Loro reports a panic on the console, which would fail the test. */
-function quietLoro(): readonly string[] {
-  const messages: string[] = [];
-  for (const method of ['log', 'warn', 'error'] as const) {
-    vi.spyOn(console, method).mockImplementation((...args) => {
-      messages.push(args.map(String).join(' '));
-    });
-  }
-  return messages;
 }
 
 afterEach(() => {

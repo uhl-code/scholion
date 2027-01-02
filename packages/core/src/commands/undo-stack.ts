@@ -1,7 +1,7 @@
 // Undo and redo of this device's changes (APP-09), on Loro's undo manager. Each step carries the name
 // of its command. Steps that change nothing any more are passed over, so that undo never claims to
 // have done something that nobody sees (ADR-0003, M00-10c, M00-10e).
-import { type Diff, type LoroDoc, UndoManager } from 'loro-crdt';
+import { type Cursor, type Diff, type LoroDoc, UndoManager, type Value } from 'loro-crdt';
 
 /** Commits whose origin begins with this are no steps, and leave what redo brings back. */
 export const SYSTEM = 'sys:';
@@ -10,16 +10,35 @@ export const SYSTEM = 'sys:';
 export const MAX_STEPS = 1_000;
 
 type Frontiers = ReturnType<LoroDoc['frontiers']>;
+/** What Loro keeps with a step: the name of its command, and the value of its luggage. */
+type StepValue = [command: string, value: Value];
 
-export type UndoResult =
-  { readonly kind: 'undone' | 'redone'; readonly command: string } | { readonly kind: 'nothing' };
+/**
+ * What goes with a step and comes back when the step is taken back. Loro moves the cursors along
+ * with the words meanwhile, those included that the step deletes and its undo brings back.
+ */
+export interface Luggage {
+  readonly value: Value;
+  readonly cursors: readonly Cursor[];
+}
+
+/** One step that was taken back or done again. */
+export interface Performed {
+  /** The name of the command. */
+  readonly command: string;
+  /** Whether the document says anything else now. */
+  readonly isVisible: boolean;
+  readonly luggage: Luggage | undefined;
+}
 
 export class UndoStack {
   readonly #doc: LoroDoc;
   readonly #manager: UndoManager;
   #isOpen = false;
-  /** The command whose step the running undo or redo performs. */
-  #performed: string | undefined;
+  /** For the next step that is put on a stack. */
+  #luggage: Luggage | undefined;
+  /** What the running undo or redo takes back. */
+  #performed: Omit<Performed, 'isVisible'> | undefined;
 
   constructor(doc: LoroDoc) {
     this.#doc = doc;
@@ -31,26 +50,33 @@ export class UndoStack {
       // The step that undo or redo puts on the other stack names no command. Loro has just taken
       // the one it comes from.
       onPush: (_isUndo, _range, event) => ({
-        value: this.#performed ?? event?.origin ?? '',
-        cursors: [],
+        value: [this.#performed?.command ?? event?.origin ?? '', this.#luggage?.value ?? null],
+        cursors: [...(this.#luggage?.cursors ?? [])],
       }),
-      onPop: (_isUndo, { value }) => {
-        this.#performed = typeof value === 'string' ? value : '';
+      onPop: (_isUndo, { value: both, cursors }) => {
+        const [command, value] = both as StepValue;
+        const isEmpty = value === null && cursors.length === 0;
+        this.#performed = { command, luggage: isEmpty ? undefined : { value, cursors } };
       },
     });
   }
 
-  get canUndo(): boolean {
-    return this.#manager.canUndo();
+  has(kind: 'undo' | 'redo'): boolean {
+    return kind === 'undo' ? this.#manager.canUndo() : this.#manager.canRedo();
   }
 
-  get canRedo(): boolean {
-    return this.#manager.canRedo();
+  /** The step that comes next, and the value that went with it. */
+  top(kind: 'undo' | 'redo'): { readonly command: string; readonly value: Value } | undefined {
+    const both = kind === 'undo' ? this.#manager.topUndoValue() : this.#manager.topRedoValue();
+    if (both === undefined) return undefined;
+    const [command, value] = both as StepValue;
+    return { command, value };
   }
 
-  /** What is committed until `close` is one step. */
-  open(): void {
+  /** What is committed until `close` is one step. Cursors in the luggage are made just before. */
+  open(luggage?: Luggage): void {
     this.close();
+    this.#luggage = luggage;
     this.#manager.groupStart();
     this.#isOpen = true;
   }
@@ -60,23 +86,18 @@ export class UndoStack {
     this.#isOpen = false;
   }
 
-  perform(kind: 'undo' | 'redo'): UndoResult {
+  /** Takes back one step, or does it again; the luggage goes with the one that leads back. */
+  perform(kind: 'undo' | 'redo', luggage?: Luggage): Performed | undefined {
     this.close();
-    for (;;) {
+    this.#luggage = luggage;
+    const before = this.#doc.frontiers();
+    try {
+      this.#manager[kind]();
+      // Set by `onPop` meanwhile. What undo returns does not tell whether there was a step.
+      const performed = this.#performed;
+      return performed && { ...performed, isVisible: isVisible(this.#doc, before) };
+    } finally {
       this.#performed = undefined;
-      const before = this.#doc.frontiers();
-      try {
-        this.#manager[kind]();
-        // Set by `onPop` meanwhile, which the compiler cannot see.
-        const command = this.#performed as string | undefined;
-        // What undo returns does not tell whether there was a step.
-        if (command === undefined) return { kind: 'nothing' };
-        if (isVisible(this.#doc, before)) {
-          return { kind: kind === 'undo' ? 'undone' : 'redone', command };
-        }
-      } finally {
-        this.#performed = undefined;
-      }
     }
   }
 

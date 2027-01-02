@@ -9,6 +9,7 @@ import {
   CommandLayer,
   createSection,
   deleteSection,
+  type Ended,
   editSectionText,
   moveSection,
   restoreSection,
@@ -56,7 +57,7 @@ export class Device {
   run<Args, Value, Failure, Prepared>(
     command: Command<Args, Value, Failure, Prepared>,
     args: NoInfer<Args>,
-  ): Result<Value, Failure | CallFailure> {
+  ): Result<Value, Failure | CallFailure | Ended> {
     this.commit('foreign');
     return this.layer.run(command, args);
   }
