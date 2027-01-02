@@ -205,7 +205,7 @@ function positionIn(all: readonly LoroTreeNode[], index: number): number {
 }
 
 /** A node and everything in it, without recursion. */
-function withAll(node: LoroTreeNode): readonly LoroTreeNode[] {
+export function withAll(node: LoroTreeNode): readonly LoroTreeNode[] {
   const found: LoroTreeNode[] = [];
   const next = [node];
   for (let at = next.pop(); at !== undefined; at = next.pop()) {

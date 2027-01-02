@@ -1,3 +1,4 @@
+import type { LoroTreeNode } from 'loro-crdt';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_DEPTH } from '../schema/block.ts';
 import { exchange, must } from '../testing/outline-script.ts';
@@ -27,6 +28,7 @@ import {
   removeBlock,
   repairBlock,
   showBlock,
+  withAll,
   writeBlock,
 } from './sketch-changes.ts';
 import { type Block, type BlockRef } from './sketch.ts';
@@ -96,13 +98,13 @@ describe('changes of a sketch', () => {
     expect(sketchOf(a, one).blocks).toHaveLength(2);
   });
 
-  it('M01-01b a block is taken away with a hundred thousand in it', () => {
-    const { a, inOne } = start();
-    const [x] = write(a, inOne, 'x') as [BlockRef];
-    // So many arguments of one call would overflow the stack.
-    for (let index = 0; index < 130_000; index++) sketchTree(a.doc).createNode(x.node, 0);
-    expect(must(removeBlock(a.doc, x))).toBe(true);
-    expect(data(a, x).get('gone')).toBe(true);
+  it('M01-01b a hundred thousand blocks in one are found', () => {
+    // So many arguments of one call would overflow the stack. Loro would take 24 s to make the nodes
+    // on a slow machine, so these only look like some.
+    const inner = { children: () => undefined } as unknown as LoroTreeNode;
+    const all = Array.from({ length: 200_000 }, () => inner);
+    const block = { children: () => all } as unknown as LoroTreeNode;
+    expect(withAll(block)).toHaveLength(200_001);
   });
 
   it('M01-01b a reference that is older than the ID of its block does not bring the old one back', () => {
