@@ -1,11 +1,12 @@
 import { LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { must } from '../testing/outline-script.ts';
 import { seededEnvironment } from '../testing/index.ts';
+import { trap } from '../testing/quiet-loro.ts';
 import { MARKS } from './marks.ts';
 import { addPacks, readMeta, writeMeta } from './meta.ts';
 import { briefText, readBrief, writeBrief } from './brief.ts';
-import { createProject, openProject } from './project.ts';
+import { createProject, openProject, ProjectLoader, versionsIn } from './project.ts';
 
 const NEW = { title: 'Hausarbeit Strafrecht BT', contentLang: 'de-DE', packIds: ['law-de'] };
 /** The brief of a new project, as it is stored. */
@@ -398,5 +399,79 @@ describe('what another device left in a field', () => {
     expect(unreadable).toEqual(['packIds']);
     expect(value.packIds.slice(0, 2)).toEqual(['law-de', 'pack-0']);
     expect(value.packIds).toHaveLength(50);
+  });
+});
+
+describe('a project in several pieces', () => {
+  const at = (payloads: readonly Uint8Array[], index: number): Uint8Array => {
+    const payload = payloads[index];
+    if (payload === undefined) throw new Error('No such piece');
+    return payload;
+  };
+  const pieces = (): { doc: LoroDoc; payloads: readonly Uint8Array[] } => {
+    const doc = project();
+    const payloads = [doc.export({ mode: 'snapshot' })];
+    for (const title of ['Eins', 'Zwei']) {
+      const from = doc.version();
+      writeMeta(doc, { title });
+      doc.commit();
+      payloads.push(doc.export({ mode: 'update', from }));
+    }
+    return { doc, payloads };
+  };
+
+  it('M01-03 is put together in any order, and says what is still waiting', () => {
+    const { doc, payloads } = pieces();
+    const loader = new ProjectLoader(seededEnvironment(2));
+    const all = must(versionsIn(at(payloads, 2)));
+    expect(all).toEqual(new Map([[doc.peerIdStr, doc.opCount()]]));
+    const taken = [0, 2].map((index) => must(loader.take(at(payloads, index))).isComplete);
+    expect(taken).toEqual([true, false]);
+    expect([loader.covers(must(versionsIn(at(payloads, 0)))), loader.covers(all)]).toEqual([
+      true,
+      false,
+    ]);
+    expect(must(loader.take(at(payloads, 1))).isComplete).toBe(true);
+    expect(loader.covers(all)).toBe(true);
+    expect(must(loader.finish()).toJSON()).toEqual(doc.toJSON());
+  });
+
+  it('M01-03 knows no versions in bytes that are not Loro’s', () => {
+    const error = { code: 'unreadable' };
+    expect(versionsIn(new Uint8Array([1, 2, 3]))).toEqual({ ok: false, error });
+  });
+
+  it('M01-03 tells apart what cannot be read and what Loro fails over', () => {
+    const { payloads } = pieces();
+    const loader = new ProjectLoader(seededEnvironment(2));
+    expect(loader.take(at(payloads, 0).slice(0, -5))).toEqual({
+      ok: false,
+      error: { code: 'unreadable' },
+    });
+    vi.spyOn(LoroDoc.prototype, 'import').mockImplementation(() => {
+      throw trap('unreachable');
+    });
+    const error = { code: 'broken', isLoroBroken: false };
+    expect(loader.take(at(payloads, 0))).toEqual({ ok: false, error });
+    expect(openProject(at(payloads, 0), seededEnvironment(2))).toEqual({ ok: false, error });
+    vi.restoreAllMocks();
+  });
+
+  it('M01-03 says so, too, if Loro fails only when the project is read', () => {
+    const { payloads } = pieces();
+    const loader = new ProjectLoader(seededEnvironment(2));
+    must(loader.take(at(payloads, 0)));
+    const getMap = vi.spyOn(LoroDoc.prototype, 'getMap');
+    getMap.mockImplementationOnce(() => {
+      throw trap('unreachable');
+    });
+    const error = { code: 'broken', isLoroBroken: false };
+    expect(loader.finish()).toEqual({ ok: false, error });
+    const mistake = new Error('A mistake of ours');
+    getMap.mockImplementationOnce(() => {
+      throw mistake;
+    });
+    expect(() => loader.finish()).toThrow(mistake);
+    vi.restoreAllMocks();
   });
 });

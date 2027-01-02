@@ -756,6 +756,9 @@ importers:
 
   packages/vault:
     dependencies:
+      '@scholion/core':
+        specifier: workspace:*
+        version: link:../core
       '@scholion/crypto':
         specifier: workspace:*
         version: link:../crypto

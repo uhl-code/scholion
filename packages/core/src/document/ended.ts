@@ -1,19 +1,21 @@
 // When nothing may be written in an open project any more (docs/tech/data-model.md#commands).
 
+/**
+ * Loro has failed in the middle of its work, and its document with it. What is stored is fine; the
+ * steps of undo are gone.
+ */
+export interface Broken {
+  readonly code: 'broken';
+  /**
+   * Not even a new document can be made: first the page, or the worker, starts again. So it does if
+   * opening the project fails in the same way, because Loro also panics when memory runs out.
+   */
+  readonly isLoroBroken: boolean;
+}
+
 /** What ended it. The caller opens the project again, from what is stored, or asks for an update. */
 export type Ended =
-  | {
-      /**
-       * Loro has failed in the middle of its work, and its document with it. What is stored is
-       * fine; the steps of undo are gone.
-       */
-      readonly code: 'broken';
-      /**
-       * Not even a new document can be made: first the page, or the worker, starts again. So it does
-       * if opening the project fails in the same way, because Loro also panics when memory runs out.
-       */
-      readonly isLoroBroken: boolean;
-    }
+  | Broken
   /**
    * Another device has brought the project into a format that this version does not know. Its
    * changes are in the document already.
@@ -24,7 +26,7 @@ export type Ended =
  * What an error says about Loro: nothing if it is one that Loro throws on purpose, or a mistake of
  * ours. The words differ from browser to browser.
  */
-export function brokenBy(error: unknown): Ended | undefined {
+export function brokenBy(error: unknown): Broken | undefined {
   const { name, message } = Object(error) as Partial<Error>;
   // A panic in Rust traps with "unreachable", and only the document is lost (M00-10d). Whatever else
   // stops WebAssembly has left its memory as it was at that moment.

@@ -3,6 +3,7 @@
 import type { ContainerID, LoroDoc } from 'loro-crdt';
 import { type Identity, identityOf, keepIdentity } from '../document/meta.ts';
 import { rescueStranded } from '../document/outline-changes.ts';
+import type { Unreadable } from '../document/project.ts';
 import { blockIds } from '../document/sketch-nodes.ts';
 import { dropMarks, tidyTrash } from '../document/trash.ts';
 import { outlineTree, sketchTree } from '../document/trees.ts';
@@ -12,7 +13,7 @@ import { FORMAT_VERSION } from '../schema/meta.ts';
 import type { Caller, Command, Source, Work } from './command.ts';
 import { goesOn, stepAfter, type Typing, type TypingStep } from './typing.ts';
 import type { Companion } from './companion.ts';
-import { brokenBy, type Ended } from './ended.ts';
+import { brokenBy, type Ended } from '../document/ended.ts';
 import { type Performed, SYSTEM, UndoStack } from './undo-stack.ts';
 
 export type Call = {
@@ -37,11 +38,6 @@ export type CallFailure =
       /** Where in the arguments, and what, in English, for whoever wrote them. */
       readonly issues: readonly { readonly path: string; readonly message: string }[];
     };
-
-/** Bytes that are no changes of a Loro document. */
-export interface Unreadable {
-  readonly code: 'unreadable';
-}
 
 export type UndoResult =
   | { readonly kind: 'undone' | 'redone'; readonly command: string }
@@ -213,8 +209,8 @@ export class CommandLayer {
 
   /**
    * Takes in what other devices wrote. Whether anything was new, or still waits for the rest. If
-   * this ends the project as `broken`, these bytes may be to blame: whether they are, a new document
-   * shows, which they break as well.
+   * this ends the project as `broken`, these bytes may be to blame: opening it again from storage
+   * leaves out a file that breaks the new document as well.
    */
   receive(update: Uint8Array): Result<{ readonly isComplete: boolean }, Unreadable | Ended> {
     return this.#unlessEnded(() => this.#receive(update));

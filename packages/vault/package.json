@@ -12,6 +12,7 @@
     ".": "./src/index.ts",
     "./device-check": "./src/testing/device-check.ts",
     "./device-check-worker": "./src/testing/opfs-worker.ts",
+    "./project": "./src/project.ts",
     "./storage-worker": "./src/storage-worker.ts",
     "./testing": "./src/testing/index.ts"
   },
@@ -23,6 +24,7 @@
     "test:browser": "vitest run --config ../../scripts/src/vitest/config.ts --project browser"
   },
   "dependencies": {
+    "@scholion/core": "workspace:*",
     "@scholion/crypto": "workspace:*",
     "zod": "catalog:"
   },

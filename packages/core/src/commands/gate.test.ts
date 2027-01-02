@@ -1,37 +1,7 @@
 // Who waits for a composition, with a composition and a clock made up for it.
 import { describe, expect, it } from 'vitest';
+import { FakeClock } from '../testing/fake-clock.ts';
 import { FINISH_MS, Gate, LIMIT_MS, REST_MS } from './gate.ts';
-
-/** A clock that only tests move. */
-class FakeClock {
-  time = 0;
-  #timers = new Map<number, { at: number; run: () => void }>();
-  #last = 0;
-
-  readonly schedule = (run: () => void, ms: number): (() => void) => {
-    const id = ++this.#last;
-    this.#timers.set(id, { at: this.time + ms, run });
-    return () => void this.#timers.delete(id);
-  };
-
-  get count(): number {
-    return this.#timers.size;
-  }
-
-  pass(ms: number): void {
-    const end = this.time + ms;
-    for (;;) {
-      const due = [...this.#timers].filter(([, { at }]) => at <= end);
-      const next = due.toSorted(([, one], [, two]) => one.at - two.at)[0];
-      if (next === undefined) break;
-      const [id, { at, run }] = next;
-      this.#timers.delete(id);
-      this.time = at;
-      run();
-    }
-    this.time = end;
-  }
-}
 
 function start() {
   const clock = new FakeClock();

@@ -23,7 +23,19 @@ export {
   type Stranded,
   strandedSections,
 } from './outline.ts';
-export { createProject, type NewProject, openProject, type OpenFailure } from './project.ts';
+export {
+  createProject,
+  type NewProject,
+  openProject,
+  type OpenFailure,
+  type ProjectDocument,
+  ProjectLoader,
+  type TakeFailure,
+  type Unreadable,
+  type Versions,
+  versionsIn,
+} from './project.ts';
+export { type Broken, brokenBy, type Ended } from './ended.ts';
 export type { Run } from './runs.ts';
 export {
   bearBlock,

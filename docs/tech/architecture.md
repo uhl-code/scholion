@@ -158,7 +158,7 @@ The other workers communicate through a small typed RPC layer; binary data is tr
 
 1. The user types; ProseMirror applies the transaction; the editor's binding writes its steps into the `LoroDoc` ([editor.md](editor.md)).
 2. `doc.subscribe` notifies subscribers:
-   - **Persistence** (debounced 300 ms, max wait 1 s): exports the delta since the last persisted version and sends it to the storage worker, which appends it as a new update file ([storage-sync.md](storage-sync.md)).
+   - **Persistence** (debounced 300 ms, max wait 1 s): exports what this session has written since the last update file and sends it to the storage worker, which writes it as the next one ([storage-sync.md](storage-sync.md)).
    - **Ledger** (on sentence commit, see [versioning.md](versioning.md)): updates sentence identities and versions.
    - **Mirror** (folder projects only, debounced 2 s): regenerates the affected Markdown/YAML files ([vault-format.md](vault-format.md)).
    - **Index** (debounced 1 s): sends changed objects to the index worker.
