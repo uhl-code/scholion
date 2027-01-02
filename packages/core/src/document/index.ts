@@ -31,7 +31,6 @@ export {
   bearBlock,
   type BlockPlace,
   blockText,
-  placeBlock,
   removeBlock,
   repairBlock,
   showBlock,

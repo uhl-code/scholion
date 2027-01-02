@@ -332,7 +332,7 @@ describe('a sketch that another program wrote', () => {
     words(foreign(a, undefined, { id: 'blk-00000001' }), 'loose');
     write(a, foreign(a, undefined, { section: 'sec-00000000' }).id, 'of no section');
     write(a, sketchTree(a.doc).createNode().id, 'second');
-    expect(shown(a, null)).toBe('unsorted, second, of no section, loose');
+    expect(shown(a, null)).toBe('unsorted, second, loose, of no section');
 
     // Two nodes of one section are read as one; the one that the section names comes first.
     const other = foreign(a, undefined, { section: one });
@@ -345,7 +345,7 @@ describe('a sketch that another program wrote', () => {
     write(a, inTwo, 'mine');
     treeNode(a, inTwo).data.set('section', 7);
     expect(shown(a, two)).toBe('mine');
-    expect(shown(a, null)).toBe('unsorted, second, of no section, loose');
+    expect(shown(a, null)).toBe('unsorted, second, loose, of no section');
     ensureSketchRoots(a.doc);
     expect(nodeOf(a, two)).toBe(inTwo);
     expect(treeNode(a, inTwo).data.get('section')).toBe(two);
@@ -390,7 +390,7 @@ describe('a sketch that another program wrote', () => {
     sketchTree(a.doc).delete(nodeOf(a, null));
     const homeless = foreign(a, undefined, { section: 'sec-00000000' });
     write(a, homeless.id, 'of no section');
-    expect(nodeOf(a, null)).toBe(homeless.id);
+    expect(sketchOf(a, null).node).toBe(null);
     ensureSketchRoots(a.doc);
     expect(nodeOf(a, null)).not.toBe(homeless.id);
     expect(nodeOf(a, null)).toBe(readMeta(a.doc).value.unsortedRootId);

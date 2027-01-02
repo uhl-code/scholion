@@ -9,13 +9,16 @@ import {
   type DeviceName,
   exchange,
   nextTask,
+  runStep,
+  step as outlineStep,
   twoDevices,
 } from '../testing/outline-script.ts';
 import {
   allBlocks,
-  createBlock,
+  plant,
   runSketchStep,
   sketchesOf,
+  SHAPE,
   sketchStep,
   textOf,
 } from '../testing/sketch-script.ts';
@@ -28,7 +31,7 @@ import { sketchTree } from './trees.ts';
 const wordsIn = (blocks: readonly Block[]): string[] =>
   blocks.flatMap((block) => textOf(block).match(/[abo]\d+/g) ?? []);
 
-const STORED = new Set(['id', 'text', 'type', 'gone']);
+const STORED = new Set(['id', 'text', 'type', 'checked', 'collapsed', 'gone']);
 
 /** What is wrong with the sketches of a device that knows these blocks. */
 function problems({ doc }: Device, sketches: Sketches, known: ReadonlySet<BlockId>): string[] {
@@ -68,6 +71,12 @@ function problems({ doc }: Device, sketches: Sketches, known: ReadonlySet<BlockI
   return found;
 }
 
+/** Sections with their sketches are moved, deleted and restored meanwhile. */
+const step = fc.oneof(
+  { weight: 3, arbitrary: sketchStep },
+  { weight: 1, arbitrary: outlineStep.filter((step) => 'section' in step) },
+);
+
 /** A run takes about 25 ms. */
 const TIMEOUT_MS = 5_000 + (fc.readConfigureGlobal().numRuns ?? 100) * 150;
 
@@ -75,27 +84,27 @@ it(
   'M01-01b whatever two devices do to their sketches, undo and exchange, both end alike, and no block and no word is lost that nobody took away',
   { timeout: TIMEOUT_MS },
   async () => {
-    const seen = { removed: 0, came: 0 };
+    const seen = { removed: 0, came: 0, carried: 0 };
     await fc.assert(
       fc.property(
         fc.nat(),
-        fc.array(sketchStep, { minLength: 1, maxLength: 40, size: 'max' }),
+        fc.array(step, { minLength: 1, maxLength: 40, size: 'max' }),
         async (seed, steps) => {
           await nextTask();
           const { a, b } = twoDevices(['one', 'two'], seed);
           const devices = { a, b };
           const first = [...sketchesOf(a).sections.values()][0]?.node;
           if (first === undefined || first === null) throw new Error('a section without a sketch');
-          const base = [0, 1, 2].map((index) =>
-            createBlock(a, { parent: first, index }, `o${String(index)}`),
-          );
-          a.undoManager.clear();
+          const base = plant(a, first, SHAPE);
+          a.forget();
           b.receive(a);
           const known = { a: new Set(base.map(({ id }) => id)), b: new Set<BlockId>() };
           for (const id of known.a) known.b.add(id);
           const writer = new Map<string, DeviceName>();
           const undone = new Set<DeviceName>();
           const removed = new Set<string>();
+          /** On which devices a word went to another block. */
+          const carried = new Map<string, Set<DeviceName>>();
           try {
             for (const [index, next] of steps.entries()) {
               if (next.kind === 'sync') {
@@ -113,9 +122,13 @@ it(
               const at = devices[next.device];
               if ('times' in next) undone.add(next.device);
               const word = `${next.device}${String(index)}`;
-              const done = runSketchStep(at, next, word);
+              if ('section' in next) runStep(at, next, word);
+              const done = 'section' in next ? {} : runSketchStep(at, next, word);
               if (done.created !== undefined) known[next.device].add(done.created);
               for (const gone of wordsIn(done.removed ?? [])) removed.add(gone);
+              for (const word of done.carried ? wordsIn([done.carried]) : []) {
+                carried.set(word, (carried.get(word) ?? new Set()).add(next.device));
+              }
               const after = sketchesOf(at);
               if (wordsIn(allBlocks(after)).includes(word)) writer.set(word, next.device);
               expect(problems(at, after, known[next.device])).toEqual([]);
@@ -131,9 +144,14 @@ it(
             for (const word of [...base.map((_, index) => `o${String(index)}`), ...writer.keys()]) {
               const by = writer.get(word);
               if (removed.has(word) || (by !== undefined && undone.has(by))) continue;
-              expect(words.filter((other) => other === word)).toEqual([word]);
+              const found = words.filter((other) => other === word).length;
+              // Two devices that carry the same words to different blocks at the same time leave
+              // them in both (data-model.md).
+              const areMore = carried.get(word)?.size === 2;
+              expect({ word, found }).toEqual({ word, found: areMore ? Math.max(found, 1) : 1 });
             }
             seen.removed += Number(removed.size > 0);
+            seen.carried += Number(carried.size > 0);
             seen.came += Number(
               allBlocks(end).some(({ node }) =>
                 sketchTree(a.doc).getNodeByID(node)?.data.get('gone'),
@@ -147,7 +165,7 @@ it(
       ),
     );
     // The runs reach what the property is about: also blocks taken away that came to light again.
-    expect(Math.min(seen.removed, seen.came)).toBeGreaterThan(0);
+    expect(Math.min(seen.removed, seen.came, seen.carried)).toBeGreaterThan(0);
   },
 );
 

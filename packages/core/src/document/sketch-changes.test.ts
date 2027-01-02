@@ -1,7 +1,7 @@
 import type { LoroTreeNode } from 'loro-crdt';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MAX_DEPTH } from '../schema/block.ts';
-import { exchange, must } from '../testing/outline-script.ts';
+import { type Device, exchange, must } from '../testing/outline-script.ts';
 import {
   allBlocks,
   createBlock,
@@ -22,8 +22,8 @@ import {
 } from '../testing/sketches.ts';
 import {
   bearBlock,
+  type BlockPlace,
   blockText,
-  placeBlock,
   removeBlock,
   repairBlock,
   showBlock,
@@ -31,10 +31,16 @@ import {
   writeBlock,
 } from './sketch-changes.ts';
 import { type Block, type BlockRef } from './sketch.ts';
+import { checkMove, selectBlocks } from './sketch-moves.ts';
 import { blockIds } from './sketch-nodes.ts';
 import { sketchTree } from './trees.ts';
 
 afterEach(freeDevices);
+
+function canMove(at: Device, block: BlockRef, { parent }: BlockPlace) {
+  const selected = selectBlocks(at.doc, [block]);
+  return selected.ok ? checkMove(at.doc, selected.value, parent) : selected;
+}
 
 describe('changes of a sketch', () => {
   it('M01-01b a block goes to its place, counted without itself and without hidden ones', () => {
@@ -49,7 +55,7 @@ describe('changes of a sketch', () => {
     expect(shown(a, one)).toBe('x, z');
     moveBlock(a, z, { parent: x.node, index: 0 });
     createBlock(a, { parent: x.node, index: 0 }, 'first');
-    createBlock(a, { parent: inOne, index: -3 }, 'top');
+    createBlock(a, { parent: inOne, index: 0 }, 'top');
     expect(shown(a, one)).toBe('top, x(first, z)');
     // With all in it into another section, where it keeps its ID.
     moveBlock(a, x, { parent: inTwo, index: 0 });
@@ -83,12 +89,12 @@ describe('changes of a sketch', () => {
     const into = (at: BlockRef | undefined) => ({ parent: at?.node ?? inOne, index: 0 });
     const [top] = short as [BlockRef];
     const before = a.doc.opCount();
-    expect(placeBlock(a.doc, top, into(long.at(-1)))).toEqual({
+    expect(canMove(a, top, into(long.at(-1)))).toEqual({
       ...{ ok: false, error: { code: 'too-deep' } },
     });
     expect(a.doc.opCount()).toBe(before);
     expect(moveBlock(a, top, into(long.at(-3)))).toBe(true);
-    expect(placeBlock(a.doc, top, into(long.at(-2))).ok).toBe(false);
+    expect(canMove(a, top, into(long.at(-2))).ok).toBe(false);
     // Another program nests them deeper: they can go anywhere that is not deeper still.
     sketchTree(a.doc).move(top.node, long.at(-1)?.node);
     a.commit('foreign');
@@ -135,13 +141,13 @@ describe('changes of a sketch', () => {
     const nowhere: BlockRef = { id: 'blk-00000000', node: '7@7' };
     const missing = { ok: false, error: { code: 'no-such-block', node: '7@7' } };
     const place = { parent: inOne, index: 0 };
-    expect(placeBlock(a.doc, x, { parent: inner.node, index: 0 })).toEqual({
+    expect(canMove(a, x, { parent: inner.node, index: 0 })).toEqual({
       ...{ ok: false, error: { code: 'inside-itself' } },
     });
-    expect(placeBlock(a.doc, x, { parent: x.node, index: 0 }).ok).toBe(false);
+    expect(canMove(a, x, { parent: x.node, index: 0 }).ok).toBe(false);
     for (const result of [
-      placeBlock(a.doc, nowhere, place),
-      placeBlock(a.doc, x, { parent: '7@7', index: 0 }),
+      canMove(a, nowhere, place),
+      canMove(a, x, { parent: '7@7', index: 0 }),
       bearBlock(a.doc, { parent: '7@7', index: 0 }, a.environment, () => false),
       showBlock(a.doc, nowhere),
       removeBlock(a.doc, nowhere),
@@ -153,7 +159,7 @@ describe('changes of a sketch', () => {
     }
     // The node of a section is no block: it stays where it is and has no text.
     const notABlock: BlockRef = { id: 'blk-00000000', node: inTwo };
-    for (const result of [placeBlock(a.doc, notABlock, place), removeBlock(a.doc, notABlock)]) {
+    for (const result of [canMove(a, notABlock, place), removeBlock(a.doc, notABlock)]) {
       expect(result).toEqual({ ok: false, error: { code: 'no-such-block', node: inTwo } });
     }
     expect(a.doc.opCount()).toBe(before);
@@ -162,7 +168,7 @@ describe('changes of a sketch', () => {
     sketchTree(b.doc).delete(x.node);
     b.commit('foreign');
     exchange(a, b);
-    expect(placeBlock(a.doc, inner, place).ok).toBe(false);
+    expect(canMove(a, inner, place).ok).toBe(false);
     expect(allBlocks(sketchesOf(a))).toEqual([]);
   });
 

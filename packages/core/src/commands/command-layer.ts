@@ -2,6 +2,8 @@
 // command after the other (docs/tech/data-model.md#commands).
 import type { ContainerID, LoroDoc } from 'loro-crdt';
 import { type Identity, identityOf, keepIdentity } from '../document/meta.ts';
+import { rescueStranded } from '../document/outline-changes.ts';
+import { blockIds } from '../document/sketch-nodes.ts';
 import type { Environment } from '../environment.ts';
 import { failure, type Result, success } from '../result.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
@@ -49,9 +51,19 @@ export class CommandLayer {
 
   /** The layer is the only one that writes to the document from now on. */
   constructor(doc: LoroDoc, environment: Environment) {
-    this.#work = { doc, environment };
+    let taken: Set<string> | undefined;
+    const takeBlockId = (id: string): boolean => {
+      // Every block is looked at, once: the IDs that come from other devices later are not among
+      // them, but two devices can take the same one anyway, and reading copes with that.
+      taken ??= new Set(blockIds(doc).values());
+      const isFree = !taken.has(id);
+      taken.add(id);
+      return isFree;
+    };
+    this.#work = { doc, environment, takeBlockId };
     this.#undo = new UndoStack(doc);
     this.#identity = identityOf(doc);
+    this.#rescue();
   }
 
   /** Whether there are steps, though `undo` may still find that none of them has any effect left. */
@@ -122,13 +134,17 @@ export class CommandLayer {
   undo(): UndoResult {
     this.#expectNothingPending();
     this.#endTyping();
-    return this.#undo.perform('undo');
+    const result = this.#undo.perform('undo');
+    this.#rescue();
+    return result;
   }
 
   redo(): UndoResult {
     this.#expectNothingPending();
     this.#endTyping();
-    return this.#undo.perform('redo');
+    const result = this.#undo.perform('redo');
+    this.#rescue();
+    return result;
   }
 
   /** Takes in what other devices wrote. Whether anything was new, or still waits for the rest. */
@@ -151,6 +167,7 @@ export class CommandLayer {
       keepIdentity(doc, this.#identity);
       return success(null);
     });
+    this.#rescue();
     return success({ isComplete: status.pending === null });
   }
 
@@ -163,6 +180,13 @@ export class CommandLayer {
   #endTyping(): void {
     this.#typing = undefined;
     this.#undo.close();
+  }
+
+  /** Sections do not stay in one whose creation was undone, here or elsewhere (M00-10e). */
+  #rescue(): void {
+    this.#commit(`${SYSTEM}outline.rescue`, undefined, () =>
+      success(rescueStranded(this.#work.doc)),
+    );
   }
 
   #expectNothingPending(): void {

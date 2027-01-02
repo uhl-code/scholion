@@ -16,13 +16,21 @@ import {
   type SectionText,
   type SectionValues,
 } from '../schema/section.ts';
-import { ensureText, isLockedText, textIn, writeFields } from './fields.ts';
+import {
+  type Changes,
+  ensureText,
+  isLockedText,
+  readTexts,
+  textIn,
+  writeFields,
+} from './fields.ts';
 import {
   ensureHiddenNodes,
   hasStranded,
   hiddenNode,
   outlineNodes,
   type OutlineNodes,
+  type SectionNode,
 } from './outline-nodes.ts';
 import { readOutline, type Stranded, strandedSections } from './outline.ts';
 import { makeSketchRoot } from './sketch-nodes.ts';
@@ -70,19 +78,45 @@ export function bearSection(
   return id;
 }
 
+/** The section that another one may go into; `null` is the top of the outline. */
+function findParent(
+  { byId }: OutlineNodes,
+  parent: SectionId | null,
+  moving?: SectionNode,
+): Result<SectionNode | null, OutlineFailure> {
+  if (parent === null) return success(null);
+  const into = byId.get(parent);
+  if (into === undefined) return failure({ code: 'no-such-section', id: parent });
+  for (let up: SectionNode | null = into; up !== null; up = up.parent) {
+    if (up === moving) return failure({ code: 'inside-itself' });
+  }
+  return into.area === 'outline' ? success(into) : failure({ code: 'not-in-outline', id: parent });
+}
+
+/**
+ * Whether a section can go there, a new one if there is no `id`, and in which area it is now: asked
+ * before anything is written.
+ */
+export function checkPlace(
+  doc: LoroDoc,
+  parent: SectionId | null,
+  id?: SectionId,
+): Result<SectionNode['area'] | undefined, OutlineFailure> {
+  const nodes = outlineNodes(doc);
+  const section = id === undefined ? undefined : nodes.byId.get(id);
+  if (id !== undefined && section === undefined) return failure({ code: 'no-such-section', id });
+  const into = findParent(nodes, parent, section);
+  return into.ok ? success(section?.area) : into;
+}
+
 /** Puts a section into the outline or to another place in it: for creating, moving, restoring. */
 export function placeSection(doc: LoroDoc, id: SectionId, { parent, index }: Place): Changed {
   const nodes = outlineNodes(doc);
   const section = nodes.byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
-  const into = parent === null ? null : (nodes.byId.get(parent) ?? null);
-  if (parent !== null && into === null) return failure({ code: 'no-such-section', id: parent });
-  for (let up = into; up !== null; up = up.parent) {
-    if (up === section) return failure({ code: 'inside-itself' });
-  }
-  if (into !== null && into.area !== 'outline') {
-    return failure({ code: 'not-in-outline', id: into.id });
-  }
+  const found = findParent(nodes, parent, section);
+  if (!found.ok) return found;
+  const into = found.value;
 
   const siblings = nodes.sections.filter((at) => at.area === 'outline' && at.parent === into);
   const others = siblings.filter((sibling) => sibling !== section);
@@ -125,7 +159,7 @@ export function trashSection(
 export function writeSection(
   doc: LoroDoc,
   id: SectionId,
-  changes: Partial<SectionValues>,
+  changes: Changes<SectionValues>,
 ): Changed {
   const section = outlineNodes(doc).byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
@@ -142,23 +176,35 @@ export function writeSection(
 export function repairSection(doc: LoroDoc, id: SectionId): Changed {
   const section = outlineNodes(doc).byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
-  const { data } = section.node;
   const before = doc.opCount();
-  if (data.get('id') !== id) data.set('id', id);
-  for (const field of SECTION_TEXTS) if (!isLockedText(data, field)) ensureText(data, field);
+  repair(section);
   return success(doc.opCount() > before);
 }
 
-/** A text of a section, for writing into it; `repairSection` makes one that is missing. */
-export function sectionText(
+function repair({ id, node: { data } }: SectionNode): void {
+  if (data.get('id') !== id) data.set('id', id);
+  for (const field of SECTION_TEXTS) if (!isLockedText(data, field)) ensureText(data, field);
+}
+
+/**
+ * A text of a section, for writing into it. The section is repaired first, and not even that is done
+ * unless what the text says now is `right`. All in one, because finding a section takes longer than
+ * anything else that a key does here.
+ */
+export function sectionText<Failure = never>(
   doc: LoroDoc,
   id: SectionId,
   field: SectionText,
-): Result<LoroText, OutlineFailure> {
+  isRight: (words: string) => Result<null, Failure> = () => success(null),
+): Result<LoroText, OutlineFailure | Failure> {
   const section = outlineNodes(doc).byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
   const { data } = section.node;
-  return isLockedText(data, field) ? failure({ code: 'locked', id }) : success(textIn(data, field));
+  if (isLockedText(data, field)) return failure({ code: 'locked', id });
+  const checked = isRight(readTexts(data, [field]).texts[field]);
+  if (!checked.ok) return checked;
+  repair(section);
+  return success(textIn(data, field));
 }
 
 /**

@@ -4,16 +4,17 @@
 import * as fc from 'fast-check';
 import type { BlockType, BlockId } from '../schema/block.ts';
 import {
-  bearBlock,
-  type BlockPlace,
-  blockText,
-  placeBlock,
-  removeBlock,
-  repairBlock,
-  showBlock,
-  writeBlock,
-} from '../document/sketch-changes.ts';
-import { blockIds } from '../document/sketch-nodes.ts';
+  editBlockText,
+  indentBlocks,
+  insertBlock,
+  joinBlocks,
+  moveBlocks,
+  outdentBlocks,
+  removeBlocks,
+  setBlocks,
+  splitBlock,
+} from '../commands/index.ts';
+import { type BlockPlace, blockWords } from '../document/sketch-changes.ts';
 import {
   type Block,
   type BlockRef,
@@ -22,7 +23,7 @@ import {
   type Sketches,
 } from '../document/sketch.ts';
 import type { TreeNodeId } from '../schema/values.ts';
-import { type Device, type DeviceName, must, SYSTEM } from './outline-script.ts';
+import { type Device, type DeviceName, must, placeIn } from './outline-script.ts';
 
 export const sketchesOf = ({ doc }: Device): Sketches => readSketches(doc);
 export const allSketches = ({ sections, unsorted }: Sketches): readonly Sketch[] => [
@@ -38,56 +39,55 @@ export const allBlocks = (sketches: Sketches): readonly Block[] =>
   allSketches(sketches).flatMap(({ blocks }) => blocks.flatMap(withInner));
 export const textOf = ({ text }: Block): string => text.map((run) => run.text).join('');
 
-export function createBlock(at: Device, place: BlockPlace, text: string): BlockRef {
-  const ids = new Set<string>(blockIds(at.doc).values());
-  const block = must(bearBlock(at.doc, place, at.environment, (id) => ids.has(id)));
-  at.commit(`${SYSTEM}bear`);
-  must(showBlock(at.doc, block));
-  must(blockText(at.doc, block)).insert(0, text);
-  at.commit('create');
-  return block;
+export const createBlock = (at: Device, place: BlockPlace, text: string): BlockRef =>
+  must(at.run(insertBlock, { place: placeIn(place), text }));
+
+/**
+ * A sketch to begin with: for each number a block, in the one before it with this index, or at the
+ * top for one that is too large.
+ */
+export function plant(at: Device, sketch: TreeNodeId, parents: readonly number[]): BlockRef[] {
+  const made: BlockRef[] = [];
+  for (const [index, parent] of parents.entries()) {
+    const into = made[parent]?.node ?? sketch;
+    made.push(createBlock(at, { parent: into, index: Infinity }, `o${String(index)}`));
+  }
+  return made;
 }
 
-/** What the command layer does before an author's change, in a commit that undo leaves out. */
-function prepare(at: Device, block: BlockRef): void {
-  must(repairBlock(at.doc, block));
-  at.commit(`${SYSTEM}repair`);
-}
+/** Two levels below the top, and a neighbour for each level. */
+export const SHAPE = [9, 0, 0, 2, 2, 9, 9] as const;
 
-export function moveBlock(at: Device, block: BlockRef, place: BlockPlace): boolean {
-  prepare(at, block);
-  const isChanged = must(placeBlock(at.doc, block, place));
-  at.commit('move');
-  return isChanged;
-}
+export const moveBlock = (at: Device, block: BlockRef, place: BlockPlace): boolean =>
+  must(at.run(moveBlocks, { blocks: [block], place: placeIn(place) }));
 
 export function takeAway(at: Device, block: BlockRef): void {
-  must(removeBlock(at.doc, block));
-  at.commit('remove');
+  must(at.run(removeBlocks, { blocks: [block] }));
 }
 
 /** Puts a word at the end of a block. */
 export function writeWord(at: Device, block: BlockRef, word: string): void {
-  prepare(at, block);
-  const text = must(blockText(at.doc, block));
-  text.insert(text.length, ` ${word}`);
-  at.commit('word');
+  const edit = { at: must(blockWords(at.doc, block)).length, remove: '', insert: ` ${word}` };
+  must(at.run(editBlockText, { block, edit }));
 }
 
 export function setType(at: Device, block: BlockRef, type: BlockType): void {
-  prepare(at, block);
-  must(writeBlock(at.doc, block, { type }));
-  at.commit('type');
+  must(at.run(setBlocks, { blocks: [block], changes: { type } }));
 }
 
 const pick = fc.nat({ max: 999 });
-const KINDS = ['create', 'create', 'move', 'move', 'move', 'remove', 'word', 'type'] as const;
+const KINDS = [
+  ...['create', 'create', 'create', 'move', 'move', 'move', 'remove', 'word', 'type', 'collapse'],
+  ...['indent', 'indent', 'outdent', 'outdent', 'split', 'split', 'join'],
+] as const;
 
 export type SketchStep =
   | {
       readonly device: DeviceName;
       readonly kind: (typeof KINDS)[number] | 'section';
       readonly block: number;
+      /** Others selected with it, for what can be done with several at once, in any order. */
+      readonly more: readonly number[];
       readonly parent: number;
       readonly index: number;
     }
@@ -96,17 +96,18 @@ export type SketchStep =
 
 const device = fc.constantFrom<DeviceName>('a', 'b');
 
+/** What the author does to sketches, without undo. */
+export const sketchAct = fc.record({
+  device,
+  kind: fc.constantFrom(...KINDS, 'section' as const),
+  block: pick,
+  more: fc.array(pick, { maxLength: 3 }),
+  parent: pick,
+  index: fc.nat({ max: 4 }),
+});
+
 export const sketchStep: fc.Arbitrary<SketchStep> = fc.oneof(
-  {
-    weight: 8,
-    arbitrary: fc.record({
-      device,
-      kind: fc.constantFrom(...KINDS, 'section' as const),
-      block: pick,
-      parent: pick,
-      index: fc.nat({ max: 4 }),
-    }),
-  },
+  { weight: 8, arbitrary: sketchAct },
   {
     weight: 3,
     arbitrary: fc.record({
@@ -123,13 +124,20 @@ export const sketchStep: fc.Arbitrary<SketchStep> = fc.oneof(
 
 const choose = <T>(items: readonly T[], at: number): T | undefined => items[at % items.length];
 
-/** The nodes a block can go into: every sketch, and every block that is not in it. */
-function parentsFor(sketches: Sketches, moving?: Block): readonly TreeNodeId[] {
-  const inside = new Set(moving === undefined ? [] : withInner(moving).map(({ id }) => id));
+/** The nodes blocks can go into: every sketch, and every block that is not in one of them. */
+function parentsFor(sketches: Sketches, moving: readonly Block[]): readonly TreeNodeId[] {
+  const inside = new Set(moving.flatMap(withInner).map(({ id }) => id));
   return [
     ...allSketches(sketches).flatMap(({ node }) => (node === null ? [] : [node])),
     ...allBlocks(sketches).flatMap(({ id, node }) => (inside.has(id) ? [] : [node])),
   ];
+}
+
+/** What the author can work in: not the sketches of sections that are deleted or withdrawn. */
+export function openSketches(at: Device): Sketches {
+  const { sections, unsorted } = sketchesOf(at);
+  const open = new Set(at.outline.sections.map(({ id }) => id));
+  return { sections: new Map([...sections].filter(([id]) => open.has(id))), unsorted };
 }
 
 /** What a step did, for the account a test keeps. */
@@ -137,6 +145,8 @@ export interface Done {
   readonly created?: BlockId;
   /** The blocks the author took away, as they were on that device. */
   readonly removed?: readonly Block[];
+  /** The block whose words went to another one. */
+  readonly carried?: Block;
 }
 
 /** Runs a step of one device, or nothing when it finds nothing to act on. */
@@ -153,19 +163,58 @@ export function runSketchStep(
     at.create(word, { parent: null, index: step.index });
     return {};
   }
-  const sketches = sketchesOf(at);
-  const block = step.kind === 'create' ? undefined : choose(allBlocks(sketches), step.block);
-  const parent = choose(parentsFor(sketches, block), step.parent);
-  if (parent === undefined) return {};
-  const place = { parent, index: step.index };
-  if (step.kind === 'create') return { created: createBlock(at, place, word).id };
-  if (block === undefined) return {};
-  if (step.kind === 'move') moveBlock(at, block, place);
-  else if (step.kind === 'word') writeWord(at, block, word);
-  else if (step.kind === 'type') setType(at, block, step.index > 1 ? 'claim' : 'question');
-  else {
-    takeAway(at, block);
-    return { removed: withInner(block) };
+  const sketches = openSketches(at);
+  const all = allBlocks(sketches);
+  const { kind, index } = step;
+  if (kind === 'create') {
+    const parent = choose(parentsFor(sketches, []), step.parent);
+    return parent === undefined ? {} : { created: createBlock(at, { parent, index }, word).id };
   }
-  return {};
+  const block = choose(all, step.block);
+  if (block === undefined) return {};
+  const blocks = [block, ...step.more.flatMap((other) => choose(all, other) ?? [])];
+  switch (kind) {
+    case 'move': {
+      const parent = choose(parentsFor(sketches, blocks), step.parent);
+      if (parent !== undefined) must(at.run(moveBlocks, { blocks, place: { parent, index } }));
+      return {};
+    }
+    case 'indent':
+      must(at.run(indentBlocks, { blocks }));
+      return {};
+    case 'outdent':
+      must(at.run(outdentBlocks, { blocks }));
+      return {};
+    case 'word':
+      writeWord(at, block, word);
+      return {};
+    case 'type': {
+      const type = index > 1 ? 'claim' : 'question';
+      must(at.run(setBlocks, { blocks, changes: { type, checked: index > 2 } }));
+      return {};
+    }
+    case 'collapse':
+      must(at.run(setBlocks, { blocks, changes: { collapsed: index > 1 } }));
+      return {};
+    case 'remove':
+      must(at.run(removeBlocks, { blocks }));
+      return { removed: blocks.flatMap(withInner) };
+    case 'split': {
+      // In front of a blank or at the end, so that no word is cut in two.
+      const text = textOf(block);
+      const places = [...text.matchAll(/ |$/g)].map((match) => match.index);
+      const before = text.slice(0, choose(places, step.parent));
+      return { created: must(at.run(splitBlock, { block, before })).id, carried: block };
+    }
+    case 'join': {
+      const inside = new Set(withInner(block).map(({ id }) => id));
+      const into = choose(
+        all.filter(({ id }) => !inside.has(id)),
+        step.parent,
+      );
+      if (into === undefined) return {};
+      must(at.run(joinBlocks, { block, into }));
+      return { carried: block };
+    }
+  }
 }

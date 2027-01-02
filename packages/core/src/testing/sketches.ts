@@ -70,3 +70,13 @@ export const foreign = (
 export const words = (node: LoroTreeNode, text: string): void => {
   node.data.setContainer('text', new LoroText()).insert(0, text);
 };
+
+export const failed = (error: object) => ({ ok: false, error });
+
+/** Runs what must be refused, and looks whether anything was written. */
+export function refused(at: Device, run: () => unknown): unknown {
+  const before = at.doc.opCount();
+  const result = run();
+  if (at.doc.opCount() !== before) throw new Error('Refused, but something was written');
+  return result;
+}

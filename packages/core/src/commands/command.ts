@@ -16,6 +16,8 @@ export type Source = 'ui' | 'ai' | 'mcp' | 'external' | 'sync' | 'import' | 'tem
 export interface Work {
   readonly doc: LoroDoc;
   readonly environment: Environment;
+  /** Whether no block of the project has this ID; from now on one has it. */
+  readonly takeBlockId: (id: string) => boolean;
 }
 
 /**

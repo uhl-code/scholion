@@ -2,18 +2,20 @@
 // step holds its choices as plain numbers, which become a command only when the step runs, against
 // what that device sees then: so every command is one its author could have given there.
 import * as fc from 'fast-check';
-import { type LoroDoc, UndoManager } from 'loro-crdt';
+import type { LoroDoc } from 'loro-crdt';
 import {
-  bearSection,
-  type Place,
-  placeSection,
-  repairSection,
-  rescueStranded,
-  sectionText,
-  trashSection,
-  writeSection,
-} from '../document/outline-changes.ts';
-import { ensureHiddenNodes } from '../document/outline-nodes.ts';
+  type CallFailure,
+  type Command,
+  CommandLayer,
+  createSection,
+  deleteSection,
+  editSectionText,
+  moveSection,
+  restoreSection,
+  setSection,
+  type UndoResult,
+} from '../commands/index.ts';
+import type { Place } from '../document/outline-changes.ts';
 import { type Outline, readOutline, type Section, shownInTrash } from '../document/outline.ts';
 import { createProject, openProject } from '../document/project.ts';
 import type { Environment } from '../environment.ts';
@@ -21,106 +23,109 @@ import type { Result } from '../result.ts';
 import { SECTION_STATUSES, type SectionId, type SectionStatus } from '../schema/section.ts';
 import { seededEnvironment } from './environment.ts';
 
-/** Origins that undo leaves out begin with this. */
-export const SYSTEM = 'sys:';
 export type DeviceName = 'a' | 'b';
 
-/** One device: its document, and the undo manager as the command layer will have it. */
+/** One device: its document, and the layer through which its author changes it. */
 export class Device {
   readonly name: DeviceName;
   readonly doc: LoroDoc;
   readonly environment: Environment;
-  readonly undoManager: UndoManager;
+  layer: CommandLayer;
 
   constructor(name: DeviceName, doc: LoroDoc, environment: Environment) {
     this.name = name;
     this.doc = doc;
     this.environment = environment;
-    this.undoManager = new UndoManager(doc, {
-      mergeInterval: 0,
-      excludeOriginPrefixes: [SYSTEM],
-    });
+    this.layer = new CommandLayer(doc, environment);
   }
 
   get outline(): Outline {
     return readOutline(this.doc);
   }
 
+  /** For what a test writes beside the commands, as another program would. */
   commit(origin: string): void {
     this.doc.commit({ origin });
   }
 
-  create(title: string, place: Place): SectionId {
-    const id = bearSection(this.doc, { parent: place.parent, title }, this.environment);
-    this.commit(`${SYSTEM}bear`);
-    must(placeSection(this.doc, id, place));
-    this.commit('create');
-    return id;
+  /** What a test wrote beside the commands is committed first. */
+  run<Args, Value, Failure, Prepared>(
+    command: Command<Args, Value, Failure, Prepared>,
+    args: NoInfer<Args>,
+  ): Result<Value, Failure | CallFailure> {
+    this.commit('foreign');
+    return this.layer.run(command, args);
   }
 
-  /** What the command layer does before an author's change, in a commit that undo leaves out. */
-  #prepare(id: SectionId): void {
-    ensureHiddenNodes(this.doc);
-    must(repairSection(this.doc, id));
-    this.commit(`${SYSTEM}repair`);
+  create(title: string, place: Place): SectionId {
+    return must(this.run(createSection, { title, place: placeIn(place) }));
   }
 
   place(id: SectionId, place: Place): boolean {
-    this.#prepare(id);
-    const isChanged = must(placeSection(this.doc, id, place));
-    this.commit('place');
-    return isChanged;
+    const isInOutline = this.outline.sections.some((section) => section.id === id);
+    const args = { id, place: placeIn(place) };
+    return must(isInOutline ? this.run(moveSection, args) : this.run(restoreSection, args));
   }
 
   trash(id: SectionId): void {
-    this.#prepare(id);
-    must(trashSection(this.doc, id, this.environment));
-    this.commit('trash');
+    must(this.run(deleteSection, { id }));
   }
 
   setStatus(id: SectionId, status: SectionStatus): void {
-    this.#prepare(id);
-    must(writeSection(this.doc, id, { status }));
-    this.commit('status');
+    must(this.run(setSection, { id, changes: { status } }));
   }
 
   /** Puts a word at the end of a title. */
   write(id: SectionId, word: string, field: 'title' | 'keyStatement' = 'title'): void {
-    this.#prepare(id);
-    const text = must(sectionText(this.doc, id, field));
-    text.insert(text.length, ` ${word}`);
-    this.commit('write');
+    const { sections, trash, withdrawn } = this.outline;
+    const now = [...sections, ...trash, ...withdrawn].find((section) => section.id === id)?.[field];
+    const edit = { at: now?.length ?? 0, remove: '', insert: ` ${word}` };
+    must(this.run(editSectionText, { id, field, edit }));
   }
 
-  undo(): void {
-    this.undoManager.undo();
-    this.#rescue();
+  undo(): UndoResult {
+    return this.layer.undo();
   }
 
-  redo(): void {
-    this.undoManager.redo();
-    this.#rescue();
+  redo(): UndoResult {
+    return this.layer.redo();
   }
 
   /** Takes over what the other device has done. */
   receive(other: Device): void {
-    this.doc.import(other.doc.export({ mode: 'update', from: this.doc.oplogVersion() }));
-    this.#rescue();
+    const from = this.doc.oplogVersion();
+    must(this.layer.receive(other.doc.export({ mode: 'update', from })));
   }
 
-  #rescue(): void {
-    rescueStranded(this.doc);
-    this.commit(`${SYSTEM}rescue`);
+  /** What was done until now cannot be undone any more. */
+  forget(): void {
+    this.layer.free();
+    this.layer = new CommandLayer(this.doc, this.environment);
   }
 
   free(): void {
-    this.undoManager.free();
+    this.layer.free();
     this.doc.free();
   }
 }
 
+/** Commands name the end, because a file or a message knows no infinity. */
+export const placeIn = <Where extends { readonly index: number }>(place: Where) => ({
+  ...place,
+  index: place.index === Infinity ? null : place.index,
+});
+
+/** What a test did not expect, or a script lets pass. */
+export class Refused extends Error {
+  readonly code: unknown;
+  constructor(error: unknown) {
+    super(JSON.stringify(error));
+    this.code = (error as { code?: unknown }).code;
+  }
+}
+
 export function must<T, E>(result: Result<T, E>): T {
-  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  if (!result.ok) throw new Refused(result.error);
   return result.value;
 }
 
