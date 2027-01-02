@@ -1,5 +1,5 @@
 // Theme and text size of the gallery, to look at both on a device. For this visit only: the setting of
-// the app, which remembers them, comes with M01-18.
+// the app, which remembers them, comes with M01-18a.
 import { SegmentedControl } from '@scholion/ui';
 import { useEffect, useId, useState } from 'react';
 

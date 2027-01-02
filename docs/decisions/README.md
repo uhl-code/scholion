@@ -25,7 +25,7 @@ Architecture Decision Records (ADRs) document important choices: context, decisi
 
 ## Maintainer decisions
 
-D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 to D-13 on 2026-12-17, D-14 on 2026-12-22.
+D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026-11-29, D-10 on 2026-12-05, D-11 to D-13 on 2026-12-17, D-14 on 2026-12-22, D-15 and D-16 on 2027-01-02.
 
 | ID | Question | Decision |
 |---|---|---|
@@ -43,6 +43,8 @@ D-01 to D-07 were taken with the maintainer on 2026-11-25, D-08 and D-09 on 2026
 | D-12 | Asking for permission | **The agent does not ask for permission** for routine work: commands, pushes to its own branches, pull requests and their merge under D-11. It still asks for choices that are the maintainer's: open decisions, anything that costs money or creates accounts. `.claude/settings.json` lists what runs without a prompt; Claude Code's auto mode refused a blanket allow, so the list grows rule by rule. |
 | D-13 | Network of the cloud environment | **Unrestricted**, the maintainer's choice. The minimum the work needs is recorded in `CLAUDE.md` ("Cloud sessions"); the tests' network guards are unaffected. |
 | D-14 | Manual screen-reader checks | **Not by the maintainer**, who declines to run screen readers (Orca, VoiceOver) on their devices for privacy reasons. The automated checks (roles, accessibility tree, axe-core, keyboard) stay as they are. Who does the manual checks that [accessibility.md](../ux/accessibility.md#testing) asks for before releases is open; until then their results count as missing, never as passed. |
+| D-15 | What happens to texts written in the beta | **Kept from the end of M01 on:** every later version reads what was written from then on, and the archive is the backup. Until then the stored format may change without a migration, and the app says that it is a test version and not yet for anything important (M01-04, M01-28). |
+| D-16 | Licences of word lists in the app | **CC0, CC BY and ODC-BY are allowed for word lists alone:** the lists for suggested passphrases (EFF large word list, dys2p `de-7776`) and the frequency lists that estimate how strong a passphrase is (`@zxcvbn-ts`). The app names each source in its licence notices ([dependency policy](../tech/architecture.md#dependency-policy), M01-22c). For everything else D-09 stands. |
 
 ## Writing an ADR
 

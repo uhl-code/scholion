@@ -132,7 +132,7 @@ Each runs on phone, tablet and desktop viewports, offline, in en and de:
 | Metric | Budget | How measured |
 |---|---|---|
 | Initial JavaScript (gzip), first-run page | ≤ 180 KB | `pnpm budgets:check` in `pnpm verify` and CI |
-| JavaScript incl. sketch editor (gzip) | ≤ 300 KB | `pnpm budgets:check`, once the sketch editor exists (M01-06) |
+| JavaScript incl. sketch editor (gzip) | ≤ 300 KB | `pnpm budgets:check`, once the sketch editor exists (M01-06); M01-06a keeps the limit or sets it anew, because the libraries alone come to about 320 KB (measured on 2027-01-02) |
 | First keystroke possible, first visit, mid-range phone, 4G emulation | ≤ 1.5 s | Playwright with CPU 4× and network throttling |
 | Open last project (100 pages) to editable, warm | ≤ 1.0 s | Playwright timing marks |
 | Typing: what the editor adds to each character, compared with a plain element that holds the same text (a section of 20,000 words in a project of 100,000; a sketch of 2,000 blocks) | ≤ 8 ms (median) | Both in the same run, from the key until the text, the editor and Loro hold it; Chromium, CPU 4×, nightly (`perf`). Event Timing goes into the report without a limit ([ADR-0003](../decisions/0003-crdt-loro.md#a-criterion-for-typing-latency-m00-11n)) |
