@@ -2,6 +2,7 @@
 // faulty file may have put anything there: one wrong value costs that field, never the others.
 import { isContainer, type LoroMap, LoroText } from 'loro-crdt';
 import type { z } from 'zod';
+import { MAX_LENGTH } from '../schema/values.ts';
 
 /** What a map says, and the fields whose value this version does not understand. */
 export interface Reading<Value> {
@@ -11,8 +12,6 @@ export interface Reading<Value> {
   readonly unreadable: readonly (keyof Value)[];
 }
 
-/** Nobody writes a longer value; a small file can hold one that fills the memory. */
-const MAX_LENGTH = 10_000;
 const isTooLong = (value: unknown): boolean =>
   typeof value === 'string' && value.length > MAX_LENGTH;
 /** An empty field, `null` and an empty text say the same: nothing. */
@@ -88,17 +87,24 @@ export function readTexts<Field extends string>(
 }
 
 /**
- * The text in a field, for writing. Commands find it there, because it is made with the project or
- * section it belongs to, in a commit that undo leaves out: undoing the first word would otherwise
- * take the field away, with what another device has written there meanwhile (M01-01a).
+ * Makes the text in a field where it is missing. The caller commits with an origin that undo leaves
+ * out, before the author writes: undoing the first word would otherwise take the field away, with
+ * what another device has written there meanwhile (M01-01a).
  *
- * Where there is none, it is made so that two devices which do so at the same time share it
- * (docs/tech/data-model.md#document-layout); something else gives way. If a text was there before
- * that, Loro brings its words back: nobody took them away on purpose.
+ * Two devices that do so at the same time share the text (docs/tech/data-model.md#document-layout).
+ * Something else in the field gives way. If a text was there before that, Loro brings its words
+ * back: nobody took them away on purpose.
  */
 export function ensureText(map: LoroMap, field: string): LoroText {
   const stored = map.get(field);
   if (stored instanceof LoroText) return stored;
   if (stored !== undefined) map.delete(field);
   return map.ensureMergeableText(field);
+}
+
+/** A text for writing into it. */
+export function textIn(map: LoroMap, field: string): LoroText {
+  const stored = map.get(field);
+  if (!(stored instanceof LoroText)) throw new Error(`No text in ${field}: repair it first`);
+  return stored;
 }

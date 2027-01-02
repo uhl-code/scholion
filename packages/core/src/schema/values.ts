@@ -4,6 +4,9 @@ import { z } from 'zod';
 // Zod would otherwise try `new Function`, which the CSP of the app refuses (ADR-0012).
 z.config({ jitless: true });
 
+/** Nobody writes a longer value; a small file can hold one that fills the memory. */
+export const MAX_LENGTH = 10_000;
+
 /** A place in a tree, as Loro names it: the counter and the peer of the change that made the node. */
 export type TreeNodeId = `${number}@${number}`;
 

@@ -16,13 +16,13 @@ import {
   type SectionText,
   type SectionValues,
 } from '../schema/section.ts';
-import { ensureText, writeFields } from './fields.ts';
+import { ensureText, textIn, writeFields } from './fields.ts';
 import {
   ensureHiddenNodes,
+  hasStranded,
   hiddenNode,
   outlineNodes,
   type OutlineNodes,
-  type SectionNode,
 } from './outline-nodes.ts';
 import { readOutline, type Stranded, strandedSections } from './outline.ts';
 import { makeSketchRoot } from './sketch-nodes.ts';
@@ -55,14 +55,15 @@ export function bearSection(
   born: Birth,
   environment: Pick<Environment, 'randomBytes'>,
 ): SectionId {
+  const birth = sectionRecords.born.parse(born);
   ensureHiddenNodes(doc);
   const nodes = outlineNodes(doc);
   const id = createId('sec', environment, (taken) => nodes.byId.has(taken));
   const { data } = outlineTree(doc).createNode(theHidden(doc, 'nursery', nodes).id);
   data.set('id', id);
   for (const field of SECTION_TEXTS) ensureText(data, field);
-  ensureText(data, 'title').insert(0, born.title);
-  data.set('born', sectionRecords.born.parse(born));
+  textIn(data, 'title').insert(0, birth.title);
+  data.set('born', birth);
   data.set('sketch', makeSketchRoot(doc, id).id);
   return id;
 }
@@ -95,13 +96,13 @@ export function placeSection(doc: LoroDoc, id: SectionId, { parent, index }: Pla
   const position = before === undefined ? inLoro.length : inLoro.indexOf(before.node.id);
   tree.move(section.node.id, into?.node.id, position);
   if (section.area === 'trash') writeRecords(section.node, { deletedAt: null });
-  keepId(section);
   return success(true);
 }
 
 /**
  * Deletes a section: moves it into the trash and dates that. Nothing that undo takes back may make
- * the trash node, so a command layer that opens a damaged document calls `ensureHiddenNodes` first.
+ * the trash node or put it back to the top, so the caller runs `ensureHiddenNodes` first, in a
+ * commit that undo leaves out: a change from elsewhere can have damaged the outline at any time.
  */
 export function trashSection(
   doc: LoroDoc,
@@ -115,7 +116,6 @@ export function trashSection(
   const trash = theHidden(doc, 'trash', nodes);
   outlineTree(doc).move(section.node.id, trash.id, trash.children()?.length ?? 0);
   writeRecords(section.node, { deletedAt: new Date(now()).toISOString() });
-  keepId(section);
   return success(true);
 }
 
@@ -129,12 +129,25 @@ export function writeSection(
   if (section === undefined) return failure({ code: 'no-such-section', id });
   const before = doc.opCount();
   writeFields<SectionValues>(section.node.data, sectionFields, SECTION_DEFAULTS, changes);
-  const isChanged = doc.opCount() > before;
-  if (isChanged) keepId(section);
-  return success(isChanged);
+  return success(doc.opCount() > before);
 }
 
-/** A text of a section, for writing into it. */
+/**
+ * Brings a section into the form that commands rely on, before the author changes it and in a
+ * commit that undo leaves out: stores the stand-in for an ID that is missing or taken, and makes the
+ * texts that are missing. Only a faulty program leaves a section without them.
+ */
+export function repairSection(doc: LoroDoc, id: SectionId): Changed {
+  const section = outlineNodes(doc).byId.get(id);
+  if (section === undefined) return failure({ code: 'no-such-section', id });
+  const { data } = section.node;
+  const before = doc.opCount();
+  if (data.get('id') !== id) data.set('id', id);
+  for (const field of SECTION_TEXTS) ensureText(data, field);
+  return success(doc.opCount() > before);
+}
+
+/** A text of a section, for writing into it; `repairSection` makes one that is missing. */
 export function sectionText(
   doc: LoroDoc,
   id: SectionId,
@@ -142,18 +155,23 @@ export function sectionText(
 ): Result<LoroText, OutlineFailure> {
   const section = outlineNodes(doc).byId.get(id);
   if (section === undefined) return failure({ code: 'no-such-section', id });
-  keepId(section);
-  return success(ensureText(section.node.data, field));
+  return success(textIn(section.node.data, field));
 }
 
 /**
  * Moves the sections inside withdrawn ones back into the outline: after every undo, redo and import
  * of updates, in a commit that undo leaves out. Where each goes is settled before the first moves.
+ * There are hardly ever any, so this looks for them before it reads the outline.
  */
 export function rescueStranded(doc: LoroDoc): readonly Stranded[] {
+  if (!hasStranded(doc)) return [];
+  const { byId } = outlineNodes(doc);
   const stranded = strandedSections(readOutline(doc));
+  const tree = outlineTree(doc);
   for (const { section, to } of stranded) {
-    placeSection(doc, section, { parent: to, index: Infinity });
+    const node = byId.get(section)?.node.id;
+    // Without an index it goes to the end.
+    if (node !== undefined) tree.move(node, to === null ? undefined : byId.get(to)?.node.id);
   }
   return stranded;
 }
@@ -161,11 +179,6 @@ export function rescueStranded(doc: LoroDoc): readonly Stranded[] {
 const writeRecords = (node: LoroTreeNode, changes: Partial<SectionRecords>): void => {
   writeFields<SectionRecords>(node.data, sectionRecords, NO_RECORDS, changes);
 };
-
-/** Stores the stand-in for an ID that is missing or taken, with the change the author makes. */
-function keepId({ node, id }: SectionNode): void {
-  if (node.data.get('id') !== id) node.data.set('id', id);
-}
 
 function theHidden(doc: LoroDoc, kind: 'trash' | 'nursery', nodes: OutlineNodes): LoroTreeNode {
   const node = hiddenNode(doc, kind, nodes);

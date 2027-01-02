@@ -6,6 +6,7 @@ import { Device, exchange, must, twoDevices } from '../testing/outline-script.ts
 import {
   bearSection,
   placeSection,
+  repairSection,
   rescueStranded,
   sectionText,
   trashSection,
@@ -320,16 +321,80 @@ describe('what other devices and programs left in the outline', () => {
     expect(a.outline.sections.find(({ id }) => id === ids.X)?.title).toBe('X');
     expect(b.outline).toEqual(a.outline);
 
-    // It is stored with the author's next change, whatever that is.
+    // It is stored before the author's next change, whatever that is, and undoing that keeps it.
     const [first = SOME, , third = SOME, fourth = SOME, fifth = SOME] = found;
     a.place(first, top(9));
     a.write(third, 'word');
     a.setStatus(fourth, 'drafted');
     a.trash(fifth);
-    for (const id of [first, third, fourth, fifth])
-      expect(nodeOf(a.doc, id).data.get('id')).toBe(id);
+    for (const undone of [false, true]) {
+      for (const id of [first, third, fourth, fifth])
+        expect(nodeOf(a.doc, id).data.get('id')).toBe(id);
+      if (!undone) for (let time = 0; time < 4; time++) a.undo();
+    }
     const all = [...a.outline.sections, ...a.outline.trash].map(({ id }) => id);
     expect(all.toSorted()).toEqual(found.toSorted());
+  });
+
+  it('M01-01a of two sections made at the same time with the same ID, every device keeps the same one', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const { a, b } = devices([], seed);
+      for (const at of [a, b]) {
+        node(at.doc, { id: SOME, status: 'final' });
+        at.commit('foreign');
+      }
+      exchange(a, b);
+      const [first, second] = a.outline.sections;
+      expect([first?.id, second?.id].filter((id) => id === SOME)).toHaveLength(1);
+      expect(b.outline).toEqual(a.outline);
+      // Neither began later, so the lower peer has it, wherever it stands.
+      const { node: owner } = a.outline.sections.find(({ id }) => id === SOME) ?? {};
+      const [low, high] = [a.doc.peerId, b.doc.peerId].sort((x, y) => (x < y ? -1 : 1));
+      expect([low, high].map((peer) => owner?.endsWith(`@${String(peer)}`))).toEqual([true, false]);
+    }
+  });
+
+  it('M01-01a undoing the first word in a field that was missing or covered leaves what another device wrote there', () => {
+    for (const title of [undefined, 'plain']) {
+      for (const isSeen of [false, true]) {
+        const { a, b } = devices([]);
+        node(a.doc, { id: SOME, ...(title === undefined ? {} : { title }) });
+        a.commit('foreign');
+        exchange(a, b);
+        a.write(SOME, 'mine');
+        exchange(a, b);
+        b.write(SOME, 'theirs');
+        if (isSeen) exchange(a, b);
+        a.undo();
+        exchange(a, b);
+        for (const at of [a, b]) expect(at.outline.sections[0]?.title).toBe(' theirs');
+      }
+    }
+  });
+
+  it('M01-01a a title too long for the record of its birth is refused before anything is written', () => {
+    const { a, ids } = devices(['X']);
+    const before = a.doc.opCount();
+    const birth = { parent: null, title: 'x'.repeat(10_001) };
+    expect(() => bearSection(a.doc, birth, a.environment)).toThrow();
+    expect(a.doc.opCount()).toBe(before);
+    nodeOf(a.doc, ids.X).data.set('born', birth);
+    expect(a.outline.sections[0]).toMatchObject({ born: null, unreadable: ['born'] });
+    expect(repairSection(a.doc, SOME)).toMatchObject({ ok: false });
+  });
+
+  it('M01-01a a thousand sections in a withdrawn one are back in the outline in their order', () => {
+    const { a, b } = devices([]);
+    const outer = a.create('Outer', top(0));
+    exchange(a, b);
+    const parent = nodeOf(b.doc, outer);
+    for (let index = 0; index < 1_000; index++) node(b.doc, { targetWords: index + 1 }, parent);
+    b.commit('foreign');
+    exchange(a, b);
+    a.undo();
+    expect(a.outline.withdrawn).toHaveLength(1);
+    const found = a.outline.sections.map(({ targetWords }) => targetWords);
+    expect(found).toEqual(Array.from({ length: 1_000 }, (_, index) => index + 1));
   });
 
   it('M01-01a a field with something else has its default and is named, and the others are read', () => {
@@ -371,18 +436,18 @@ describe('what other devices and programs left in the outline', () => {
     node(a.doc, { id: SOME }, node(a.doc, { kind: 'trash' }));
     tree.move(trashRootId, nodeOf(a.doc, ids.X).id);
     tree.delete(nurseryRootId);
-    a.trash(ids.Z);
+    must(trashSection(a.doc, ids.Z, a.environment));
     expect(titles(a.outline.sections)).toEqual(['X', 'Y']);
-    expect(
-      shownInTrash(a.outline)
-        .map(({ id }) => id)
-        .sort(),
-    ).toEqual([SOME, ids.Z].sort());
+    const deleted = (): SectionId[] => shownInTrash(a.outline).map(({ id }) => id);
+    expect(deleted().sort()).toEqual([SOME, ids.Z].sort());
 
+    // Repaired before the next deletion, which goes to the trash that `meta` names.
     writeMeta(a.doc, { nurseryRootId: null });
-    ensureHiddenNodes(a.doc);
-    expect(tree.getNodeByID(trashRootId)?.parent()).toBeUndefined();
     a.trash(ids.X);
+    expect(tree.getNodeByID(trashRootId)?.parent()).toBeUndefined();
+    expect(nodeOf(a.doc, ids.X).parent()?.id).toBe(trashRootId);
+    expect(tree.roots().map(({ id }) => id)).not.toEqual(expect.arrayContaining([nurseryRootId]));
+    expect(deleted().sort()).toEqual([SOME, ids.X, ids.Z].sort());
     const id = bearSection(a.doc, { parent: null, title: 'New' }, a.environment);
     expect(a.outline.withdrawn.map((section) => section.id)).toEqual([id]);
     expect(titles(a.outline.sections)).toEqual(['Y']);

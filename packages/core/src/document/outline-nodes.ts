@@ -83,6 +83,16 @@ function hiddenKind(node: LoroTreeNode): Hidden | undefined {
   return isId(node.data.get('id'), 'sec') ? undefined : HIDDEN.find((name) => name === kind);
 }
 
+/** Whether a withdrawn section may have others in it: a quick look, without the order and the IDs. */
+export const hasStranded = (doc: LoroDoc): boolean =>
+  outlineTree(doc)
+    .getNodes()
+    .some(
+      (node) =>
+        hiddenKind(node) === 'nursery' &&
+        node.children()?.some((section) => (section.children()?.length ?? 0) > 0),
+    );
+
 /** The hidden node to put sections under: the one `meta` names, or else the first there is. */
 export function hiddenNode(
   doc: LoroDoc,
