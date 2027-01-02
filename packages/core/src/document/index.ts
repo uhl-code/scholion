@@ -25,6 +25,34 @@ export {
   strandedSections,
 } from './outline.ts';
 export { createProject, type NewProject, openProject, type OpenFailure } from './project.ts';
+export type { Run } from './runs.ts';
+export {
+  bearBlock,
+  type BlockPlace,
+  blockText,
+  keepBlockId,
+  placeBlock,
+  removeBlock,
+  showBlock,
+  type SketchFailure,
+  writeBlock,
+} from './sketch-changes.ts';
+export { blockIds, ensureSketchRoots } from './sketch-nodes.ts';
+export {
+  type Block,
+  type BlockRef,
+  readSketch,
+  readSketches,
+  type Sketch,
+  type Sketches,
+} from './sketch.ts';
+export {
+  BLOCK_TYPES,
+  type BlockId,
+  type BlockType,
+  type BlockValues,
+  MAX_DEPTH,
+} from '../schema/block.ts';
 export type { Brief, BriefText, BriefValues } from '../schema/brief.ts';
 export {
   type Birth,
@@ -36,4 +64,5 @@ export {
   type SectionText,
   type SectionValues,
 } from '../schema/section.ts';
+export type { Formatting } from '../schema/marks.ts';
 export { FORMAT_VERSION, type ProjectMeta } from '../schema/meta.ts';

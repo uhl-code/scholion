@@ -1,11 +1,11 @@
 // The nodes of the outline's tree: which are sections, which are the two hidden ones, and under
 // which ID each section is known here. Anything may stand in the tree, because other devices and
 // other programs write it too, so nothing is taken for granted (docs/tech/data-model.md).
-import type { LoroDoc, LoroTreeNode, TreeID } from 'loro-crdt';
-import type { Environment } from '../environment.ts';
-import { createId, isId } from '../id.ts';
+import type { LoroDoc, LoroTreeNode } from 'loro-crdt';
+import { isId } from '../id.ts';
 import type { SectionId } from '../schema/section.ts';
 import { readMeta, writeMeta } from './meta.ts';
+import { idsOf } from './node-ids.ts';
 import { outlineTree } from './trees.ts';
 
 /** Deleted sections wait under the one, new ones are born under the other. */
@@ -59,6 +59,7 @@ export function outlineNodes(doc: LoroDoc): OutlineNodes {
 
   const ids = idsOf(
     doc,
+    'sec',
     found.map(({ node }) => node),
   );
   const sections = new Map<Found, SectionNode>();
@@ -80,70 +81,6 @@ export function outlineNodes(doc: LoroDoc): OutlineNodes {
 function hiddenKind(node: LoroTreeNode): Hidden | undefined {
   const kind = node.data.get('kind');
   return isId(node.data.get('id'), 'sec') ? undefined : HIDDEN.find((name) => name === kind);
-}
-
-/**
- * The ID of every node. Of several nodes with the same one the oldest keeps it, so that a copy never
- * takes a section's identity away. The stand-in for the others comes from the node alone, so every
- * device finds the same.
- */
-function idsOf(doc: LoroDoc, nodes: readonly LoroTreeNode[]): ReadonlyMap<TreeID, SectionId> {
-  const age = byAge(doc);
-  const owners = new Map<SectionId, TreeID>();
-  const others: TreeID[] = [];
-  for (const { id: node, data } of nodes) {
-    const id = data.get('id');
-    const owner = isId(id, 'sec') ? owners.get(id) : undefined;
-    if (!isId(id, 'sec') || (owner !== undefined && age(owner, node) < 0)) {
-      others.push(node);
-    } else {
-      owners.set(id, node);
-      if (owner !== undefined) others.push(owner);
-    }
-  }
-  for (const node of others.sort(age)) {
-    const id = createId('sec', { randomBytes: bytesFrom(node) }, (taken) => owners.has(taken));
-    owners.set(id, node);
-  }
-  return new Map([...owners].map(([id, node]) => [node, id]));
-}
-
-/** Orders nodes by when they were made, the same on every device. */
-function byAge(doc: LoroDoc): (a: TreeID, b: TreeID) => number {
-  const madeAt = (id: TreeID): { lamport: number; peer: bigint; counter: number } => {
-    const [counter, peer] = id.split('@') as [string, `${number}`];
-    const change = lamportOf(doc, peer, Number(counter));
-    return { lamport: change, peer: BigInt(peer), counter: Number(counter) };
-  };
-  return (first, second) => {
-    const [a, b] = [madeAt(first), madeAt(second)];
-    if (a.lamport !== b.lamport) return a.lamport - b.lamport;
-    return a.peer === b.peer ? a.counter - b.counter : a.peer < b.peer ? -1 : 1;
-  };
-}
-
-/** Lamport time of an operation; what is older than the history that is left comes first. */
-function lamportOf(doc: LoroDoc, peer: `${number}`, counter: number): number {
-  try {
-    const change = doc.getChangeAt({ peer, counter });
-    return change.lamport + counter - change.counter;
-  } catch {
-    return -1;
-  }
-}
-
-/** Bytes that follow from a text (FNV-1a, 64 bits), for stand-ins: not for anything secret. */
-function bytesFrom(text: string): Environment['randomBytes'] {
-  let hash = 0xcbf29ce484222325n;
-  const mix = (value: number): void => {
-    hash = BigInt.asUintN(64, (hash ^ BigInt(value)) * 0x100000001b3n);
-  };
-  for (let index = 0; index < text.length; index++) mix(text.charCodeAt(index));
-  return (length) =>
-    Uint8Array.from({ length }, (_, index) => {
-      mix(index);
-      return Number(hash >> 56n);
-    });
 }
 
 /** The hidden node to put sections under: the one `meta` names, or else the first there is. */

@@ -1,6 +1,7 @@
 // What a section of the outline holds (docs/tech/data-model.md#the-outline-in-loro).
 import { z } from 'zod';
 import { type Id, isId } from '../id.ts';
+import { type TreeNodeId, treeNodeId } from './values.ts';
 
 // Zod would otherwise try `new Function`, which the CSP of the app refuses (ADR-0012).
 z.config({ jitless: true });
@@ -52,11 +53,14 @@ export const sectionRecords = {
     parent: z.custom<SectionId>((value) => isId(value, 'sec')).nullable(),
     title: z.string(),
   }),
+  sketch: treeNodeId,
 };
 
 export interface SectionRecords {
   readonly deletedAt: string | null;
   readonly born: Birth | null;
+  /** The node of the tree `sketch` that holds its blocks. */
+  readonly sketch: TreeNodeId | null;
 }
 
-export const NO_RECORDS: SectionRecords = { deletedAt: null, born: null };
+export const NO_RECORDS: SectionRecords = { deletedAt: null, born: null, sketch: null };
