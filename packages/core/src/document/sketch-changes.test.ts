@@ -11,7 +11,6 @@ import {
   writeWord,
 } from '../testing/sketch-script.ts';
 import {
-  data,
   foreign,
   freeDevices,
   shown,
