@@ -86,9 +86,9 @@ catalog:
   '@eslint/js': 10.0.1
   # The typefaces of the app (M00-05b, docs/ux/design-system.md#typefaces), SIL OFL 1.1: files only,
   # one per script.
-  '@fontsource-variable/atkinson-hyperlegible-next': 5.3.1
-  '@fontsource-variable/source-serif-4': 5.3.2
-  '@fontsource/ibm-plex-mono': 5.3.2
+  '@fontsource-variable/atkinson-hyperlegible-next': 6.0.0
+  '@fontsource-variable/source-serif-4': 6.0.2
+  '@fontsource/ibm-plex-mono': 6.0.1
   # Messages, catalogs and their tools (M00-08, ADR-0009, ADR-0017): core and react in the app, the
   # others at build time. native-tools finds the messages and compiles the macros, one implementation
   # for both, so that the IDs in the catalogs are those in the code.
