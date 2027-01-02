@@ -12,7 +12,14 @@ let timesAsked = 0;
 const server = createServer((request, response) => {
   // Seen from outside, a navigation that WebKit loses is one that gets no answer.
   if (request.url === '/lost-once' && ++timesAsked === 1) return;
-  response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  response.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    // As on the deployed site until M12: a violation is reported, and nothing is stopped.
+    ...(request.url === '/trusted-types' && {
+      'content-security-policy-report-only':
+        "require-trusted-types-for 'script'; report-to nowhere",
+    }),
+  });
   response.end(PAGE);
 });
 
@@ -107,6 +114,21 @@ test('fails: console.warn', async ({ page }) => {
   await page.evaluate(() => {
     console.warn('M00-13a deliberate console warning');
   });
+});
+
+test('fails: a violation of a policy that only reports', async ({ page }) => {
+  await page.goto(`${origin()}/trusted-types`);
+  const reported = page.waitForEvent('console', (message) =>
+    message.text().startsWith('securitypolicyviolation'),
+  );
+  const title = await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'document.title = "M01-25"';
+    document.head.append(script);
+    return document.title;
+  });
+  expect(title).toBe('M01-25');
+  await reported;
 });
 
 test('fails: an uncaught error', async ({ page }) => {

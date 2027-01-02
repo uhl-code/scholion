@@ -113,6 +113,12 @@ const GUARDED: readonly Guarded[] = [
     line: 'console.warn: M00-13a deliberate console warning',
   },
   {
+    name: 'M01-25 a violation of a content security policy fails its test, also where the policy only reports',
+    fixture: 'fails: a violation of a policy that only reports',
+    guard: 'Console',
+    line: 'console.error: securitypolicyviolation: require-trusted-types-for | report | trusted-types-sink',
+  },
+  {
     name: 'M00-13a an uncaught error in a page fails its test',
     fixture: 'fails: an uncaught error',
     guard: 'Console',

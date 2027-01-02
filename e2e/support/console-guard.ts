@@ -12,10 +12,21 @@ export interface ConsoleGuard {
 
 /**
  * Collects console errors, warnings and failed `console.assert` calls of every page and worker in
- * `context`, and every uncaught error or unhandled rejection.
+ * `context`, every uncaught error or unhandled rejection, and every violation of the content
+ * security policy in its pages.
  */
-export function watchConsole(context: BrowserContext): ConsoleGuard {
+export async function watchConsole(context: BrowserContext): Promise<ConsoleGuard> {
   const problems: string[] = [];
+  // Of a policy that only reports, such as the one for Trusted Types, Chromium tells the console as
+  // a mere "info". The event is the same in every engine.
+  await context.addInitScript(() => {
+    addEventListener('securitypolicyviolation', (event) => {
+      const { effectiveDirective, disposition, blockedURI, sample } = event;
+      console.error(
+        `securitypolicyviolation: ${[effectiveDirective, disposition, blockedURI, sample].join(' | ')}`,
+      );
+    });
+  });
   context.on('console', (message: ConsoleMessage) => {
     if (!FAILING.has(message.type())) return;
     const { url, lineNumber } = message.location();

@@ -34,24 +34,24 @@ function workflow(name: string): z.infer<typeof Workflow> {
 const MATRIX_VALUE = /^\$\{\{\s*matrix\.([\w-]+)\s*\}\}$/;
 
 /**
- * The `--project` arguments of every `pnpm e2e` step, once per matrix value: an environment
- * variable set from `${{ matrix.x }}` is replaced in unquoted and double-quoted words, as the
- * shell would; single-quoted words stay as written.
+ * The `--project` arguments of every `pnpm e2e` step, once per combination of matrix values: an
+ * environment variable set from `${{ matrix.x }}` is replaced in unquoted and double-quoted words,
+ * as the shell would; single-quoted words stay as written.
  */
 function selections(name: string): string[] {
   return Object.values(workflow(name).jobs).flatMap((job) =>
     job.steps.flatMap(({ run, env }) => {
       if (run?.startsWith('pnpm e2e') !== true) return [];
-      const variables = Object.entries(env ?? {}).flatMap(([variable, value]) => {
+      let combinations: Record<string, string>[] = [{}];
+      for (const [variable, value] of Object.entries(env ?? {})) {
         const key = MATRIX_VALUE.exec(value)?.[1];
-        return key === undefined ? [] : [{ variable, values: job.strategy?.matrix?.[key] ?? [] }];
-      });
-      if (variables.length > 1) throw new Error(`Expand one matrix variable, not several: ${run}`);
-      const [variable] = variables;
-      if (variable === undefined) return projectArguments(run, {});
-      return variable.values.flatMap((value) =>
-        projectArguments(run, { [variable.variable]: value }),
-      );
+        if (key === undefined) continue;
+        const values = job.strategy?.matrix?.[key] ?? [];
+        combinations = combinations.flatMap((others) =>
+          values.map((each) => ({ ...others, [variable]: each })),
+        );
+      }
+      return combinations.flatMap((variables) => projectArguments(run, variables));
     }),
   );
 }

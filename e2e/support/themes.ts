@@ -12,6 +12,7 @@ export const THEMES = [
   ['reading room', { colorScheme: 'light', choice: 'reading-room' }],
 ] as const;
 
+export type ThemeName = (typeof THEMES)[number][0];
 type Theme = (typeof THEMES)[number][1];
 
 /** Shows an open page in a theme: as the system asks for it, or as the user's choice of it does. */
