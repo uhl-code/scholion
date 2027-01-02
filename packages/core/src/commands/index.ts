@@ -6,6 +6,7 @@ export {
   createSection,
   deleteSection,
   editSectionText,
+  emptyTrash,
   moveSection,
   restoreSection,
   setSection,

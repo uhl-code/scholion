@@ -124,7 +124,7 @@ Shown above the on-screen keyboard while editing: Indent, Outdent, `/`, `@`, Und
 
 - One undo stack per project and view context; structural operations are single undo steps; typing is undone a word at a time, and a pause of 500 ms, typing at another place, any other command, or another device's change in the same text (in the prose, the section) also ends a step; what an input method composes in one go is one step, however long it takes.
 - Destructive actions (delete block with children, delete section, remove source) happen immediately and show the toast "Deleted" with the action "Undo" for 8 s, unless a dialog opens before ([components.md](components.md#toast)); the toast is reachable by keyboard (F6 cycles regions).
-- Confirmation dialogs only for irreversible actions: emptying trash, deleting a project permanently, discarding an experiment, overwriting a file outside the app.
+- Confirmation dialogs only for irreversible actions: emptying the trash (undo helps only until the project is closed), deleting a project permanently, discarding an experiment, overwriting a file outside the app.
 - Undo after sync: undo only reverts the local user's own operations. Text that two devices deleted and both bring back stands twice; the app does not remove one unasked (ADR-0003, M00-11f).
 
 ## Navigation history

@@ -14,7 +14,7 @@
 - [ ] **M04-04 History UI.** Mod+Shift+H popover and inspector tab: timeline, word-level diff, restore, copy; deleted-sentences view per block. The first content of the inspector: `apps/web/src/shell/app-frame.tsx` has its region from 1024 px on (M00-05a), to be marked as a `REGION` so that F6 reaches it ([interaction.md](../ux/interaction.md#focus-management)); the toggle, the side sheet on tablets and the bottom sheet on phones ([components.md](../ux/components.md#inspector)) come with whichever task fills it first, this one or an earlier one. What is known about ways to build a bottom sheet stands in [components.md](../ux/components.md#dialog-and-sheet).
 - [ ] **M04-05 Variants.** Create, edit, switch (Alt+[ / Alt+]), compare side by side; paragraph-scope variants.
 - [ ] **M04-06 Provenance.** Origins recorded from all commands (typed, pasted, imported, restored, variant, template; ai/external wired later); margin markers; heat-map view with accessible patterns.
-- [ ] **M04-07 Snapshots.** Manual (Mod+S flow), automatic triggers; History view timeline.
+- [ ] **M04-07 Snapshots.** Manual (Mod+S flow), automatic triggers; History view timeline. A copy of the project without its history, for whoever has to be rid of deleted words: nothing else removes them from the file ([What is deleted](../tech/data-model.md#what-is-deleted), M01-01c).
 - [ ] **M04-08 Compare.** Snapshot vs. snapshot or now, per section, side by side and inline, word-level.
 - [ ] **M04-09 Restore snapshot.** Non-destructive restore as new state.
 - [ ] **M04-10 Experiments.** Fork, banner, adopt, discard.

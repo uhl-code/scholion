@@ -86,7 +86,7 @@ it(
               made.push(node);
             }
             a.commit('sys:foreign');
-            a.forget();
+            a.reopen();
             for (const [index, act] of acts.entries()) {
               const before = linesOf(a);
               const count = a.doc.opCount();

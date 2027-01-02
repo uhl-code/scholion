@@ -46,21 +46,41 @@ export interface Birth {
   readonly title: string;
 }
 
+/** When the 30 days in the trash began, and what the section said then, as a fingerprint. */
+export interface Deletion {
+  readonly at: string;
+  readonly words: string;
+}
+
+/** When a section left the trash, what it said then, and by its date which deletion that ends. */
+export interface Purge extends Deletion {
+  readonly of: string;
+}
+
+const deletion = z.object({ at: z.iso.datetime(), words: z.string().max(MAX_LENGTH) });
+
 /** The fields that commands write beside the author's own, each at one occasion. */
 export const sectionRecords = {
-  deletedAt: z.iso.datetime(),
+  deleted: deletion,
   born: z.object({
     parent: z.custom<SectionId>((value) => isId(value, 'sec')).nullable(),
     title: z.string().max(MAX_LENGTH),
   }),
+  purged: deletion.extend({ of: z.iso.datetime() }),
   sketch: treeNodeId,
 };
 
 export interface SectionRecords {
-  readonly deletedAt: string | null;
+  readonly deleted: Deletion | null;
   readonly born: Birth | null;
+  readonly purged: Purge | null;
   /** The node of the tree `sketch` that holds its blocks. */
   readonly sketch: TreeNodeId | null;
 }
 
-export const NO_RECORDS: SectionRecords = { deletedAt: null, born: null, sketch: null };
+export const NO_RECORDS: SectionRecords = {
+  deleted: null,
+  born: null,
+  purged: null,
+  sketch: null,
+};

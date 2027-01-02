@@ -106,7 +106,7 @@ describe('writing in a block', () => {
   it('M01-02a goes on as one step, and is refused where the block says something else', () => {
     const { a, one, inOne } = start();
     const [x] = write(a, inOne, 'x') as [BlockRef];
-    a.forget();
+    a.reopen();
     const type = (at: number, insert: string, remove = '') =>
       a.layer.run(editBlockText, { block: x, edit: { at, remove, insert } }, { typing: {} });
     must(type(1, 'y'));

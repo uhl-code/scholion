@@ -96,7 +96,7 @@ it(
           const first = [...sketchesOf(a).sections.values()][0]?.node;
           if (first === undefined || first === null) throw new Error('a section without a sketch');
           const base = plant(a, first, SHAPE);
-          a.forget();
+          a.reopen();
           b.receive(a);
           const known = { a: new Set(base.map(({ id }) => id)), b: new Set<BlockId>() };
           for (const id of known.a) known.b.add(id);

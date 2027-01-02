@@ -5,6 +5,8 @@ import {
   SECTION_DEFAULTS,
   SECTION_TEXTS,
   sectionFields,
+  type Deletion,
+  type Purge,
   type SectionId,
   type SectionRecords,
   sectionRecords,
@@ -25,8 +27,12 @@ export interface Section extends SectionValues, SectionRecords {
   readonly level: number;
   readonly title: string;
   readonly keyStatement: string;
-  /** When it was deleted: only for what lies directly in the trash, and not known for all of it. */
-  readonly deletedAt: string | null;
+  /**
+   * Since when the trash has it, and whether it has left the trash: only for what lies directly
+   * under one of the two hidden nodes, and not known for all of it.
+   */
+  readonly deleted: Deletion | null;
+  readonly purged: Purge | null;
   /** They have their default here and stay in the document until the author changes them. */
   readonly unreadable: readonly (keyof SectionValues | keyof SectionRecords | SectionText)[];
 }
@@ -52,44 +58,20 @@ function read({ node, id, area, parent, level }: SectionNode): Section {
   const values = readFields<SectionValues>(data, sectionFields, SECTION_DEFAULTS);
   const records = readFields<SectionRecords>(data, sectionRecords, NO_RECORDS);
   const words = readTexts(data, SECTION_TEXTS);
-  // A move on another device can win over the deletion and leave the date where it means nothing.
-  const isDeleted = area === 'trash' && level === 0;
+  // A move on another device can win over the deletion and leave both where they mean nothing.
+  const isAway = area !== 'outline' && level === 0;
   return {
     ...values.value,
     ...words.texts,
     ...records.value,
-    deletedAt: isDeleted ? records.value.deletedAt : null,
+    deleted: isAway ? records.value.deleted : null,
+    purged: isAway ? records.value.purged : null,
     id,
     node: node.id,
     parent: parent?.id ?? null,
     level,
     unreadable: [...values.unreadable, ...records.unreadable, ...words.unreadable],
   };
-}
-
-/**
- * What the trash shows: deleted sections, and those whose creation was undone although another
- * device had written into them, or did so afterwards (M00-10e).
- */
-export function shownInTrash({ trash, withdrawn }: Outline): readonly Section[] {
-  return [...trash, ...withdrawn.filter((section) => !isAsBorn(section))].filter(
-    ({ level }) => level === 0,
-  );
-}
-
-const words = (text: string): string => text.split(/\s+/).filter(Boolean).join(' ');
-
-/** Whether a section holds its title from its birth and nothing else, so that nobody misses it. */
-function isAsBorn(section: Section): boolean {
-  return (
-    section.born !== null &&
-    words(section.title) === words(section.born.title) &&
-    words(section.keyStatement) === '' &&
-    section.unreadable.length === 0 &&
-    (Object.keys(SECTION_DEFAULTS) as (keyof SectionValues)[]).every(
-      (field) => section[field] === SECTION_DEFAULTS[field],
-    )
-  );
 }
 
 /** A section that has to leave a withdrawn one, and where it goes: to the end of `to`. */
