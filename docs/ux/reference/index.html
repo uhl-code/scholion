@@ -20,10 +20,10 @@ header.page{padding-block:40px 8px}
 header.page h1{font:600 clamp(30px,4vw,44px)/1.08 var(--font-writing);letter-spacing:-.015em;margin:0 0 12px}
 header.page p{margin:0;max-width:64ch;color:var(--color-ink-muted)}
 .bar{position:sticky;top:0;z-index:5;background:var(--color-gesso);padding-block:12px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-bottom:var(--border-width-default) solid var(--color-line)}
-.bar nav{display:flex;flex-wrap:wrap;gap:4px}
-.bar nav a{font:500 14px/1 var(--font-ui);color:var(--color-ink-muted);text-decoration:none;padding:8px 10px;border-radius:6px}
-.bar nav a:hover{background:var(--color-hover);color:var(--color-ink)}
-.bar .theme{margin-left:auto}
+header.page nav{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 8px -10px}
+header.page nav a{font:500 14px/1 var(--font-ui);color:var(--color-ink-muted);text-decoration:none;padding:8px 10px;border-radius:6px}
+header.page nav a:hover{background:var(--color-hover);color:var(--color-ink)}
+.bar .theme{flex-wrap:wrap}
 .shot{padding-block:40px 8px}
 .shot h2{font:600 24px/1.25 var(--font-writing);margin:0 0 6px}
 .shot .what{margin:0 0 16px;color:var(--color-ink-muted);max-width:80ch;font-size:15px}
@@ -186,6 +186,82 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
 .typescale{margin-top:18px;display:grid;gap:10px;background:var(--color-vellum);border:var(--border-width-default) solid var(--color-line);border-radius:8px;padding:16px 18px}
 .typescale div{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:baseline}
 @media (max-width:640px){.typescale div{grid-template-columns:1fr}}
+
+/* ---------- screens of M01 ---------- */
+.fl{font:500 13px/18px var(--font-ui);margin-bottom:6px}
+.fld{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:var(--border-width-default) solid var(--color-line-strong);border-radius:4px;background:var(--color-vellum);font:400 15px/22px var(--font-ui)}
+.fld.t{height:44px;font-size:17px;line-height:24px}
+.fld.focus{border-color:var(--color-lapis);box-shadow:0 0 0 2px var(--color-vellum-raised),0 0 0 4px var(--color-lapis)}
+.help{font:400 13px/18px var(--font-ui);color:var(--color-ink-muted);margin-top:6px}
+.btn.d{color:var(--color-rubric)}
+.btn.x{background:var(--color-rubric);border-color:var(--color-rubric);color:var(--color-on-lapis)}
+.btn.t{height:44px}
+.vh{font:700 20px/28px var(--font-ui)}
+.menu{background:var(--color-vellum-raised);border-radius:8px;box-shadow:var(--shadow-popover);outline:var(--border-width-default) solid var(--color-raised-border);padding:4px}
+.mi{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:4px;font:400 15px/22px var(--font-ui);white-space:nowrap}
+.mi.on{background:var(--color-selected)}
+.mi .k{margin-left:auto;color:var(--color-ink-muted);font-size:13px;padding-left:16px}
+.mi.t,.ti.t44{height:44px}
+.sep{height:1px;background:var(--color-line);margin:4px}
+.card{background:var(--color-vellum-raised);border-radius:8px;box-shadow:var(--shadow-popover);outline:var(--border-width-default) solid var(--color-raised-border)}
+.ttl{font:500 17px/24px var(--font-ui)}
+.prow{display:grid;grid-template-columns:1fr auto 28px;column-gap:16px;align-items:start;padding:12px;border-radius:6px}
+.prow.on{background:var(--color-hover)}
+.prow .pt{font:600 19px/28px var(--font-writing)}
+.prow .pq{font:400 15px/22px var(--font-writing);color:var(--color-ink-muted);text-wrap:pretty}
+.prow .pw{font:400 13px/28px var(--font-ui);color:var(--color-ink-muted);text-align:right;white-space:nowrap}
+.prow .pw span{display:block;line-height:18px}
+.sl{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:4px;white-space:nowrap}
+.slash{width:320px}
+.slash .mi{height:36px}.slash.t .mi{height:44px}
+.slash .d{font-size:13px;color:var(--color-ink-muted);overflow:hidden;text-overflow:ellipsis}
+.slash .kbd{margin-left:auto}
+.acc{height:44px;display:flex;align-items:center;justify-content:space-around;background:var(--color-gesso);border-top:var(--border-width-default) solid var(--color-line);color:var(--color-ink-muted);font:500 17px/1 var(--font-ui)}
+.acc>span{width:44px;height:44px;display:grid;place-items:center}
+.syskb{display:grid;place-items:center;background:color-mix(in srgb,var(--color-ink) 14%,var(--color-vellum));color:var(--color-ink);font:400 13px/18px var(--font-ui)}
+.bnav.three{grid-template-columns:repeat(3,1fr)}
+.sw1{display:inline-flex;width:32px;height:20px;border-radius:10px;background:var(--color-line-strong);padding:2px;flex:none}
+.sw1::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--color-vellum)}
+.sw1.on{background:var(--color-lapis);justify-content:flex-end}
+.set{display:flex;align-items:center;gap:24px;padding:12px 0}
+.set>div:first-child{flex:1}
+.set .help{margin-top:2px}
+.seg.f{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.seg.f span{justify-content:center;padding:0 6px}
+.seg.t span{height:40px}
+.sel{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 12px;border:var(--border-width-default) solid var(--color-line-strong);border-radius:4px;background:var(--color-vellum);font-size:15px;white-space:nowrap}
+.sel .ico{margin-left:auto}
+.themes{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.themes>div{text-align:center;font:400 12px/16px var(--font-ui);color:var(--color-ink-muted);padding:4px 0;border-radius:6px}
+.themes>div.on{color:var(--color-ink);font-weight:500}
+.themes b{display:grid;place-items:center;width:52px;height:44px;margin:0 auto 6px;border-radius:6px;background:var(--color-vellum);color:var(--color-ink);font:500 19px/1 var(--font-writing);box-shadow:inset 0 0 0 1px var(--color-line-strong)}
+.themes .on b{outline:2px solid var(--color-lapis);outline-offset:2px}
+.themes b.auto{display:flex;overflow:hidden}
+.themes b.auto i{flex:1;align-self:stretch;display:grid;place-items:center;font-style:normal;background:var(--color-vellum);color:var(--color-ink)}
+.range{position:relative;height:20px;flex:1}
+.range::before{content:"";position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:var(--color-line-strong)}
+.range i{position:absolute;top:0;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--color-lapis)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font:400 13px/18px var(--font-ui);margin:0}
+.facts dt{color:var(--color-ink-muted)}
+.facts dd{margin:0}
+.keys{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;justify-items:center;padding:12px;border-radius:8px;background:var(--color-gesso);font:500 17px/28px var(--font-ui);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.meter i{height:4px;border-radius:2px;background:var(--color-line)}
+.meter i.on{background:var(--color-verdigris)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--color-ink-faint);display:inline-block;flex:none}
+.dot.bad{background:var(--color-rubric)}
+.pair{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.pair figure{margin:0;flex:0 0 min(390px,100%)}
+.pair figure.wide{flex:1 1 560px;max-width:820px}
+.pair .stage>.phone{border-radius:44px}
+.pair figcaption{font-size:14px;color:var(--color-ink-muted);margin-top:10px}
+.mt{margin-top:28px}
+
+.ptop .save{width:44px;height:44px}
+.sheet,.stage .side[style*="absolute"]{outline:var(--border-width-default) solid var(--color-raised-border)}
+.ti.t44{height:auto;min-height:44px;white-space:normal;line-height:20px;padding:4px 8px}
+.box{background:var(--color-gesso);border-radius:8px;box-shadow:inset 0 0 0 1px var(--color-line)}
+.keys{box-shadow:inset 0 0 0 1px var(--color-line)}
 </style>
 </head>
 <body>
@@ -227,6 +303,27 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
   <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
   <symbol id="i-back" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
   <symbol id="i-key" viewBox="0 0 20 20"><circle cx="7" cy="10" r="3.5"/><path d="M10.5 10H17M14.5 10v2.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7.5 5 4 8.5 7.5 12M4.5 8.5H12a4 4 0 0 1 0 8H8.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 20 20"><path d="M12.5 5 16 8.5 12.5 12M15.5 8.5H8a4 4 0 0 0 0 8h3.5"/></symbol>
+  <symbol id="i-indent" viewBox="0 0 20 20"><path d="M9 5h8M9 10h8M9 15h8M3 7l3 3-3 3"/></symbol>
+  <symbol id="i-outdent" viewBox="0 0 20 20"><path d="M9 5h8M9 10h8M9 15h8M6 7l-3 3 3 3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 15.5v-11M5.5 9 10 4.5 14.5 9"/></symbol>
+  <symbol id="i-dn" viewBox="0 0 20 20"><path d="M10 4.5v11M5.5 11l4.5 4.5 4.5-4.5"/></symbol>
+  <symbol id="i-kb" viewBox="0 0 20 20"><rect x="3" y="3.5" width="14" height="8.5" rx="2"/><path d="M6 6.5h.01M10 6.5h.01M14 6.5h.01M7.5 9.3h5M8 15l2 2 2-2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.5 6l.7 10.5h7.6L14.5 6M8.5 9v4.5M11.5 9v4.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 20 20"><path d="M3.5 4.5h13v3h-13zM4.5 7.5V16h11V7.5M8 10.5h4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 20 20"><path d="M4 6h5M13 6h3M4 14h3M11 14h5"/><circle cx="11" cy="6" r="2"/><circle cx="9" cy="14" r="2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 20 20"><path d="M2.5 10S5 5 10 5s7.5 5 7.5 5-2.5 5-7.5 5-7.5-5-7.5-5Z"/><circle cx="10" cy="10" r="2.2"/></symbol>
+  <symbol id="i-save" viewBox="0 0 20 20"><path d="M10 3.500v9M6 9l4 4 4-4M4 16.500h12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M13 7V5.500a2 2 0 0 0-2-2H5.500a2 2 0 0 0-2 2V11a2 2 0 0 0 2 2H7"/></symbol>
+  <symbol id="i-print" viewBox="0 0 20 20"><path d="M6 7.500v-4h8v4M6 14H3.500V7.500h13V14H14M6 11.500h8v5H6z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 20 20"><path d="M4 5.500h12M7 10h9M7 14.500h9M4 10h.01M4 14.500h.01"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M6 8.500h.01M10 8.500h.01M14 8.500h.01M7 11.800h6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 9.500v4M10 6.700h.01"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 20 20"><rect x="3.5" y="6.5" width="13" height="10" rx="2"/><path d="M5.5 4h9"/></symbol>
+  <symbol id="g-todo" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="2"/></symbol>
+  <symbol id="g-section" viewBox="0 0 16 16"><path d="M4 3.500v9M12 3.500v9M4 8h8"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M6 14l1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6a2 2 0 0 1-2 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/></symbol>
  </defs>
 </svg>
 
@@ -234,13 +331,13 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
  <header class="page">
   <h1>Referenzscreens</h1>
   <p>So sollen die wichtigsten Bildschirme aussehen. Alle Farben, Größen und Abstände stammen aus <code>design-system.md</code> und <code>components.md</code>; jeder Screen ist in echter Gerätegröße gezeichnet und wird hier verkleinert. Inhalte stammen aus dem Jura-Beispielprojekt.</p>
+  <nav aria-label="Screens">
+   <a href="#erster-start">Erster Start</a><a href="#skizze">Skizze</a><a href="#geteilt">Geteilt mit Randspalte</a><a href="#meinungsstreit">Meinungsstreit</a><a href="#handy">Handy</a><a href="#palette">Befehlspalette</a><a href="#ki">KI-Vorschläge</a><a href="#projekte">Projekte</a><a href="#wo-war-ich">Wo war ich?</a><a href="#bausteinmenue">Menü mit /</a><a href="#gliederung">Gliederung</a><a href="#papierkorb">Papierkorb</a><a href="#einstellungen">Einstellungen</a><a href="#darstellung">Darstellung</a><a href="#datensicherheit">Datensicherheit</a><a href="#passphrase">Passphrase</a><a href="#zweites-fenster">Zwei Fenster</a><a href="#tokens">Tokens</a>
+  </nav>
  </header>
  <div class="bar">
-  <nav aria-label="Screens">
-   <a href="#erster-start">Erster Start</a><a href="#skizze">Skizze</a><a href="#geteilt">Geteilt mit Randspalte</a><a href="#meinungsstreit">Meinungsstreit</a><a href="#handy">Handy</a><a href="#palette">Befehlspalette</a><a href="#ki">KI-Vorschläge</a><a href="#tokens">Tokens</a>
-  </nav>
   <div class="theme seg" role="group" aria-label="Darstellung">
-   <span class="on" data-set="auto" role="button" tabindex="0">Automatisch</span><span data-set="light" role="button" tabindex="0">Hell</span><span data-set="dark" role="button" tabindex="0">Dunkel</span><span data-set="high-contrast" role="button" tabindex="0">Hoher Kontrast</span><span data-set="reading-room" role="button" tabindex="0">Lesesaal</span>
+   <span class="on" data-set="auto" role="button" tabindex="0">Automatisch</span><span data-set="light" role="button" tabindex="0">Hell</span><span data-set="dark" role="button" tabindex="0">Dunkel</span><span data-set="reading-room" role="button" tabindex="0">Lesesaal</span><span data-set="high-contrast" role="button" tabindex="0">Hoher Kontrast</span>
   </div>
  </div>
 
@@ -425,7 +522,7 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
     <div class="stage" data-w="390" data-h="844">
      <div class="screen app phone" aria-hidden="true">
       <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
-      <div class="ptop"><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><svg class="ico muted"><use href="#i-down"/></svg><span class="iconbtn" style="width:44px;height:44px"><svg class="ico"><use href="#i-search"/></svg></span><span class="iconbtn" style="width:44px;height:44px"><svg class="ico"><use href="#i-more"/></svg></span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
       <div style="padding:12px 16px 0">
        <p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p>
        <div class="h2" style="font-size:19px;line-height:28px;margin-top:24px"><span class="n">A. II.</span>Räuberische Erpressung</div>
@@ -447,7 +544,7 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
     <div class="stage" data-w="390" data-h="844">
      <div class="screen app phone" aria-hidden="true">
       <div class="status"><span>14:03</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
-      <div class="ptop"><span class="iconbtn" style="width:44px;height:44px"><svg class="ico"><use href="#i-back"/></svg></span><span style="font-weight:500;flex:1">A. II. 1. b) cc)</span><span class="iconbtn" style="width:44px;height:44px;font:500 15px/1 var(--font-writing);color:var(--color-ink)">Aa</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
       <div class="prose" style="padding:8px 16px 0;font-size:17px;line-height:27px">
        <p>Die Ansichten führen zu unterschiedlichen Ergebnissen; der Streit ist daher zu entscheiden.</p>
        <p><span class="cursent">Gegen sie spricht aber, dass § 249 StGB die Zueignungsabsicht verlangt und das Gesetz die bloße Gebrauchsanmaßung mit deutlich geringerer Strafe belegt.</span><span class="fn">3</span> <span class="mk" style="display:inline-flex;vertical-align:-4px;color:var(--color-ink)"><svg class="g"><use href="#m-versions"/></svg>3</span></p>
@@ -549,6 +646,812 @@ mark{background:var(--color-orpiment-tint);color:var(--color-ink);border-radius:
       <span class="btn sm">Konfliktfreie übernehmen</span><span class="spacer"></span>
       <span class="btn sm">Ablehnen <span class="kbd" style="margin-left:4px">R</span></span><span class="btn sm">Bearbeiten <span class="kbd" style="margin-left:4px">E</span></span><span class="btn p sm">Annehmen <span class="kbd" style="margin-left:4px;background:transparent;color:var(--color-on-lapis);border-color:color-mix(in srgb,var(--color-on-lapis) 40%,transparent)">A</span></span>
      </div>
+    </div>
+   </div>
+  </div>
+ </section>
+
+ <!-- SCREENS OF M01 (M01-24) -->
+ <section class="shot" id="projekte">
+  <h2>Projekte</h2>
+  <p class="what">Desktop 1280 × 800 und Handy. Das zuletzt geöffnete Projekt steht oben; jede Zeile zeigt Titel, Frage und den letzten Besuch. Ein Klick führt zurück an die letzte Stelle. Ein gesperrtes Projekt verrät nicht einmal seinen Titel, außer die Einstellung erlaubt es. „Datei öffnen“ holt ein Projekt, das auf einem anderen Gerät gesichert wurde. Ab acht Projekten kommt ein Feld dazu, das Titel durchsucht.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;" aria-hidden="true">
+    <div class="top"><span class="mark"></span><span style="font-weight:500">Scholion</span><span class="spacer"></span><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="iconbtn"><svg class="ico"><use href="#i-gear"/></svg></span></div>
+    <div class="page" style="position:absolute;inset:48px 0 0 0;padding:48px 0 0">
+     <div style="width:880px;margin:0 auto">
+      <div style="display:flex;align-items:center;gap:12px;padding:0 12px 20px"><span class="vh">Projekte</span><span class="spacer"></span><span class="btn p">Neues Projekt</span></div>
+      <div class="prow on"><div><div class="pt">Hausarbeit Strafrecht BT</div><div class="pq">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</div></div><div class="pw">Gestern, 21:40<span>Abgabe 15. März</span></div><span class="iconbtn on"><svg class="ico"><use href="#i-more"/></svg></span></div>
+      <div class="prow"><div><div class="pt">Escape velocity: from the Earth to galaxies</div><div class="pq">How fast must a body be launched to escape a planet, and what does the answer assume?</div></div><div class="pw">Montag</div><span class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></span></div>
+      <div class="prow"><div><div class="pt">Griff nach der Weltmacht?</div><div class="pq">Wie hat sich die Deutung der deutschen Verantwortung für den Ersten Weltkrieg verändert?</div></div><div class="pw">12. Dezember</div><span class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></span></div>
+      <div class="prow"><div><div class="pt"><svg class="ico ico16 muted" style="vertical-align:-2px;margin-right:8px"><use href="#i-lock"/></svg>Gesperrtes Projekt</div><div class="small">Titel und Frage erscheinen nach dem Entsperren.</div></div><div class="pw">3. Dezember</div><span class="iconbtn"><svg class="ico"><use href="#i-more"/></svg></span></div>
+      <div style="display:flex;gap:4px;padding:24px 0 0"><span class="btn quiet sm"><svg class="ico ico16"><use href="#i-open"/></svg>Datei öffnen</span><span class="btn quiet sm"><svg class="ico ico16"><use href="#i-box"/></svg>Archivierte Projekte <span class="tab">2</span></span><span class="btn quiet sm"><svg class="ico ico16"><use href="#i-trash"/></svg>Papierkorb <span class="tab">1</span></span></div>
+     </div>
+    </div>
+    <div class="menu" style="position:absolute;right:210px;top:192px;width:232px">
+     <div class="mi"><svg class="g muted"><use href="#g-note"/></svg>Umbenennen</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-copy"/></svg>Duplizieren</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-box"/></svg>Archivieren</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-save"/></svg>Als Datei sichern</div><div class="sep"></div><div class="mi c-con"><svg class="ico ico16"><use href="#i-trash"/></svg>In den Papierkorb</div>
+    </div>
+   </div>
+  </div>
+  <div class="stage mt" data-w="1280" data-h="560">
+   <div class="screen app" style="width:1280px;height:560px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht<span class="caret"></span></span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div class="menu" style="position:absolute;left:8px;top:46px;width:288px">
+     <div class="mi"><svg class="g muted"><use href="#g-note"/></svg>Umbenennen</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-save"/></svg>Als Datei sichern</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-lock"/></svg>Mit Passphrase schützen</div>
+     <div class="sep"></div>
+     <div class="mi"><span style="overflow:hidden;text-overflow:ellipsis">Escape velocity: from the Earth to galaxies</span></div><div class="mi">Griff nach der Weltmacht?</div><div class="mi"><svg class="ico ico16 muted"><use href="#i-projects"/></svg>Alle Projekte</div>
+     <div class="sep"></div>
+     <div class="mi"><svg class="ico ico16 muted"><use href="#i-gear"/></svg>Einstellungen<span class="k">Strg ,</span></div>
+    </div>
+   </div>
+  </div>
+  <p class="what" style="margin-top:10px">Auf Laptop und Tablet öffnet der Projekttitel dieses Menü. In einem geschützten Projekt stehen statt „Mit Passphrase schützen“ die Einträge „Sperren“ und „Passphrase und Schlüssel“.</p>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px 0 16px"><span class="mark"></span><span style="font-weight:500;flex:1">Scholion</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-gear"/></svg></span></div>
+      <div style="padding:16px 4px 0 16px">
+       <div class="vh" style="padding-bottom:8px">Projekte</div>
+       <div class="prow" style="grid-template-columns:1fr 44px;padding:12px 0 12px 0"><div><div class="pt">Hausarbeit Strafrecht BT</div><div class="pq">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</div><div class="small" style="margin-top:4px">Gestern, 21:40<span style="margin-left:12px">Abgabe 15. März</span></div></div><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-more"/></svg></span></div>
+       <div class="prow" style="grid-template-columns:1fr 44px;padding:12px 0 12px 0"><div><div class="pt">Griff nach der Weltmacht?</div><div class="pq">Wie hat sich die Deutung der deutschen Verantwortung für den Ersten Weltkrieg verändert?</div><div class="small" style="margin-top:4px">12. Dezember</div></div><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-more"/></svg></span></div>
+       <div class="prow" style="grid-template-columns:1fr 44px;padding:12px 0 12px 0"><div><div class="pt"><svg class="ico ico16 muted" style="vertical-align:-2px;margin-right:8px"><use href="#i-lock"/></svg>Gesperrtes Projekt</div><div class="small">Titel und Frage erscheinen nach dem Entsperren.</div><div class="small" style="margin-top:4px">3. Dezember</div></div><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-more"/></svg></span></div>
+       <div class="sl" style="height:44px;padding:0;color:var(--color-ink-muted);margin-top:8px"><svg class="ico ico16"><use href="#i-open"/></svg>Datei öffnen</div>
+       <div class="sl" style="height:44px;padding:0;color:var(--color-ink-muted)"><svg class="ico ico16"><use href="#i-box"/></svg>Archivierte Projekte <span class="cnt">2</span></div>
+       <div class="sl" style="height:44px;padding:0;color:var(--color-ink-muted)"><svg class="ico ico16"><use href="#i-trash"/></svg>Papierkorb <span class="cnt">1</span></div>
+      </div>
+      <div style="position:absolute;left:16px;right:16px;bottom:42px"><span class="btn p t" style="width:100%">Neues Projekt</span></div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: dieselbe Liste in einer Spalte, der Hauptknopf unten beim Daumen.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0"><p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+       <div class="handle"></div>
+       <div style="display:flex;align-items:center;margin:-4px -12px 4px 0"><span class="ttl" style="flex:1">Mehr</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-x"/></svg></span></div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-park"/></svg>Parkplatz<span class="k">2</span></div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-trash"/></svg>Papierkorb<span class="k">2</span></div>
+       <div class="mi t" style="padding:0"><span class="muted" style="width:20px;text-align:center;font:500 15px/1 var(--font-writing)">Aa</span>Darstellung</div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-save"/></svg>Datensicherheit<span class="k">Alles gespeichert</span></div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-lock"/></svg>Mit Passphrase schützen</div>
+       <div class="sep" style="margin:8px 0"></div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-projects"/></svg>Alle Projekte</div>
+       <div class="mi t" style="padding:0"><svg class="ico muted"><use href="#i-gear"/></svg>Einstellungen</div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>„Mehr“ in der Leiste unten: alles, was nicht zum Schreiben gehört. In einem geschützten Projekt stehen hier „Sperren“ und „Passphrase und Schlüssel“.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="wo-war-ich">
+  <h2>Wo war ich?</h2>
+  <p class="what">Desktop 1440 × 900 und Handy. Beim Wiederkommen liegt unten eine Karte über dem freien Rand: die letzte Stelle, die letzte Notiz an mich, offene Fragen. Sie verschiebt nichts, nimmt den Cursor nicht weg und verschwindet, sobald man schreibt.</p>
+  <div class="stage" data-w="1440" data-h="900">
+   <div class="screen app" style="width:1440px;height:900px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col" style="margin-left:0">
+      <p class="q">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p>
+      <div class="h1"><span class="n">A.</span>Strafbarkeit des T</div>
+      <p class="key">T hat sich weder wegen Raubes noch wegen räuberischer Erpressung strafbar gemacht.</p>
+      <div class="collapsed"><svg class="g"><use href="#g-chev"/></svg><span><b style="font-weight:500;color:var(--color-ink);font-family:var(--font-writing);font-size:17px">I. Raub, § 249 Abs. 1 StGB</b> &nbsp; 4 Bausteine</span></div>
+      <div class="h2"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div class="card" style="position:absolute;right:24px;bottom:24px;width:320px;padding:12px 16px 16px">
+     <div style="display:flex;align-items:center"><span class="ttl" style="flex:1">Wo war ich?</span><span class="iconbtn"><svg class="ico"><use href="#i-x"/></svg></span></div>
+     <div class="small" style="margin-top:4px">Gestern, 21:40, in A. II. Räuberische Erpressung</div>
+     <div style="font:400 15px/22px var(--font-writing);margin-top:4px">Streit entscheiden: Nach der Rspr. greifen §§ 253, 255 …</div>
+     <div class="small" style="margin-top:16px;font-weight:500">Als Nächstes</div>
+     <div style="display:flex;gap:8px;margin-top:4px;font:400 15px/22px var(--font-writing)"><svg class="g muted" style="margin-top:3px"><use href="#g-note"/></svg><span>Streitentscheid knapp halten, zwei Argumente reichen</span></div>
+     <div class="small" style="margin-top:16px;font-weight:500">2 offene Fragen</div>
+     <div style="display:flex;gap:8px;margin-top:4px;font:400 15px/22px var(--font-writing)"><svg class="g c-q" style="margin-top:3px"><use href="#g-question"/></svg><span>Genügt die erzwungene Duldung der Wegnahme?</span></div>
+     <div style="display:flex;gap:8px;margin-top:4px;font:400 15px/22px var(--font-writing)"><svg class="g c-q" style="margin-top:3px"><use href="#g-question"/></svg><span>Brauchte T den Wagen nur vorübergehend?</span></div>
+     <span class="btn p" style="width:100%;margin-top:16px">Dort weiterschreiben</span>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0">
+       <div class="h2" style="font-size:19px;line-height:28px;margin-top:8px"><span class="n">A. II.</span>Räuberische Erpressung</div>
+       <ul class="blocks"><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-q"><use href="#g-question"/></svg><span>Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div><ul class="blocks"><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt die Duldung</span><span class="meta"></span></div></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: wie Betrug ein Selbst&shy;schädigungs&shy;delikt</span><span class="meta"></span></div></li></ul></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden</span><span class="meta"></span></div></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil: Nutzungsentzug</span><span class="meta"></span></div></li></ul>
+      </div>
+      <div class="card" style="position:absolute;left:16px;right:16px;bottom:106px;padding:4px 4px 16px 16px">
+       <div style="display:flex;align-items:center"><span class="ttl" style="flex:1">Wo war ich?</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-x"/></svg></span></div>
+       <div style="padding-right:12px">
+        <div class="small">Gestern, 21:40, in A. II. Räuberische Erpressung</div>
+        <div class="small" style="margin-top:12px;font-weight:500">Als Nächstes</div>
+        <div style="display:flex;gap:8px;margin-top:2px;font:400 15px/22px var(--font-writing)"><svg class="g muted" style="margin-top:3px"><use href="#g-note"/></svg><span>Streitentscheid knapp halten, zwei Argumente reichen</span></div>
+        <div style="display:flex;gap:8px;margin-top:4px;height:44px;align-items:center;font:400 15px/22px var(--font-ui)"><svg class="g c-q"><use href="#g-question"/></svg><span>2 offene Fragen</span><span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+        <span class="btn p t" style="width:100%;margin-top:8px">Dort weiterschreiben</span>
+       </div>
+      </div>
+      <div class="bnav three"><span class="on"><svg class="g" style="width:22px;height:22px"><use href="#v-sketch"/></svg>Skizze</span><span><b class="cap"><svg class="ico"><use href="#i-plus"/></svg></b></span><span><svg class="ico" style="width:22px;height:22px"><use href="#i-more"/></svg>Mehr</span></div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy, mit der Leiste, wie sie vor Text und Quellen aussieht: Skizze, Festhalten, Mehr. Oben links öffnet sich die Gliederung, daneben sitzt die Speicheranzeige.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="bausteinmenue">
+  <h2>Menü mit /</h2>
+  <p class="what">Desktop 1280 × 800 und Handy. Ein Schrägstrich öffnet die acht häufigsten Bausteine; rechts steht das Kürzel, das dasselbe beim Tippen bewirkt. Weitertippen filtert, auf Deutsch und auf Englisch. Der Cursor bleibt im Text.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-thought"/></svg><span><span class="muted">/</span><span class="caret"></span></span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div class="menu slash" style="position:absolute;left:441px;top:392px">
+     <div class="mi on"><svg class="g c-q"><use href="#g-question"/></svg><span>Frage</span><span class="d">Was zu klären ist</span><span class="kbd">[?]</span></div>
+     <div class="mi"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Behauptung</span><span class="d">Was die Arbeit vertritt</span><span class="kbd">[!]</span></div>
+     <div class="mi"><svg class="g c-pro"><use href="#g-pro"/></svg><span>Pro</span><span class="d">Spricht dafür</span><span class="kbd">[+]</span></div>
+     <div class="mi"><svg class="g c-con"><use href="#g-contra"/></svg><span>Contra</span><span class="d">Spricht dagegen</span><span class="kbd">[-]</span></div>
+     <div class="mi"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Beleg</span><span class="d">Stützt eine Aussage</span><span class="kbd">[&gt;]</span></div>
+     <div class="mi"><svg class="g c-def"><use href="#g-definition"/></svg><span>Definition</span><span class="d">Was ein Begriff meint</span><span class="kbd">[=]</span></div>
+     <div class="mi"><svg class="g c-claim"><use href="#g-todo"/></svg><span>Aufgabe</span><span class="d">Zum Abhaken</span><span class="kbd">[ ]</span></div>
+     <div class="mi"><svg class="g c-mut"><use href="#g-section"/></svg><span>Abschnitt</span><span class="d">Neue Überschrift</span></div>
+     <div class="sep"></div><div class="mi"><span class="muted">Mehr …</span><span class="d">Gedanke, Beispiel, Formel …</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:4px 16px 0">
+       <ul class="blocks"><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden</span><span class="meta"></span></div></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-mut"><use href="#g-thought"/></svg><span><span class="muted">/def</span><span class="caret"></span></span><span class="meta"></span></div></li></ul>
+      </div>
+      <div class="menu slash t" style="position:absolute;left:40px;top:196px;width:334px"><div class="mi on"><svg class="g c-def"><use href="#g-definition"/></svg><span><mark>Def</mark>inition</span><span class="d">Was ein Begriff meint</span></div></div>
+      <div class="acc" style="position:absolute;left:0;right:0;bottom:291px;border-top:0"><span><svg class="ico"><use href="#i-indent"/></svg></span><span><svg class="ico"><use href="#i-outdent"/></svg></span><span style="color:var(--color-ink)">/</span><span><svg class="ico"><use href="#i-undo"/></svg></span><span><svg class="ico"><use href="#i-redo"/></svg></span><span><svg class="ico"><use href="#i-up"/></svg></span><span><svg class="ico"><use href="#i-dn"/></svg></span><span><svg class="ico"><use href="#i-kb"/></svg></span></div>
+      <div class="syskb" style="position:absolute;left:0;right:0;bottom:0;height:291px">Tastatur des Geräts</div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: „/def“ lässt nur „Definition“ übrig. Die Leiste über der Tastatur hat / als Taste; @ kommt mit den Quellen dazu.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:4px 16px 0">
+       <ul class="blocks"><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden</span><span class="meta"></span></div></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-mut"><use href="#g-thought"/></svg><span><span class="muted">/</span><span class="caret"></span></span><span class="meta"></span></div></li></ul>
+      </div>
+      <div class="menu slash t" style="position:absolute;left:40px;top:196px;width:334px;height:291px;overflow:hidden"><div class="mi on"><svg class="g c-q"><use href="#g-question"/></svg><span>Frage</span><span class="d">Was zu klären ist</span></div><div class="mi"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Behauptung</span><span class="d">Was die Arbeit vertritt</span></div><div class="mi"><svg class="g c-pro"><use href="#g-pro"/></svg><span>Pro</span><span class="d">Spricht dafür</span></div><div class="mi"><svg class="g c-con"><use href="#g-contra"/></svg><span>Contra</span><span class="d">Spricht dagegen</span></div><div class="mi"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Beleg</span><span class="d">Stützt eine Aussage</span></div><div class="mi"><svg class="g c-def"><use href="#g-definition"/></svg><span>Definition</span><span class="d">Was ein Begriff meint</span></div><div class="mi"><svg class="g c-claim"><use href="#g-todo"/></svg><span>Aufgabe</span><span class="d">Zum Abhaken</span></div><div class="mi"><svg class="g c-mut"><use href="#g-section"/></svg><span>Abschnitt</span><span class="d">Neue Überschrift</span></div></div>
+      <div class="acc" style="position:absolute;left:0;right:0;bottom:291px;border-top:0"><span><svg class="ico"><use href="#i-indent"/></svg></span><span><svg class="ico"><use href="#i-outdent"/></svg></span><span style="color:var(--color-ink)">/</span><span><svg class="ico"><use href="#i-undo"/></svg></span><span><svg class="ico"><use href="#i-redo"/></svg></span><span><svg class="ico"><use href="#i-up"/></svg></span><span><svg class="ico"><use href="#i-dn"/></svg></span><span><svg class="ico"><use href="#i-kb"/></svg></span></div>
+      <div class="syskb" style="position:absolute;left:0;right:0;bottom:0;height:291px">Tastatur des Geräts</div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy, ungefiltert: Das Menü endet über der Leiste und rollt; die angeschnittene Zeile zeigt, dass es weitergeht.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="gliederung">
+  <h2>Gliederung auf Tablet und Handy</h2>
+  <p class="what">Tablet 820 × 1180 und Handy 390 × 844. Auf beiden liegt die Gliederung als Seitenleiste über dem Text: derselbe Knopf oben links, dieselben Zeilen in Fingergröße. Ein Tipp springt hin und schließt sie. Langes Drücken öffnet ein Menü; wer dabei weiterzieht, verschiebt den Abschnitt. Das Plus legt einen neuen an.</p>
+  <div class="pair">
+   <figure class="wide">
+  <div class="stage" data-w="820" data-h="1180">
+   <div class="screen app" style="width:820px;height:1180px;" aria-hidden="true">
+    <div class="ptop" style="height:52px;padding:0 8px;background:var(--color-gesso)"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg><span class="spacer"></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span><span class="iconbtn" style="width:44px;height:44px;font:500 15px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div>
+    <div class="page" style="position:absolute;inset:52px 0 0 0;padding:48px 50px 0"><div class="col">
+      <p class="q">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p>
+      <div class="h1"><span class="n">A.</span>Strafbarkeit des T</div>
+      <p class="key">T hat sich weder wegen Raubes noch wegen räuberischer Erpressung strafbar gemacht.</p>
+      <div class="h2"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+    </div></div>
+    <div class="scrim"></div>
+    <div class="side" style="position:absolute;left:0;top:0;bottom:0;width:320px;background:var(--color-gesso);box-shadow:var(--shadow-dialog);padding-bottom:20px">
+     <div class="proj" style="height:52px"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><span style="margin:-12px -8px -12px 0"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-plus"/></svg></span></span></div>
+     <div class="ti t44"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti t44 cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti t44"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+   </div>
+  </div>
+    <figcaption>Tablet, hochkant.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0"><p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p></div>
+      <div class="scrim"></div>
+    <div class="side" style="position:absolute;left:0;top:0;bottom:0;width:334px;background:var(--color-gesso);box-shadow:var(--shadow-dialog);padding-top:47px;padding-bottom:42px">
+     <div class="proj" style="height:52px"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><span style="margin:-12px -8px -12px 0"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-plus"/></svg></span></span></div>
+     <div class="ti t44"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti t44 cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti t44"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: dieselbe Leiste, der Rand rechts bleibt zum Schließen frei.</figcaption>
+   </figure>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0"><p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p></div>
+      <div class="scrim"></div>
+    <div class="side" style="position:absolute;left:0;top:0;bottom:0;width:334px;background:var(--color-gesso);box-shadow:var(--shadow-dialog);padding-top:47px;padding-bottom:42px">
+     <div class="proj" style="height:52px"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><span style="margin:-12px -8px -12px 0"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-plus"/></svg></span></span></div>
+     <div class="ti t44"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti t44 cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti t44" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti t44"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti t44"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+      <div class="menu" style="position:absolute;left:40px;top:290px;width:264px">
+       <div class="mi t"><svg class="g muted"><use href="#g-note"/></svg>Umbenennen</div><div class="mi t"><svg class="ico ico16 muted"><use href="#i-plus"/></svg>Unterabschnitt anlegen</div><div class="mi t"><svg class="ico ico16 muted"><use href="#i-up"/></svg>Nach oben</div><div class="mi t"><svg class="ico ico16 muted"><use href="#i-dn"/></svg>Nach unten</div><div class="sep"></div><div class="mi t c-con"><svg class="ico ico16"><use href="#i-trash"/></svg>Löschen</div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Langes Drücken auf „II.“: So geht alles auch ohne Ziehen. Am Laptop öffnet der Rechtsklick dasselbe Menü.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="papierkorb">
+  <h2>Papierkorb</h2>
+  <p class="what">Desktop 1280 × 800 und Handy. Gelöschte Abschnitte bleiben 30 Tage und kommen mit einem Klick dorthin zurück, wo sie waren. Nur das Leeren fragt nach, weil es sich nicht zurücknehmen lässt. Der Papierkorb der Projektliste sieht genauso aus.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti cur"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col">
+      <div style="display:flex;align-items:center;gap:12px;padding:0 12px 4px"><span class="vh">Papierkorb</span><span class="spacer"></span><span class="btn d sm">Papierkorb leeren</span></div>
+      <p class="small" style="padding:0 12px 16px;margin:0">Gelöschte Abschnitte lassen sich hier 30 Tage lang zurückholen.</p>
+      <div style="display:flex;align-items:center;gap:24px;padding:12px"><div style="flex:1"><div style="font:600 19px/28px var(--font-writing)">Versuch des Raubes, §§ 249, 22, 23 StGB</div><div class="small">9 Bausteine, 2 Unterabschnitte</div></div><div class="small" style="text-align:right">Gelöscht gestern, 21:12<br>noch 29 Tage hier</div><span class="btn sm">Wiederherstellen</span></div>
+      <div style="display:flex;align-items:center;gap:24px;padding:12px"><div style="flex:1"><div style="font:600 19px/28px var(--font-writing)">Unterschlagung, § 246 StGB</div><div class="small">3 Bausteine</div></div><div class="small" style="text-align:right">Gelöscht am 20. Dezember<br>noch 17 Tage hier</div><span class="btn sm">Wiederherstellen</span></div>
+     </div>
+    </div>
+
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-back"/></svg></span><span style="font-weight:500;flex:1">Papierkorb</span></div>
+      <div style="padding:8px 16px 0">
+       <p class="small" style="margin:0 0 4px">Gelöschte Abschnitte lassen sich hier 30 Tage lang zurückholen.</p>
+       <div style="padding:12px 0"><div style="font:600 19px/28px var(--font-writing)">Versuch des Raubes, §§ 249, 22, 23 StGB</div><div class="small">9 Bausteine, 2 Unterabschnitte. Gelöscht gestern, 21:12, noch 29 Tage hier.</div><span class="btn t" style="margin-top:8px">Wiederherstellen</span></div>
+       <div style="padding:12px 0"><div style="font:600 19px/28px var(--font-writing)">Unterschlagung, § 246 StGB</div><div class="small">3 Bausteine. Gelöscht am 20. Dezember, noch 17 Tage hier.</div><span class="btn t" style="margin-top:8px">Wiederherstellen</span></div>
+       <div class="sep" style="margin:36px 0 12px"></div><span class="btn d t">Papierkorb leeren</span>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: das Leeren steht am Ende, abgesetzt vom Wiederherstellen.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-back"/></svg></span><span style="font-weight:500;flex:1">Papierkorb</span></div>
+      <div style="padding:8px 16px 0">
+       <p class="small" style="margin:0 0 4px">Gelöschte Abschnitte lassen sich hier 30 Tage lang zurückholen.</p>
+       <div style="padding:12px 0"><div style="font:600 19px/28px var(--font-writing)">Versuch des Raubes, §§ 249, 22, 23 StGB</div><div class="small">9 Bausteine, 2 Unterabschnitte. Gelöscht gestern, 21:12, noch 29 Tage hier.</div><span class="btn t" style="margin-top:8px">Wiederherstellen</span></div>
+       <div style="padding:12px 0"><div style="font:600 19px/28px var(--font-writing)">Unterschlagung, § 246 StGB</div><div class="small">3 Bausteine. Gelöscht am 20. Dezember, noch 17 Tage hier.</div><span class="btn t" style="margin-top:8px">Wiederherstellen</span></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet"><div class="handle"></div>
+       <div class="ttl" style="padding:4px 0 8px">Papierkorb leeren?</div>
+       <p style="margin:0 0 20px">2 Abschnitte, 2 Unterabschnitte und 12 Bausteine lassen sich danach nicht mehr zurückholen.</p>
+       <div style="display:flex;gap:8px"><span class="btn t" style="flex:1">Abbrechen</span><span class="btn x t" style="flex:1">Endgültig löschen</span></div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Die Rückfrage nennt, was verloren geht. Enter löst sie nicht aus.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="einstellungen">
+  <h2>Einstellungen</h2>
+  <p class="what">Desktop 1280 × 800 und Handy. Wenige Gruppen auf einer Seite zum Rollen; links springt man hin, die Suche findet jede Einstellung. Alles wirkt sofort, deshalb gibt es nur „Schließen“. „Zurücksetzen“ steht dort, wo etwas vom Üblichen abweicht.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col"><p class="q">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p><div class="h1"><span class="n">A.</span>Strafbarkeit des T</div></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="pop" style="position:absolute;left:200px;top:88px;width:880px;height:624px;display:grid;grid-template-columns:232px 1fr;grid-template-rows:auto 1fr auto;overflow:hidden">
+     <div style="grid-column:1/3;padding:20px 24px 16px;display:flex;align-items:center"><span class="ttl" style="flex:1">Einstellungen</span><span class="fld" style="width:280px;color:var(--color-ink-muted)"><svg class="ico ico16"><use href="#i-search"/></svg>Einstellung suchen</span></div>
+     <div style="padding:0 8px 0 16px"><div class="ti cur" style="height:32px"><svg class="ico ico16 muted"><use href="#i-gear"/></svg><span class="t">Allgemein</span></div><div class="ti" style="height:32px"><span class="muted" style="width:16px;text-align:center;font:500 12px/1 var(--font-writing)">Aa</span><span class="t">Darstellung</span></div><div class="ti" style="height:32px"><svg class="ico ico16 muted"><use href="#i-lock"/></svg><span class="t">Verschlüsselung</span></div><div class="ti" style="height:32px"><svg class="ico ico16 muted"><use href="#i-keys"/></svg><span class="t">Tastatur</span></div><div class="ti" style="height:32px"><svg class="ico ico16 muted"><use href="#i-info"/></svg><span class="t">Über Scholion</span></div></div>
+     <div style="padding:0 24px 0 16px;overflow:hidden"><div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Allgemein</span></div><div class="set"><div><div>Sprache</div></div><span class="sel" style="width:184px">Deutsch<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="sep" style="margin:12px 0 16px"></div><div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Darstellung</span></div><div class="set"><div><div>Farben, Schrift, Abstände</div><div class="help">Ändert sich sofort am Text, auch über „Aa“.</div></div><span class="btn sm">Darstellung öffnen</span></div><div class="set"><div><div>Bewegung reduzieren</div></div><span class="sel" style="width:184px">Wie das Gerät<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="sep" style="margin:12px 0 16px"></div><div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Verschlüsselung</span><span class="btn quiet sm" style="margin-right:-12px">Zurücksetzen</span></div><div class="set"><div><div>Neue Projekte verschlüsseln</div><div class="help">Beim Anlegen nach einer Passphrase fragen.</div></div><span class="sw1"></span></div><div class="set"><div><div>Automatisch sperren</div><div class="help">Wenn so lange nichts eingegeben wird. Gilt für alle Fenster.</div></div><span class="sel" style="width:184px">nach 15 Minuten<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="set"><div><div>Titel gesperrter Projekte zeigen</div><div class="help">In der Projektliste und beim Entsperren.</div></div><span class="sw1"></span></div></div>
+     <div style="grid-column:1/3;display:flex;justify-content:flex-end;padding:14px 24px;border-top:var(--border-width-default) solid var(--color-line)"><span class="btn">Schließen</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="scrim"></div>
+      <div class="sheet" style="height:776px;padding:8px 16px 0;overflow:hidden"><div class="handle"></div>
+       <div class="ttl" style="padding:4px 0 12px">Einstellungen</div>
+       <span class="fld t" style="color:var(--color-ink-muted);margin-bottom:16px"><svg class="ico ico16"><use href="#i-search"/></svg>Einstellung suchen</span>
+       <div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Allgemein</span></div><div class="set"><div><div>Sprache</div></div><span class="sel" style="width:184px;height:44px">Deutsch<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="sep" style="margin:8px 0"></div><div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Darstellung</span></div><div class="set"><div><div>Farben, Schrift, Abstände</div><div class="help">Ändert sich sofort am Text, auch unter „Mehr“.</div></div><span class="btn sm" style="height:44px">Darstellung öffnen</span></div><div class="set"><div><div>Bewegung reduzieren</div></div><span class="sel" style="width:184px;height:44px">Wie das Gerät<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="sep" style="margin:8px 0"></div><div style="display:flex;align-items:center;margin-top:4px"><span style="font:500 15px/22px var(--font-ui);flex:1">Verschlüsselung</span><span class="btn quiet sm" style="height:44px;margin-right:-12px">Zurücksetzen</span></div><div class="set"><div><div>Neue Projekte verschlüsseln</div><div class="help">Beim Anlegen nach einer Passphrase fragen.</div></div><span class="sw1"></span></div><div class="set"><div><div>Automatisch sperren</div><div class="help">Wenn so lange nichts eingegeben wird. Gilt für alle Fenster.</div></div><span class="sel" style="width:184px;height:44px">nach 15 Minuten<svg class="ico ico16 muted"><use href="#i-down"/></svg></span></div><div class="set"><div><div>Titel gesperrter Projekte zeigen</div><div class="help">In der Projektliste und beim Entsperren.</div></div><span class="sw1"></span></div>
+       <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 16px 42px;background:var(--color-vellum-raised);border-top:var(--border-width-default) solid var(--color-line)"><span class="btn t" style="width:100%">Schließen</span></div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: dieselbe Seite ohne Sprungliste.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="darstellung">
+  <h2>Darstellung („Aa“)</h2>
+  <p class="what">Desktop 1280 × 800 und Handy. Die Seite selbst ist die Vorschau: Nichts liegt als Schleier darüber, jede Änderung wirkt sofort. Die Farben zeigen sich selbst. Ihre Namen und ihre Reihenfolge gelten überall: Automatisch, Hell, Dunkel, Lesesaal, Hoher Kontrast.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn on" style="font:500 14px/1 var(--font-writing)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col" style="margin-left:0;max-width:512px">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht<span class="caret"></span></span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div class="card" style="position:absolute;right:44px;top:44px;width:376px;padding:16px">
+     <div class="fl" style="margin-top:0px">Farben</div><div class="themes"><div class="on"><b class="auto"><i data-theme="light">A</i><i data-theme="dark">a</i></b>Automatisch</div><div><b data-theme="light">Aa</b>Hell</div><div><b data-theme="dark">Aa</b>Dunkel</div><div><b data-theme="reading-room">Aa</b>Lesesaal</div><div><b data-theme="high-contrast">Aa</b>Hoher Kontrast</div></div>
+     <div class="fl" style="margin-top:14px">Textgröße</div><div style="display:flex;align-items:center;gap:16px;font-family:var(--font-writing)"><span style="font-size:14px">A</span><span class="range"><i style="left:29%"></i></span><span style="font-size:24px">A</span><span class="tab small" style="width:20px;text-align:right">18</span></div>
+     <div class="fl" style="margin-top:14px">Schrift zum Schreiben</div><span class="sel" style="font-family:var(--font-writing)">Source Serif 4<svg class="ico ico16 muted"><use href="#i-down"/></svg></span>
+     <div class="fl" style="margin-top:14px">Zeilenabstand</div><div class="seg f"><span>Eng</span><span class="on">Normal</span><span>Weit</span></div>
+<div class="fl" style="margin-top:14px">Zeilenlänge</div><div class="seg f"><span>Schmal</span><span class="on">Normal</span><span>Breit</span></div>
+     <div class="fl" style="margin-top:14px">Abstände der Oberfläche</div><div class="seg f"><span class="on">Bequem</span><span>Kompakt</span></div>
+     <div class="sep" style="margin:16px 0 8px"></div>
+     <div style="display:flex;align-items:center"><span class="small" style="flex:1">Gilt nur auf diesem Gerät.</span><span class="btn quiet sm" style="margin-right:-12px">Zurücksetzen</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:4px 16px 0">
+       <div class="h2" style="font-size:19px;line-height:28px;margin-top:8px"><span class="n">A. II.</span>Räuberische Erpressung</div>
+       <ul class="blocks"><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-q"><use href="#g-question"/></svg><span>Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div></li><li><div class="b" style="min-height:44px;padding:9px 0"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden</span><span class="meta"></span></div></li></ul>
+      </div>
+      <div class="sheet"><div class="handle"></div>
+       <div style="display:flex;align-items:center;margin:-4px -12px 4px 0"><span class="ttl" style="flex:1">Darstellung</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-x"/></svg></span></div>
+       <div class="fl" style="margin-top:0px">Farben</div><div class="themes"><div class="on"><b class="auto"><i data-theme="light">A</i><i data-theme="dark">a</i></b>Automatisch</div><div><b data-theme="light">Aa</b>Hell</div><div><b data-theme="dark">Aa</b>Dunkel</div><div><b data-theme="reading-room">Aa</b>Lesesaal</div><div><b data-theme="high-contrast">Aa</b>Hoher Kontrast</div></div>
+     <div class="fl" style="margin-top:14px">Textgröße</div><div style="display:flex;align-items:center;gap:16px;font-family:var(--font-writing)"><span style="font-size:14px">A</span><span class="range"><i style="left:21%"></i></span><span style="font-size:24px">A</span><span class="tab small" style="width:20px;text-align:right">17</span></div>
+     <div class="fl" style="margin-top:14px">Schrift zum Schreiben</div><span class="sel" style="height:44px;font-family:var(--font-writing)">Source Serif 4<svg class="ico ico16 muted"><use href="#i-down"/></svg></span>
+     <div class="fl" style="margin-top:14px">Zeilenabstand</div><div class="seg f t"><span>Eng</span><span class="on">Normal</span><span>Weit</span></div>
+
+       <div class="sep" style="margin:16px 0 4px"></div>
+       <div style="display:flex;align-items:center"><span class="small" style="flex:1">Gilt nur auf diesem Gerät.</span><span class="btn quiet sm" style="height:44px;margin-right:-12px">Zurücksetzen</span></div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Handy: ein Blatt von unten, darüber bleibt der Text als Vorschau zu sehen. Zeilenlänge und Abstände der Oberfläche fehlen, weil sie hier nichts ändern würden.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="datensicherheit">
+  <h2>Sind meine Daten sicher?</h2>
+  <p class="what">Desktop 1280 × 800 und zweimal Handy. Der Punkt in der Leiste ist still, solange alles gespeichert ist; ein Klick sagt, wo die Daten liegen und wann zuletzt eine Datei gesichert wurde. Ob sie auf einem anderen Gerät liegt, kann die App nicht wissen, deshalb sagt sie es dazu. Nur wenn etwas zu tun ist, wird der Punkt rot, mit Worten daneben.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col" style="margin-left:0;max-width:600px">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht<span class="caret"></span></span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div class="card" style="position:absolute;right:8px;top:44px;width:360px;padding:16px">
+     <div style="display:flex;align-items:center;gap:8px"><span class="dot"></span><span class="ttl">Alles gespeichert</span></div>
+     <p class="help" style="margin:2px 0 14px 15px">Zuletzt um 14:02 Uhr</p>
+     <dl class="facts"><dt>Ort</dt><dd>Im Browser auf diesem Gerät</dd><dt>Dauer</dt><dd>Der Browser löscht nichts von selbst</dd><dt>Platz</dt><dd><span class="tab">3,4 MB von 2 GB</span></dd><dt>Schutz</dt><dd>Ohne Passphrase</dd><dt>Gesicherte Datei</dt><dd>Noch keine</dd></dl>
+     <p class="help" style="margin:14px 0 12px">Eine Datei hilft erst, wenn sie woanders liegt: auf einem anderen Gerät, einem USB-Stick oder in der Cloud.</p>
+     <span class="btn" style="width:100%"><svg class="ico ico16 muted"><use href="#i-save"/></svg>Als Datei sichern</span>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="btn quiet sm" style="height:44px;color:var(--color-rubric);padding:0 8px"><span class="dot bad"></span>Beheben</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0"><p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p></div>
+      <div class="scrim"></div>
+      <div class="sheet"><div class="handle"></div>
+       <div style="display:flex;align-items:center;gap:8px;margin:-4px -12px 4px 0"><span class="dot bad"></span><span class="ttl" style="flex:1">Seit 13:58 Uhr nicht gespeichert</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-x"/></svg></span></div>
+       <p style="margin:0 0 16px">Der Speicher für Scholion ist voll. Die letzten Änderungen stehen nur in diesem Fenster: bitte offen lassen, bis wieder Platz ist.</p>
+       <dl class="facts"><dt>Platz</dt><dd><span class="tab">2,0 GB von 2 GB</span></dd><dt>Gesicherte Datei</dt><dd>20. Dezember</dd></dl>
+       <span class="btn p t" style="width:100%;margin-top:20px">Jetzt als Datei sichern</span>
+       <span class="btn t" style="width:100%;margin-top:8px">Platz schaffen</span>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Der Ernstfall: was geschehen ist, was es bedeutet, was jetzt hilft. „Platz schaffen“ zeigt alle Projekte mit ihrer Größe.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="ptop" style="padding:0 4px"><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hausarbeit Strafrecht BT</span><span class="save"><i></i></span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-search"/></svg></span></div>
+      <div style="padding:12px 16px 0"><p class="q" style="font-size:26px;line-height:34px;max-width:none">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p></div>
+      <div class="scrim"></div>
+      <div class="sheet"><div class="handle"></div>
+       <div style="display:flex;align-items:center;gap:8px;margin:-4px -12px 0 0"><span class="dot"></span><span class="ttl" style="flex:1">Alles gespeichert</span><span class="iconbtn" style="width:44px;height:44px;"><svg class="ico"><use href="#i-x"/></svg></span></div>
+       <p class="help" style="margin:-8px 0 16px 15px">Zuletzt um 14:02 Uhr</p>
+       <div class="box" style="padding:12px 16px 16px;margin-bottom:16px">
+        <div style="font-weight:500">Safari kann Website-Daten nach 7 Tagen ohne Nutzung löschen</div>
+        <p style="margin:4px 0 12px;font-size:15px">Auf dem Home-Bildschirm gilt das nicht. Dieses Projekt zieht als Datei mit um.</p>
+        <span class="btn t" style="width:100%">Projekt umziehen</span>
+       </div>
+       <dl class="facts"><dt>Ort</dt><dd>Im Browser auf diesem Gerät</dd><dt>Dauer</dt><dd>Keine Zusage des Browsers</dd><dt>Platz</dt><dd><span class="tab">3,4 MB von 1 GB</span></dd><dt>Schutz</dt><dd>Ohne Passphrase</dd><dt>Gesicherte Datei</dt><dd>20. Dezember</dd></dl>
+       <span class="btn t" style="width:100%;margin-top:20px"><svg class="ico ico16 muted"><use href="#i-save"/></svg>Als Datei sichern</span>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Im Safari-Tab kommt ein Hinweis dazu, sonst bleibt alles gleich. Nach zehn Bausteinen erscheint er einmal von selbst am Ende der Skizze.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="passphrase">
+  <h2>Mit Passphrase schützen</h2>
+  <p class="what">Desktop 1280 × 800 für den ersten Schritt, Handy für die beiden anderen. Drei Schritte, in jedem eine Sache. Die Passphrase ist beim Festlegen sichtbar, damit man sich nicht vertippt. Der Wiederherstellungsschlüssel ist nur beim Einrichten zu sehen; erst wer seine letzte Gruppe abtippt, hat ihn wirklich gesichert.</p>
+  <div class="stage" data-w="1280" data-h="800">
+   <div class="screen app" style="width:1280px;height:800px;display:grid;grid-template-columns:264px 1fr;grid-template-rows:48px 1fr" aria-hidden="true">
+    <div class="side" style="grid-row:1/3">
+     <div class="proj"><span class="mark"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg></div>
+     <div class="lbl" style="display:flex;align-items:center">Gliederung<span class="spacer"></span><svg class="ico ico16 muted"><use href="#i-plus"/></svg></div>
+     <div class="ti"><span class="n">A.</span><span class="t">Strafbarkeit des T</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">I.</span><span class="t">Raub, § 249 Abs. 1 StGB</span><span class="st full"></span></div>
+     <div class="ti cur" style="padding-left:24px"><span class="n">II.</span><span class="t">Räuberische Erpressung, §§ 253, 255 StGB</span><span class="st half"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">III.</span><span class="t">Nötigung, § 240 StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">IV.</span><span class="t">Unbefugter Gebrauch, § 248b StGB</span><span class="st"></span></div>
+     <div class="ti" style="padding-left:24px"><span class="n">V.</span><span class="t">Bedrohung, § 241 StGB</span><span class="st"></span></div>
+     <div class="ti"><span class="n">B.</span><span class="t">Konkurrenzen und Gesamtergebnis</span><span class="st half"></span></div>
+     <div class="spacer"></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-park"/></svg><span class="t">Parkplatz</span><span class="cnt">2</span></div>
+     <div class="ti"><svg class="ico ico16 muted"><use href="#i-trash"/></svg><span class="t">Papierkorb</span><span class="cnt">2</span></div>
+    </div>
+    <div class="top g3"><div class="l"></div><span></span><div class="r"><span class="cmd"><svg class="ico ico16"><use href="#i-search"/></svg><span style="flex:1">Suchen oder Befehl</span><span class="kbd">Strg K</span></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div></div>
+    <div class="page" style="overflow:hidden;padding:56px 72px 0;position:relative">
+     <div class="col"><p class="q">Hat sich T wegen Raubes oder räuberischer Erpressung strafbar gemacht?</p><div class="h1"><span class="n">A.</span>Strafbarkeit des T</div></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="pop" style="position:absolute;left:320px;top:152px;width:640px;padding:24px">
+     <div style="display:flex;align-items:baseline"><span class="ttl" style="flex:1">Passphrase festlegen</span><span class="small">Schritt 1 von 3</span></div>
+     <p style="margin:8px 0 20px;max-width:60ch">Danach ist dieses Projekt nur noch mit ihr oder mit dem Wiederherstellungsschlüssel lesbar. Fehlen beide, kann es niemand mehr öffnen.</p>
+     <div class="fl">Passphrase</div>
+     <div class="fld focus" style="padding-right:4px"><span style="flex:1">kessel wolle anker mond flöte birke<span class="caret" style="height:20px"></span></span><span class="iconbtn on"><svg class="ico"><use href="#i-eye"/></svg></span></div>
+     <div class="meter"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+     <div style="display:flex;align-items:center;margin-top:6px"><span class="help" style="flex:1;margin:0"><b style="font-weight:500;color:var(--color-ink)">Sehr stark.</b></span></div>
+     <span class="btn sm" style="margin-top:12px">Andere Wörter vorschlagen</span>
+     <p class="help" style="margin-top:20px;max-width:60ch">Früher gesicherte Dateien bleiben lesbar, und auf dem Gerät können Spuren des alten Textes bleiben. Vertrauliches am besten schon beim Anlegen schützen.</p>
+     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:24px"><span class="btn">Abbrechen</span><span class="btn p">Weiter</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="phones mt">
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="scrim"></div>
+      <div class="sheet" style="padding-top:16px">
+       <div style="display:flex;align-items:baseline;padding:4px 0 8px"><span class="ttl" style="flex:1">Schlüssel sichern</span><span class="small">Schritt 2 von 3</span></div>
+       <p style="margin:0 0 16px">Dieser Wiederherstellungsschlüssel öffnet das Projekt, wenn die Passphrase vergessen ist. Nach dem Einrichten wird er nicht mehr gezeigt.</p>
+       <div class="keys" style="grid-template-columns:repeat(4,1fr)"><span>HRSR</span><span>1NBS</span><span>AX8D</span><span>YD51</span><span>W4BZ</span><span>0809</span><span>CNCF</span><span>CV5S</span><span>1CQE</span><span>X8V9</span><span>747W</span><span>AW4F</span><span>4VPV</span><span>JFZF</span></div>
+       <p class="help" style="margin:12px 0">Am besten auf Papier oder in einem Passwort-Manager aufbewahren, nicht nur auf diesem Gerät.</p>
+       <div style="display:grid;gap:8px;margin-bottom:20px"><span class="btn t"><svg class="ico muted"><use href="#i-copy"/></svg>Kopieren</span><span class="btn t"><svg class="ico muted"><use href="#i-print"/></svg>Mit QR-Code drucken</span><span class="btn t"><svg class="ico muted"><use href="#i-save"/></svg>Als Datei sichern</span></div>
+       <div style="display:flex;gap:8px"><span class="btn t" style="flex:1">Abbrechen</span><span class="btn p t" style="flex:1">Weiter</span></div>
+      </div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Schritt 2: der Schlüssel in Vierergruppen, mit drei Wegen, ihn zu sichern.</figcaption>
+   </figure>
+   <figure>
+    <div class="stage" data-w="390" data-h="844">
+     <div class="screen app phone" aria-hidden="true">
+      <div class="status"><span>14:02</span><span style="font-weight:500">▮▮▮ 82 %</span></div>
+      <div class="scrim"></div>
+      <div class="sheet" style="bottom:291px;padding-top:16px;padding-bottom:16px">
+       <div style="display:flex;align-items:baseline;padding:4px 0 8px"><span class="ttl" style="flex:1">Schlüssel prüfen</span><span class="small">Schritt 3 von 3</span></div>
+       <p style="margin:0 0 16px">Den gesicherten Schlüssel zur Hand nehmen und die letzten vier Zeichen abtippen.</p>
+       <div class="fl">Letzte Gruppe</div>
+       <div class="fld t focus"><span class="tab" style="letter-spacing:.04em">JFZ</span><span class="caret" style="height:22px;margin-left:-6px"></span></div>
+       <span class="btn quiet t" style="padding:0;margin-top:8px">Schlüssel noch einmal zeigen</span>
+       <div style="display:flex;gap:8px;margin-top:12px"><span class="btn t" style="flex:1">Abbrechen</span><span class="btn p t" style="flex:1">Projekt schützen</span></div>
+      </div>
+      <div class="syskb" style="position:absolute;left:0;right:0;bottom:0;height:291px">Tastatur des Geräts</div>
+      <span class="home"></span>
+     </div>
+    </div>
+    <figcaption>Schritt 3: Der Schlüssel ist verdeckt, sonst wäre das Abtippen keine Probe. Erst jetzt wird verschlüsselt.</figcaption>
+   </figure>
+  </div>
+ </section>
+
+ <section class="shot" id="zweites-fenster">
+  <h2>Dasselbe Projekt in zwei Fenstern</h2>
+  <p class="what">Zwei Fenster nebeneinander auf 1440 × 900. Immer schreibt nur eines; das andere liest mit und sagt es unten, ohne etwas zu verschieben. „Hier schreiben“ tauscht die Rollen, nachdem das andere Fenster gespeichert hat. Antwortet es nicht, steht dort: „Das andere Fenster antwortet nicht. Bitte kurz dorthin wechseln. Danach lässt sich hier schreiben.“</p>
+  <div class="stage" data-w="1440" data-h="900">
+   <div class="screen app" style="width:1440px;height:900px;display:flex;gap:24px;background:var(--color-line)" aria-hidden="true">
+    <div style="position:relative;width:708px;height:900px;background:var(--color-gesso);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--color-line)">
+     <div class="top" style="padding:0 12px"><span class="iconbtn"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg><span class="spacer"></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="save"><i></i></span></div>
+     <div class="page" style="position:absolute;inset:48px 0 0 0;padding:40px 40px 0">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht<span class="caret"></span></span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+    </div>
+    <div style="position:relative;width:708px;height:900px;background:var(--color-gesso);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--color-line)">
+     <div class="top" style="padding:0 12px"><span class="iconbtn"><svg class="ico"><use href="#i-side"/></svg></span><span style="font-weight:500">Hausarbeit Strafrecht BT</span><svg class="ico ico16 muted"><use href="#i-down"/></svg><span class="spacer"></span><span class="iconbtn" style="font:500 14px/1 var(--font-writing);color:var(--color-ink)">Aa</span><span class="small" style="padding:0 4px">Nur lesen</span></div>
+     <div class="page" style="position:absolute;inset:48px 0 0 0;padding:40px 40px 0">
+      <div class="h2" style="margin-top:0"><span class="n">II.</span>Räuberische Erpressung, §§ 253, 255 StGB<span class="hmeta"><span class="st half"></span></span></div><p class="key">Scheitert an der fehlenden Vermögensverfügung; der Streit ist zu entscheiden.</p>
+      <ul class="blocks">
+       <li><div class="b"><svg class="g c-q"><use href="#g-question"/></svg><span>Nötigungserfolg: Genügt die erzwungene Duldung der Wegnahme?</span><span class="meta"></span></div>
+        <ul class="blocks">
+         <li><div class="b"><svg class="g c-con"><use href="#g-contra"/></svg><span>Wortlaut nennt ausdrücklich die Duldung</span><span class="meta"></span></div></li>
+         <li><div class="b"><svg class="g c-pro"><use href="#g-pro"/></svg><span>h.&nbsp;L.: Erpressung wie Betrug ein Selbstschädigungsdelikt</span><span class="meta"></span></div></li>
+        </ul>
+       </li>
+       <li><div class="b"><svg class="g c-claim"><use href="#g-claim"/></svg><span>Streit entscheiden: Nach der Rspr. greifen §§ 253, 255, 250 Abs. 2 Nr. 1 StGB, nach der h.&nbsp;L. nicht</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-ev"><use href="#g-evidence"/></svg><span>Vermögensnachteil nach der Rspr.: Entzug der Nutzungsmöglichkeit des Wagens</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-def"><use href="#g-definition"/></svg><span>Vermögensverfügung: jedes Handeln, Dulden oder Unterlassen, das unmittelbar das Vermögen mindert</span><span class="meta"></span></div></li>
+       <li><div class="b"><svg class="g c-mut"><use href="#g-note"/></svg><span class="muted">Streitentscheid knapp halten, zwei Argumente reichen</span><span class="meta"></span></div></li>
+      </ul>
+     </div>
+     <div class="card" style="position:absolute;left:64px;right:64px;bottom:24px;display:flex;align-items:center;gap:16px;padding:12px 12px 12px 16px"><div style="flex:1"><div style="font-weight:500">Hier wird nur mitgelesen</div><div class="small">Ein anderes Fenster schreibt an diesem Projekt. Änderungen erscheinen hier von selbst.</div></div><span class="btn sm">Hier schreiben</span></div>
     </div>
    </div>
   </div>

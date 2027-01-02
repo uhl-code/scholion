@@ -9,7 +9,7 @@
 ## Tasks
 
 - [ ] **M03-01 Source model.** CSL-JSON schema with Scholion and legal extensions; citekey generation and editing with reference updates.
-- [ ] **M03-02 Library view.** List and table, search, filters, sort, tags, reading status, rating; detail pane; 10,000-item performance.
+- [ ] **M03-02 Library view.** On phones, Sources joins the [bottom navigation](../ux/components.md#bottom-navigation-phone). List and table, search, filters, sort, tags, reading status, rating; detail pane; 10,000-item performance.
 - [ ] **M03-03 Smart add field.** Identifier detection (DOI, arXiv, ISBN, PMID, URL, BibTeX/RIS text); opt-in network prompt per service; lookups with recorded fixtures; network log entries.
 - [ ] **M03-04 Manual forms.** Type-aware forms incl. legal case, statute, commentary entry, parliamentary paper, thesis, web page.
 - [ ] **M03-05 Import.** BibTeX/BibLaTeX, RIS, CSL-JSON with mapping tables per source program; import report; duplicate detection and merge.

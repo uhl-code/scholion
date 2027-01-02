@@ -1,13 +1,13 @@
 # Reference screens
 
-`index.html` draws the main screens of Scholion at real device size with the real tokens and typefaces: first run, sketch, split view with margin rail and sentence history, dispute editor (iPad), three phone screens (sketch with capture button, text with history sheet, lock screen), command palette and AI review — plus a token sheet. Content comes from the law sample project.
+`index.html` draws the main screens of Scholion at real device size with the real tokens and typefaces: first run, sketch, split view with margin rail and sentence history, dispute editor (iPad), three phone screens (sketch with capture button, text with history sheet, lock screen), command palette and AI review — plus a token sheet. For M01 it also draws the project list with the sheet "More", "Where was I?", the slash menu, the outline on tablet and phone, the trash, the settings, the appearance panel, the data-safety panel, "Protect with a passphrase" and a project in two windows, on desktop and phone as far as they differ (M01-24). Content comes from the law sample project.
 
 They show the intended quality level: hierarchy, spacing, typography, colour, tone. The specifications in [design-system.md](../design-system.md) and [components.md](../components.md) remain authoritative; where they and the reference disagree, fix whichever is wrong in the same commit.
 
 ## Use in reviews
 
 - Open with Playwright at a viewport of 1600 × 1000 so desktop screens render at 100 %; each screen is a `.stage` element that can be captured on its own.
-- `?theme=light`, `dark`, `high-contrast` or `reading-room` fixes the theme; anchors (`#skizze`, `#geteilt`, `#meinungsstreit`, `#handy`, `#palette`, `#ki`, `#erster-start`, `#tokens`) jump to a screen.
+- `?theme=light`, `dark`, `high-contrast` or `reading-room` fixes the theme; anchors (`#skizze`, `#geteilt`, `#meinungsstreit`, `#handy`, `#palette`, `#ki`, `#erster-start`, `#tokens`; for M01 `#projekte`, `#wo-war-ich`, `#bausteinmenue`, `#gliederung`, `#papierkorb`, `#einstellungen`, `#darstellung`, `#datensicherheit`, `#passphrase`, `#zweites-fenster`) jump to a screen.
 - `/ux-review` puts the implemented screen next to its reference and lists the differences.
 
 ## Tokens and fonts

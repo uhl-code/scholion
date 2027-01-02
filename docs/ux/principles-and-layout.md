@@ -28,7 +28,7 @@ Projects (list)
     ├── Objects       (disputes, derivations, glossary)
     ├── Checks        (findings)
     ├── History       (snapshots, compare, experiments, deleted sentences)
-    └── Inbox / Parking lot
+    └── Inbox / Parking lot / Trash
 Overlays: command palette, quick open, search, export, AI pack, review changes, settings, help
 ```
 
@@ -38,8 +38,8 @@ Views are switched with Mod+1 … Mod+5 (Sketch, Text, Canvas, Sources, Notes), 
 
 | Name | Width | Layout |
 |---|---|---|
-| Phone | < 600 px | Single column, top bar, bottom navigation, keyboard accessory bar while editing |
-| Tablet | 600–1023 px | Single column with overlay sidebar; split view in landscape ≥ 900 px |
+| Phone | < 600 px | Single column with the sidebar over it on demand, top bar, bottom navigation, keyboard accessory bar while editing |
+| Tablet | 600–1023 px | Single column with the sidebar over it on demand; split view in landscape ≥ 900 px |
 | Desktop | 1024–1439 px | Sidebar (264 px, collapsible), main, inspector (340 px, toggle) |
 | Wide | ≥ 1440 px | Sidebar, main (or split), margin rail and inspector together |
 
@@ -49,7 +49,7 @@ Heights below 500 px (landscape phones, split-screen) hide the bottom navigation
 
 ```
 ┌───────────────────────────────┐
-│ ‹ Hausarbeit Strafrecht ▾  ⌕ ⋯│  top bar: project switcher, search/palette, more
+│ ◧ Hausarbeit Strafrecht   ● ⌕│  top bar: outline, project title, save indicator, search/palette
 ├───────────────────────────────┤
 │ Welche Frage soll die Arbeit   │  brief header (question in text serif)
 │ beantworten?                   │
@@ -62,7 +62,7 @@ Heights below 500 px (landscape phones, split-screen) hide the bottom navigation
 ├───────────────────────────────┤
 │ ⇥  ⇤  /  @  ↶  ↷  ▲  ▼   ⌄   │  keyboard accessory bar (only while editing)
 ├───────────────────────────────┤
-│ Skizze  Text  (＋)  Quellen Mehr│  bottom navigation; ＋ = capture a thought
+│ Skizze  Text  (＋)  Quellen Mehr│  bottom navigation; ＋ = capture a thought; before M02: Skizze (＋) Mehr
 └───────────────────────────────┘
 ```
 
@@ -143,7 +143,7 @@ Small things that save steps every day. Specified in [interaction.md](interactio
 
 - **Back and forward** (APP-14): every jump — link, cross-reference, search result, quick open — is a history entry. Browser and OS conventions work: back button and gesture, Alt+←/→, Cmd+[ / ], mouse buttons. After a jump a small chip "Back to A. II. 1." stays for 8 s.
 - **Workspace memory** (APP-16): per project and device the app restores view, split, pane widths, scroll and caret position, collapsed sections and the inspector tab.
-- **Appearance in one tap** (APP-17): the "Aa" button sets theme, text size, line spacing, line length, writing font and density with live preview.
+- **Appearance in one tap** (APP-17): the "Aa" button (on phones More → Appearance) sets theme, text size, line spacing, line length, writing font and density with live preview.
 - **Peek** (APP-15): hover or long-press a citation, cross-reference, link, term or footnote to see it without leaving the text; "Open beside" puts it into split view.
 - **Selection toolbar** (APP-20): formatting, cite, footnote, comment and "Copy for AI" appear above selected text — the only toolbar in the writing area, and only on intent.
 - **Find and replace** (TXT-21) across a section or the whole project, as one undoable step.
@@ -167,7 +167,7 @@ Tabs adapt to the selection. Never more than five tabs:
 
 - **Empty states invite action** with one primary button and one prompt; never an illustration-only screen.
 - **Offline**: no banner unless an action needs the network; then the action explains "Needs internet — will work again when online" and keeps the input.
-- **Storage at risk** (non-persistent, Safari tab, quota near full by the app's own count, [storage-sync.md](../tech/storage-sync.md#persistence-and-browser-realities)): calm inline notice in the data-safety indicator, with the one action that fixes it.
+- **Storage at risk** (non-persistent, Safari tab, quota near full by the app's own count, [storage-sync.md](../tech/storage-sync.md#persistence-and-browser-realities)): calm notice in the [data-safety panel](components.md#data-safety-panel), once also in the page, with the one action that fixes it.
 - **Errors** state what happened and what to do, in the interface voice, without apology ([design-system.md](design-system.md#voice-and-microcopy)). Technical details are behind "Details" and copyable for bug reports.
 - **Crash recovery**: an error boundary per view; the document stays intact; "Reload view" restores state from storage.
 - **Locked** (encrypted projects): a calm lock screen with one passphrase field, passkey and recovery-key options, and no project content ([../tech/encryption.md](../tech/encryption.md#unlocking-and-locking-enc-03)).
