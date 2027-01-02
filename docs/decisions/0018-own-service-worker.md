@@ -50,7 +50,7 @@ How it behaves:
 - What a script injected into a page puts into the caches stays until the next version. The security policy is what keeps scripts out ([security-privacy-legal.md](../tech/security-privacy-legal.md)).
 - A window that stays open during two updates in a row can miss a part that it loads late, and so can the page of a first visit that falls into a deployment. It then shows its usual message for that and works again after a reload.
 - If a browser throws the files away but keeps the service worker, the app needs the network until the next version.
-- Two versions can be open side by side, so what they store must be readable for both (M01-03).
+- Two versions can be open side by side, so what they store must be readable for both (M01-03b).
 - Features to come need a rule of their own here: `share_target` (a POST request to the app), fonts loaded on demand, and the optional Pandoc module. Other caches than `app-*` and `state` are never touched.
 
 ## Verification
