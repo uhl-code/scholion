@@ -10,6 +10,7 @@ import { briefText } from './brief.ts';
 import { configureMarks } from './marks.ts';
 import { addPacks, readMeta, writeMeta } from './meta.ts';
 import { ensureHiddenNodes } from './outline-nodes.ts';
+import { ensureSketchRoots } from './sketch-nodes.ts';
 import { configureTrees } from './trees.ts';
 
 export interface NewProject {
@@ -62,6 +63,7 @@ export function createProject(
   addPacks(doc, packIds);
   for (const field of BRIEF_TEXTS) briefText(doc, field);
   ensureHiddenNodes(doc);
+  ensureSketchRoots(doc);
   doc.commit({ origin: ORIGIN });
   return doc;
 }

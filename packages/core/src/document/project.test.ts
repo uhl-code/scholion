@@ -38,7 +38,7 @@ describe('the document of a project', () => {
         packIds: ['law-de'],
         trashRootId: expect.stringMatching(/^\d+@\d+$/) as string,
         nurseryRootId: expect.stringMatching(/^\d+@\d+$/) as string,
-        unsortedRootId: null,
+        unsortedRootId: expect.any(String) as string,
       },
       unreadable: [],
     });

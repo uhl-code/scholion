@@ -116,7 +116,7 @@ The tree `outline` (`packages/core/src/document/outline*.ts`, M01-01a). A node i
 
 ## Sketches in Loro
 
-Tried in M00-11l, decided in M00-11j ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11l-a-sketch-as-a-loro-tree)). Every block is a node of the tree `sketch`, so that indenting, moving and dragging into another section are moves, which Loro merges with what another device types into the block.
+Tried in M00-11l, decided in M00-11j ([ADR-0004](../decisions/0004-editor-prosemirror.md#spike-results-m00-11l-a-sketch-as-a-loro-tree)). Every block is a node of the tree `sketch` (`packages/core/src/document/sketch*.ts`, M01-01b), so that indenting, moving and dragging into another section are moves, which Loro merges with what another device types into the block.
 
 ```
 sketch
@@ -129,8 +129,12 @@ sketch
 
 - What is missing has its default: `type` *thought*, not checked, not collapsed. An `embed` also has its `ref`, an `ink` block its path.
 - **No device deletes a block's node.** A block the author takes away is emptied and marked `gone`. It is hidden only while it has neither text nor blocks to show, so that what another device typed into it or put under it comes to light where the block was. A new block is born `gone`, in a commit the undo stack leaves out, and shown by the author's own change. When the nodes of such blocks may be cleared is decided in M01-01c, as for the trash.
-- A block keeps the ID it has on this device. One that arrives with the same ID, or with none, shows under a stand-in, which is stored with the author's next change.
-- The spike's text is plain. Formatting, line breaks, citations and formulas in a block follow the rules for marks and nodes below; a line feed means nothing in a block.
+- **An ID that is missing, wrong or there twice** in the whole project is replaced as in the outline: the oldest block keeps it, the others show under a stand-in, which is stored ahead of the author's next change to the block, in a commit the undo stack leaves out. While a sketch is open in the editor, a block keeps the ID it has on this device (M01-06a). To know all IDs, one has to look at every block, so whoever works in a sketch keeps them (`blockIds`) instead of computing them at every key.
+- **The text** is read as runs of words with the same formatting: `bold`, `italic`, `underline`, `strike`, `code`, `highlight`, `sub`, `sup`, `smallCaps`, `lang` (a language tag) and `link` (an address with `http:`, `https:` or `mailto:`). A mark this version does not know, or with another value, is handed on as unknown and stays. Line breaks, citations and formulas follow the rules for nodes below; a line feed means nothing in a block.
+- **Anything can stand there, and what can be shown is shown:**
+  - Section and node name each other. Where they do not agree, the section's word counts. Blocks of a section that is not there, and blocks at the top of the tree, are read among the unsorted ones; of two nodes for one section, the blocks of both are read, those of the named one first. Missing nodes are made in a commit the undo stack leaves out (`ensureSketchRoots`).
+  - Blocks stand at most 100 levels deep. What is nested deeper is read side by side, in its order, and nothing is put there any more.
+  - A block with something else in place of its text, which a newer version may understand, can be moved, but neither written into nor taken away. A plain string is shown.
 
 ## Prose in Loro
 

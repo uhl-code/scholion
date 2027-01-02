@@ -57,7 +57,7 @@ function read({ node, id, area, parent, level }: SectionNode): Section {
   return {
     ...values.value,
     ...words.texts,
-    born: records.value.born,
+    ...records.value,
     deletedAt: isDeleted ? records.value.deletedAt : null,
     id,
     node: node.id,

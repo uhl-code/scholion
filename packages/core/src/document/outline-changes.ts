@@ -25,6 +25,7 @@ import {
   type SectionNode,
 } from './outline-nodes.ts';
 import { readOutline, type Stranded, strandedSections } from './outline.ts';
+import { makeSketchRoot } from './sketch-nodes.ts';
 import { outlineTree } from './trees.ts';
 
 /** Where a section goes: as the `index`-th in `parent`, or at the top of the outline. */
@@ -62,6 +63,7 @@ export function bearSection(
   for (const field of SECTION_TEXTS) ensureText(data, field);
   ensureText(data, 'title').insert(0, born.title);
   data.set('born', sectionRecords.born.parse(born));
+  data.set('sketch', makeSketchRoot(doc, id).id);
   return id;
 }
 

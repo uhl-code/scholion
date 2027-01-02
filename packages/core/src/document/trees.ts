@@ -17,3 +17,4 @@ export function configureTrees(doc: LoroDoc): void {
 }
 
 export const outlineTree = (doc: LoroDoc): LoroTree => doc.getTree('outline');
+export const sketchTree = (doc: LoroDoc): LoroTree => doc.getTree('sketch');
