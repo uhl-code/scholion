@@ -49,6 +49,7 @@ export function readFields<Value extends object>(
 export function writeFields<Value extends object>(
   map: LoroMap,
   schemas: Schemas<Value>,
+  defaults: Value,
   changes: Partial<Value>,
 ): void {
   const fields = (Object.keys(changes) as (keyof Value & string)[]).filter(
@@ -63,27 +64,41 @@ export function writeFields<Value extends object>(
     const value = values[index];
     const stored = map.get(field);
     if (value !== undefined) {
-      if (stored !== value) map.set(field, value);
+      const says = isNothing(stored) ? defaults[field] : stored;
+      if (says !== value) map.set(field, value);
     } else if (!isNothing(stored) || stored === '') {
       map.delete(field);
     }
   });
 }
 
-/** The text in a field, `undefined` where there is none or something else. */
-export function textAt(map: LoroMap, field: string): LoroText | undefined {
-  const stored = map.get(field);
-  return stored instanceof LoroText ? stored : undefined;
+/** Reads the fields that hold a text; one with something else is empty and named. */
+export function readTexts<Field extends string>(
+  map: LoroMap,
+  fields: readonly Field[],
+): { texts: Record<Field, string>; unreadable: Field[] } {
+  const unreadable: Field[] = [];
+  const texts = fields.map((field) => {
+    const stored = map.get(field);
+    if (stored instanceof LoroText) return [field, stored.toString()] as const;
+    if (!isNothing(stored)) unreadable.push(field);
+    return [field, ''] as const;
+  });
+  return { texts: Object.fromEntries(texts) as Record<Field, string>, unreadable };
 }
 
 /**
- * The text in a field, for writing. Where there is none it is made so that two devices which make it
- * at the same time share it (docs/tech/data-model.md#document-layout); something else gives way. If a
- * text was there before that, Loro brings its words back: they were another device's loss.
+ * The text in a field, for writing. Commands find it there, because it is made with the project or
+ * section it belongs to, in a commit that undo leaves out: undoing the first word would otherwise
+ * take the field away, with what another device has written there meanwhile (M01-01a).
+ *
+ * Where there is none, it is made so that two devices which do so at the same time share it
+ * (docs/tech/data-model.md#document-layout); something else gives way. If a text was there before
+ * that, Loro brings its words back: nobody took them away on purpose.
  */
 export function ensureText(map: LoroMap, field: string): LoroText {
-  const text = textAt(map, field);
-  if (text !== undefined) return text;
-  if (map.get(field) !== undefined) map.delete(field);
+  const stored = map.get(field);
+  if (stored instanceof LoroText) return stored;
+  if (stored !== undefined) map.delete(field);
   return map.ensureMergeableText(field);
 }

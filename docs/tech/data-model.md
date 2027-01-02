@@ -74,6 +74,8 @@ Rich text that users edit inside structured objects (debate theses, derivation s
 
 A container that is created on first use under a key another peer may also use, such as a `ledgerIndex` list for a block, is a mergeable container (`ensureMergeableList` and its siblings on `LoroMap`): two peers creating an ordinary child container under the same key concurrently each make one, and the map keeps only one of them, which hides the other's entries. Loro deprecated `getOrCreateContainer` for this reason (found in M00-10).
 
+A field that holds a text is made with the object it belongs to, in a commit the undo stack leaves out, and not with its first word. Undoing that word would otherwise take the whole field away, mergeable or not, with what another device has written into it meanwhile (found by the property of M01-01a).
+
 ## Meta and brief
 
 Both are maps of single fields (`packages/core/src/schema/`, M01-01). What is missing, `null` or an empty text has its default, and a field the author empties is taken out.
@@ -91,7 +93,7 @@ Both are maps of single fields (`packages/core/src/schema/`, M01-01). What is mi
 
 | `brief` | Form | Default |
 |---|---|---|
-| `question`, `thesis`, `scope` | mergeable LoroText | empty |
+| `question`, `thesis`, `scope` | mergeable LoroText, made with the project | empty |
 | `audience` | text | none |
 | `deadline` | a day, `2027-03-15` | none |
 | `wordLimit`, `pageLimit` | whole number from 1 on | none |
@@ -101,6 +103,16 @@ Both are maps of single fields (`packages/core/src/schema/`, M01-01). What is mi
 - A **name** of something that comes with the app or a pack has small letters, digits and single hyphens, at most 100, and is no name that Windows keeps for devices and not `constructor`: it may become part of a file name or a key. No other value is longer than 10,000 characters.
 - **One place opens every document:** `createProject` and `openProject` in `packages/core` (`@scholion/core/document`) configure the marks and set the peer before anything reads or writes. What was written in a higher `formatVersion`, or does not say in which, is not opened, and neither is a snapshot without its history; the bytes stay as they are.
 - **What another device wrote is checked field by field.** One with something else in it is read as its default and named as unreadable, so that the app can show it as unknown; it stays in the document until the author changes it. Reading writes nothing. Fields this version does not know stay, too. Words of a text that something else has covered come back when the author writes there again.
+
+## The outline in Loro
+
+The tree `outline` (`packages/core/src/document/outline*.ts`, M01-01a). A node is a section, with its data as in [Entities](#entities), or one of the two hidden nodes: these have `kind: 'trash'` or `kind: 'nursery'` and no ID of a section. `meta` names the one of each kind that new sections go under.
+
+- **Anything can stand there,** since other devices and programs write into the tree, and no section may be lost for that. A node with neither ID nor title is a section all the same. If there are two trash nodes, or one stands inside a section, whatever is under them is deleted. Missing ones are made, and misplaced ones put back to the top, in a commit the undo stack leaves out, before a command needs them; undoing their birth would take away what other devices have put there. Sections are found without recursion, so that their depth does not matter.
+- **An ID that is missing, wrong or there twice:** of several sections with the same ID the oldest keeps it, by Lamport time, then peer and counter of the node's birth, so that a copy never takes over what is stored under a section's ID. The others show under a stand-in that is computed from the node, the same on every device, and stored with the author's next change to the section.
+- **Values are checked field by field** as in [Meta and brief](#meta-and-brief). Without a readable `born` a withdrawn section counts as changed, so that the trash shows it, and its sections go to the top.
+- **Sort keys have two random bytes** (`enableFractionalIndex(2)`, for the trees `outline` and `sketch`, set on every document that is opened, because Loro does not store it). Without them, nodes that two devices insert at the same place get the same key; whoever then inserts something between them makes Loro move one of them as well, and that move can win over another device's, so that a section jumps back (found in M01-01a, unit test). They cost about 4 KB for 1,000 nodes.
+- **Which sections are collapsed** is a matter of the device and its workspace memory (APP-16), not of the document.
 
 ## Sketches in Loro
 
@@ -161,7 +173,6 @@ interface Section {               // data of an outline tree node
   targetWords: number | null;
   keyStatement: LoroText;         // one-sentence summary ("Kernaussage")
   numberingOverride?: string;     // rarely used, e.g. "Exkurs"
-  collapsed: boolean;
   sketch: TreeID;                 // the section's node in the tree `sketch`
   deletedAt?: string;             // dates the deletion; read only under the trash node (invariant 6)
   born: { parent: `sec-${string}` | null; title: string };

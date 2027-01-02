@@ -35,7 +35,7 @@ function readPacks(stored: unknown): { ids: readonly string[]; isComplete: boole
 
 /** Writes what has changed; the caller commits. */
 export function writeMeta(doc: LoroDoc, changes: Partial<MetaValues>): void {
-  writeFields<MetaValues>(doc.getMap('meta'), metaFields, changes);
+  writeFields<MetaValues>(doc.getMap('meta'), metaFields, META_DEFAULTS, changes);
 }
 
 /** Switches on the packs the project does not use yet; the caller commits. */
