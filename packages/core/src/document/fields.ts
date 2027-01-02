@@ -18,6 +18,9 @@ const isTooLong = (value: unknown): boolean =>
 const isNothing = (value: unknown): boolean =>
   value === undefined || value === null || value === '';
 
+/** New values for some fields; what is undefined stays as it is. */
+export type Changes<Value> = { readonly [Field in keyof Value]?: Value[Field] | undefined };
+
 type Schemas<Value> = { readonly [Field in keyof Value]: z.ZodType<Value[Field] & {}> };
 
 /** Reads the fields that hold one value each. */
@@ -49,7 +52,7 @@ export function writeFields<Value extends object>(
   map: LoroMap,
   schemas: Schemas<Value>,
   defaults: Value,
-  changes: Partial<Value>,
+  changes: Changes<Value>,
 ): void {
   const fields = (Object.keys(changes) as (keyof Value & string)[]).filter(
     (field) => changes[field] !== undefined,

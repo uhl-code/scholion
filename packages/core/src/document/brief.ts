@@ -9,6 +9,7 @@ import {
 } from '../schema/brief.ts';
 import { failure, type Result, success } from '../result.ts';
 import {
+  type Changes,
   ensureText,
   isLockedText,
   type Reading,
@@ -38,6 +39,6 @@ export function briefText(
 }
 
 /** Writes what has changed, `null` for what the author takes back; the caller commits. */
-export function writeBrief(doc: LoroDoc, changes: Partial<BriefValues>): void {
+export function writeBrief(doc: LoroDoc, changes: Changes<BriefValues>): void {
   writeFields<BriefValues>(doc.getMap('brief'), briefFields, BRIEF_DEFAULTS, changes);
 }
