@@ -12,7 +12,7 @@ import type { SectionId } from '../schema/section.ts';
 import type { TreeNodeId } from '../schema/values.ts';
 import { isLockedText, readFields } from './fields.ts';
 import { readRuns, type Run } from './runs.ts';
-import { blockIds, sketchRoots } from './sketch-nodes.ts';
+import { blockIds, type SketchRoots, sketchRoots } from './sketch-nodes.ts';
 
 /** What a change needs to find a block again without a search through the whole work. */
 export interface BlockRef {
@@ -46,11 +46,10 @@ export interface Sketches {
 
 /** Everything that was sketched, also in sections that are deleted or withdrawn. */
 export function readSketches(doc: LoroDoc, ids = blockIds(doc)): Sketches {
-  const { sections, unsorted, loose } = sketchRoots(doc);
-  return {
-    sections: new Map([...sections].map(([id, roots]) => [id, readUnder(ids, roots)] as const)),
-    unsorted: readUnder(ids, unsorted, loose),
-  };
+  const roots = sketchRoots(doc);
+  const read = ([id, nodes]: readonly [SectionId, readonly LoroTreeNode[]]) =>
+    [id, readUnder(ids, nodes)] as const;
+  return { sections: new Map([...roots.sections].map(read)), unsorted: readUnsorted(ids, roots) };
 }
 
 /** The sketch of one section, or of no section (`null`); nothing where there is no such section. */
@@ -59,11 +58,15 @@ export function readSketch(
   section: SectionId | null,
   ids = blockIds(doc),
 ): Sketch | undefined {
-  const { sections, unsorted, loose } = sketchRoots(doc);
-  if (section === null) return readUnder(ids, unsorted, loose);
-  const roots = sections.get(section);
-  return roots && readUnder(ids, roots);
+  const roots = sketchRoots(doc);
+  if (section === null) return readUnsorted(ids, roots);
+  const nodes = roots.sections.get(section);
+  return nodes && readUnder(ids, nodes);
 }
+
+type Ids = ReadonlyMap<TreeID, BlockId>;
+
+const childrenOf = (node: LoroTreeNode): readonly LoroTreeNode[] => node.children() ?? [];
 
 interface Found {
   readonly id: TreeID;
@@ -74,14 +77,17 @@ interface Found {
   readonly children: Found[];
 }
 
+const readUnsorted = (ids: Ids, { unsorted, loose, homeless }: SketchRoots): Sketch =>
+  readUnder(ids, unsorted, [...loose, ...homeless.flatMap(childrenOf)]);
+
 /** The blocks in these nodes, and after them these blocks. */
 function readUnder(
-  ids: ReadonlyMap<TreeID, BlockId>,
-  roots: readonly LoroTreeNode[],
-  loose: readonly LoroTreeNode[] = [],
+  ids: Ids,
+  nodes: readonly LoroTreeNode[],
+  others: readonly LoroTreeNode[] = [],
 ): Sketch {
   const top: Found[] = [];
-  const found = findBlocks([...roots.flatMap((root) => root.children() ?? []), ...loose]);
+  const found = findBlocks([...nodes.flatMap(childrenOf), ...others]);
   // Backwards, so that the blocks in a block are known before it.
   for (const block of found.toReversed()) {
     if (block.children.length > 0 || saysAnything(block.data)) {
@@ -106,7 +112,7 @@ function readUnder(
       ],
     };
   };
-  return { node: roots[0]?.id ?? null, blocks: top.toReversed().map(read) };
+  return { node: nodes[0]?.id ?? null, blocks: top.toReversed().map(read) };
 }
 
 /** In document order, each block before those in it, without recursion and to any depth. */

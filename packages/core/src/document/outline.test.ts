@@ -179,7 +179,7 @@ describe('what other devices and programs left in the outline', () => {
     expect(other?.unreadable).toEqual([]);
     // Writing brings back the words that were covered, and never takes the place of something else.
     a.write(ids.X, 'written');
-    expect(a.outline.sections[0]).toMatchObject({ title: 'plainX written' });
+    expect(a.outline.sections[0]).toMatchObject({ title: 'plain writtenX' });
     expect(sectionText(a.doc, ids.X, 'keyStatement')).toEqual({
       ...{ ok: false, error: { code: 'locked', id: ids.X } },
     });

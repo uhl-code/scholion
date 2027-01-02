@@ -10,7 +10,7 @@ import type { Typed } from './typing.ts';
 z.config({ jitless: true });
 
 /** Loro keeps no half of a character. */
-const words = z.string().refine((text) => text.isWellFormed());
+export const words = z.string().refine((text) => text.isWellFormed());
 
 export const textEdit = z.strictObject({
   /** Counted as JavaScript counts: a character outside the BMP is two. */
