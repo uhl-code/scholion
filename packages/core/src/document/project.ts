@@ -8,7 +8,7 @@ import { BRIEF_TEXTS } from '../schema/brief.ts';
 import { FORMAT_VERSION } from '../schema/meta.ts';
 import { briefText } from './brief.ts';
 import { configureMarks } from './marks.ts';
-import { addPacks, readMeta, writeMeta } from './meta.ts';
+import { addPacks, ensurePacks, readMeta, writeMeta } from './meta.ts';
 import { ensureHiddenNodes } from './outline-nodes.ts';
 import { ensureSketchRoots } from './sketch-nodes.ts';
 import { configureTrees } from './trees.ts';
@@ -60,6 +60,7 @@ export function createProject(
     createdAt: new Date(environment.now()).toISOString(),
     contentLang,
   });
+  ensurePacks(doc);
   addPacks(doc, packIds);
   for (const field of BRIEF_TEXTS) briefText(doc, field);
   ensureHiddenNodes(doc);

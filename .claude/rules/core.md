@@ -11,7 +11,7 @@ paths:
 Specs: [data-model](../../docs/tech/data-model.md), [vault-format](../../docs/tech/vault-format.md), [storage-sync](../../docs/tech/storage-sync.md), [versioning](../../docs/tech/versioning.md).
 
 - `packages/core` is pure: no DOM, no I/O, no global time or randomness (inject clock and RNG), no React.
-- Every mutation is a command: zod argument schema, pure implementation, one Loro transaction, origin tag, undo grouping, declared callers (`ui`, `mcp-propose`, `mcp-apply`).
+- Every mutation is a command: zod argument schema, pure implementation, one Loro transaction (two where something is made or repaired first), its name as origin, where the change comes from, undo grouping, declared callers (`ui`, `mcp-propose`, `mcp-apply`).
 - The invariants in data-model.md hold after every command; each command gets property tests that check them on random documents.
 - IDs only from the ID helper; peer IDs are never reused; identity never comes from titles, positions or file names.
 - Any change to the stored format (Loro layout, update-file header, manifest, mirror syntax) bumps `formatVersion`, adds a migration with a test from every earlier version, and updates the spec in the same commit.

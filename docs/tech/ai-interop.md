@@ -127,7 +127,7 @@ The answer contains material in the pack's format.
 - Top: the AI's free-text assessment (collapsible), with "Save as note".
 - Changes grouped by section, in document order; each shows location (section number and first words), a word-level diff, the AI's reason, and **Accept**, **Edit**, **Reject**.
 - "Accept all clean changes" exists; conflicts always need a decision.
-- Applying: an automatic snapshot first, then all accepted ops in one undoable step, origin `ai` (or `external`, `mcp`), referencing the change set ID. Comments become comments with author "AI".
+- Applying: an automatic snapshot first, then all accepted ops in one undoable step, `source` `ai` (or `external`, `mcp`; [data-model.md](data-model.md#commands)), referencing the change set ID. Comments become comments with author "AI".
 - Pending change sets persist (`changeSets`) and can be reviewed later; the sidebar shows "Proposed changes (n)".
 
 ## B. Project folder
