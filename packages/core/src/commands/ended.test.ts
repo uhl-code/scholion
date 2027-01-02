@@ -180,7 +180,7 @@ describe('a trap in Loro', () => {
     vi.spyOn(a.doc, 'import').mockImplementation(() => {
       throw trap('unreachable');
     });
-    expect(a.layer.receive(new Uint8Array([1]))).toEqual({ ok: false, error: BROKEN });
+    expect(a.layer.receive(a.doc.export({ mode: 'update' }))).toEqual({ ok: false, error: BROKEN });
   });
 
   it('M01-02b is known by the words of every browser, and no other error is one', () => {

@@ -7,5 +7,6 @@ export {
   type LoadOptions,
   loadProject,
 } from './load-project.ts';
+export { type Note, noteIn, Precaution } from './precaution.ts';
 export { ProjectWriter, type SaveOptions, type SaveState } from './save-project.ts';
 export { inSlices } from './slices.ts';

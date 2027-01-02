@@ -1,5 +1,5 @@
 // A project lives through many starts of the app, and its storage fails and ends wherever it likes.
-import { runStep, type Step, step } from '@scholion/core/testing';
+import { must, runStep, type Step, step } from '@scholion/core/testing';
 import * as fc from 'fast-check';
 import { expect, it, vi } from 'vitest';
 import { createFaults } from './testing/faults.ts';
@@ -156,6 +156,9 @@ async function expectSame(
   for (const [peer, count] of confirmed) expect(stored.get(peer)).toBeGreaterThanOrEqual(count);
   const then = doc.forkAt(result.value.oplogFrontiers());
   expect(result.value.toJSON()).toEqual(then.toJSON());
+  const fromHistory = must((await load(files, { isFromHistory: true })).result);
+  expect(fromHistory.toJSON()).toEqual(then.toJSON());
+  fromHistory.free();
   then.free();
   result.value.free();
   app.device.free();

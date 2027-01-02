@@ -621,4 +621,26 @@ describe('what other devices wrote', () => {
     expect(later.run(renameProject, { title: 'X' })).toEqual({ ok: false, error });
     expect(a.doc.opCount()).toBe(before);
   });
+
+  it('M01-03d somebody who writes under the ID of this session ends it, before their changes are in', () => {
+    const a = start();
+    a.type('ab');
+    const before = a.doc.toJSON() as unknown;
+    // An honest device sends back what it has of this session: that is no reason.
+    const b = other(a);
+    expect(must(a.layer.receive(b.doc.export({ mode: 'snapshot' })))).toEqual({ isComplete: true });
+    expect(a.layer.ended).toBeUndefined();
+
+    b.doc.setPeerId(a.doc.peerIdStr);
+    b.doc.getMap('meta').set('title', 'B');
+    b.doc.commit();
+    const error = { code: 'taken-peer' };
+    expect(a.layer.receive(b.doc.export({ mode: 'update' }))).toEqual({ ok: false, error });
+    expect(a.doc.toJSON()).toEqual(before);
+    expectEnded(a, error);
+    const reopened = must(openProject(a.doc.export({ mode: 'snapshot' }), seededEnvironment(9)));
+    opened.push(reopened);
+    expect(reopened.peerIdStr).not.toBe(a.doc.peerIdStr);
+    expect(reopened.toJSON()).toEqual(before);
+  });
 });

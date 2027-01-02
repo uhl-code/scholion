@@ -1,11 +1,14 @@
 import { LoroDoc, LoroList, LoroMap, LoroText } from 'loro-crdt';
 import { describe, expect, it, vi } from 'vitest';
+import type { Result } from '../result.ts';
 import { must } from '../testing/outline-script.ts';
 import { seededEnvironment } from '../testing/index.ts';
+import { withStateByte, withStateOf, withUpdateByte } from '../testing/forged.ts';
 import { trap } from '../testing/quiet-loro.ts';
 import { MARKS } from './marks.ts';
 import { addPacks, readMeta, writeMeta } from './meta.ts';
 import { briefText, readBrief, writeBrief } from './brief.ts';
+import { readOutline } from './outline.ts';
 import { createProject, openProject, ProjectLoader, versionsIn } from './project.ts';
 
 const NEW = { title: 'Hausarbeit Strafrecht BT', contentLang: 'de-DE', packIds: ['law-de'] };
@@ -422,7 +425,7 @@ describe('a project in several pieces', () => {
 
   it('M01-03 is put together in any order, and says what is still waiting', () => {
     const { doc, payloads } = pieces();
-    const loader = new ProjectLoader(seededEnvironment(2));
+    const loader = new ProjectLoader({ environment: seededEnvironment(2) });
     const all = must(versionsIn(at(payloads, 2)));
     expect(all).toEqual(new Map([[doc.peerIdStr, doc.opCount()]]));
     const taken = [0, 2].map((index) => must(loader.take(at(payloads, index))).isComplete);
@@ -443,7 +446,7 @@ describe('a project in several pieces', () => {
 
   it('M01-03 tells apart what cannot be read and what Loro fails over', () => {
     const { payloads } = pieces();
-    const loader = new ProjectLoader(seededEnvironment(2));
+    const loader = new ProjectLoader({ environment: seededEnvironment(2) });
     expect(loader.take(at(payloads, 0).slice(0, -5))).toEqual({
       ok: false,
       error: { code: 'unreadable' },
@@ -457,21 +460,111 @@ describe('a project in several pieces', () => {
     vi.restoreAllMocks();
   });
 
-  it('M01-03 says so, too, if Loro fails only when the project is read', () => {
+  it('M01-03d is what its history says, whatever a snapshot claims, if it is asked to', () => {
+    const { doc, payloads } = pieces();
+    const [other, environment] = [project(3), seededEnvironment(2)];
+    writeMeta(other, { title: 'Untergeschoben' });
+    other.commit();
+    const forged = withStateOf(
+      doc.export({ mode: 'snapshot' }),
+      other.export({ mode: 'snapshot' }),
+    );
+    const load = (isFromHistory: boolean): LoroDoc => {
+      const loader = new ProjectLoader({ environment, isFromHistory });
+      must(loader.take(forged));
+      must(loader.take(at(payloads, 1)));
+      return must(loader.finish());
+    };
+    expect(load(false).toJSON()).toEqual(other.toJSON());
+    const loaded = load(true);
+    expect(loaded.toJSON()).toEqual(doc.toJSON());
+    // And it is a document like any other.
+    const peer = loaded.peerIdStr;
+    writeMeta(loaded, { title: 'Drei' });
+    loaded.commit();
+    expect([loaded.isDetached(), loaded.peerIdStr]).toEqual([false, peer]);
+    expect(loaded.version().get(peer)).toBe(1);
+    expect(opened(loaded.export({ mode: 'snapshot' })).toJSON()).toEqual(loaded.toJSON());
+  });
+
+  it('M01-03d never panics over a forged state, and reads the same from the history', () => {
+    const doc = createProject({ title: 'T', contentLang: 'de' }, seededEnvironment(1));
+    const [environment, { randomBytes }] = [seededEnvironment(2), seededEnvironment(3)];
+    const [snapshot, honest] = [doc.export({ mode: 'snapshot' }), doc.toJSON() as unknown];
+    const outcomes = new Map<string, number>();
+    for (let round = 0; round < 1_000; round++) {
+      const [high = 0, low = 0, byte = 0] = randomBytes(3);
+      const forged = withStateByte(snapshot, high * 256 + low, byte);
+      const load = (isFromHistory: boolean): Result<LoroDoc, { readonly code: string }> => {
+        const loader = new ProjectLoader({ environment, isFromHistory });
+        const taken = loader.take(forged);
+        return taken.ok ? loader.finish() : taken;
+      };
+      const byState = load(false);
+      const outcome = byState.ok ? 'ok' : byState.error.code;
+      outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+      if (byState.ok) readOutline(byState.value);
+      expect(must(load(true)).toJSON()).toEqual(honest);
+    }
+    expect([...outcomes.keys()].toSorted()).toEqual(expect.arrayContaining(['ok', 'unreadable']));
+    expect(outcomes.has('broken')).toBe(false);
+  });
+
+  it('M01-03d a forged update shows when it is taken in, and never stands for another', () => {
+    const doc = project();
+    const question = must(briefText(doc, 'question'));
+    question.insert(0, 'Wem gehört der Mond? ');
+    doc.commit();
+    const [snapshot, from] = [doc.export({ mode: 'snapshot' }), doc.version()];
+    question.insert(20, 'Und warum?');
+    question.delete(4, 7);
+    doc.commit();
+    const update = doc.export({ mode: 'update', from });
+    const { randomBytes } = seededEnvironment(3);
+    for (let round = 0; round < 1_000; round++) {
+      const [index = 0, byte = 0] = randomBytes(2);
+      const forged = withUpdateByte(update, index, byte);
+      const [byState, fromHistory] = [false, true].map((isFromHistory) => {
+        const loader = new ProjectLoader({ environment: seededEnvironment(2), isFromHistory });
+        must(loader.take(snapshot));
+        const taken = loader.take(forged);
+        // Whatever it is, the project opens.
+        const loaded = must(loader.finish());
+        return [taken, loaded.toJSON() as unknown];
+      });
+      expect(fromHistory).toEqual(byState);
+    }
+
+    // Alone it cannot be told from the document any more, which is of no use then.
+    const whole = doc.export({ mode: 'update' });
+    const outcomes = new Map<string, number>();
+    for (let round = 0; round < 1_500; round++) {
+      const [high = 0, low = 0, byte = 0] = randomBytes(3);
+      const forged = withUpdateByte(whole, high * 256 + low, byte);
+      const taken = [false, true].map((isFromHistory) => {
+        const loader = new ProjectLoader({ environment: seededEnvironment(2), isFromHistory });
+        const result = loader.take(forged);
+        return result.ok ? 'ok' : result.error.code;
+      });
+      const outcome = taken.join();
+      outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
+    }
+    expect([...outcomes.keys()].toSorted()).toEqual([
+      'ok,ok',
+      'unreadable,broken',
+      'unreadable,unreadable',
+    ]);
+  });
+
+  it('M01-03d says so if Loro fails when the project is read', () => {
     const { payloads } = pieces();
-    const loader = new ProjectLoader(seededEnvironment(2));
+    const loader = new ProjectLoader({ environment: seededEnvironment(2) });
     must(loader.take(at(payloads, 0)));
-    const getMap = vi.spyOn(LoroDoc.prototype, 'getMap');
-    getMap.mockImplementationOnce(() => {
+    vi.spyOn(LoroDoc.prototype, 'toJSON').mockImplementationOnce(() => {
       throw trap('unreachable');
     });
     const error = { code: 'broken', isLoroBroken: false };
     expect(loader.finish()).toEqual({ ok: false, error });
-    const mistake = new Error('A mistake of ours');
-    getMap.mockImplementationOnce(() => {
-      throw mistake;
-    });
-    expect(() => loader.finish()).toThrow(mistake);
     vi.restoreAllMocks();
   });
 });
